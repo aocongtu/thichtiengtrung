@@ -685,14 +685,15 @@
     syncSeg();
   }
 
-  /* (2) Bốn hàng phòng học trong thẻ Khóa tự học (đúng mẫu): mỗi
+  /* (2) Các hàng phòng học trong thẻ Khóa tự học (đúng mẫu): mỗi
      hàng bấm qua Ô KỸ NĂNG THẬT tương ứng (handler gốc của
-     dashboard lo điều hướng) — không handler song song. */
+     dashboard lo điều hướng) — không handler song song.
+     2026-11-29: bỏ hàng "Nghe & Đọc" theo lệnh anh Huy — đã có
+     sẵn trong màn Luyện tập, để ở trang chủ là trùng. */
   function buildCourseRooms() {
     var course = $("#otter2-home .otter2-dash-course");
     if (!course || course.querySelector(".ttc-dash-rooms")) return;
     var rooms = [
-      { g: "reading", ico: "🎧", name: "Nghe & Đọc", desc: "Vào khu Luyện tập" },
       { g: "write", ico: "✍️", name: "Viết chữ Hán", desc: "Mở workspace cấp này" },
       { g: "speak", ico: "🎙️", name: "Nói & phát âm", desc: "Mở Luyện phát âm" },
       { g: "auto", ico: "✦", name: "Học tự động", desc: "Chế độ Học auto" }
