@@ -552,6 +552,19 @@ saveTestProgress(
 
 
 
+var testTtsAudio =
+  null;
+
+var testTtsCache =
+  {};
+
+var testTtsFails =
+  0;
+
+var testTtsGen =
+  0;
+
+
 function sayTestAnswer(){
 
   const w =
@@ -562,7 +575,147 @@ function sayTestAnswer(){
 
 
   /*
-     Đường chính: window.say dùng chung toàn trang.
+     Đường CHÍNH (2026-11-30): giọng MẠNG Gemini "Kore" — cùng trạm
+     https://xucup.com/api/tts mà thẻ Học từ vựng đang dùng. Phát qua
+     phần tử Audio nên độ to như xem video, KHÔNG còn phụ thuộc giọng
+     máy speechSynthesis (trên máy anh Huy giọng máy quá nhỏ — đã sửa
+     chọn giọng 2 lần vẫn bé, nên đổi hẳn đường phát). Trạm lỗi 2 lần
+     liên tiếp -> cả buổi rơi về giọng máy như cũ, không bao giờ câm.
+  */
+
+  if(testTtsFails < 2 && typeof fetch === "function"){
+
+    const gen =
+      ++testTtsGen;
+
+    const text =
+      String(w.h);
+
+    const playUrl =
+      function(url){
+
+        if(gen !== testTtsGen) return;
+
+        try{ speechSynthesis.cancel(); }catch(e){}
+
+        try{
+
+          if(testTtsAudio){
+
+            try{ testTtsAudio.pause(); }catch(e){}
+
+          }
+
+          const a =
+            new Audio(url);
+
+          testTtsAudio =
+            a;
+
+          let r =
+            parseFloat(localStorage.getItem("ttsRate") || "0.65");
+
+          if(!(r >= 0.25 && r <= 3)) r = 0.65;
+
+          a.playbackRate =
+            r;
+
+          const p =
+            a.play();
+
+          if(p && p.catch){
+
+            p.catch(function(){
+
+              if(gen === testTtsGen) sayTestAnswerDevice(w);
+
+            });
+
+          }
+
+        }
+        catch(e){
+
+          if(gen === testTtsGen) sayTestAnswerDevice(w);
+
+        }
+
+      };
+
+    if(testTtsCache[text]){
+
+      playUrl(testTtsCache[text]);
+
+      return;
+
+    }
+
+    fetch("https://xucup.com/api/tts", {
+
+      method:
+        "POST",
+
+      headers:
+        { "Content-Type": "application/json" },
+
+      body:
+        JSON.stringify({ text: text.slice(0, 300), voice: "Kore", lang: "zh" })
+
+    }).then(function(r){
+
+      if(!r.ok) throw new Error("tts " + r.status);
+
+      return r.blob();
+
+    }).then(function(blob){
+
+      if(gen !== testTtsGen) return;
+
+      testTtsFails =
+        0;
+
+      const url =
+        URL.createObjectURL(blob);
+
+      testTtsCache[text] =
+        url;
+
+      playUrl(url);
+
+    }).catch(function(){
+
+      if(gen !== testTtsGen) return;
+
+      testTtsFails++;
+
+      sayTestAnswerDevice(w);
+
+    });
+
+    return;
+
+  }
+
+  sayTestAnswerDevice(w);
+
+}
+
+
+
+function sayTestAnswerDevice(w){
+
+  if(!w) return;
+
+
+  if(testTtsAudio){
+
+    try{ testTtsAudio.pause(); }catch(e){}
+
+  }
+
+
+  /*
+     Đường dự phòng: window.say dùng chung toàn trang.
      Nếu đường đó ném lỗi (hoặc không tồn tại) thì tự đọc thẳng
      bằng speechSynthesis thô — suy giảm chất lượng chứ không câm hẳn
      (khuôn tầng cuối của whiteHatSpeak ở panel Luyện câu).
