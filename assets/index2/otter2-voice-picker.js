@@ -760,7 +760,17 @@
     }
 
     relocateVoiceButton();
-    [600, 1500, 3000].forEach(function (ms) { setTimeout(relocateVoiceButton, ms); });
+    [300, 800, 1800, 3500].forEach(function (ms) { setTimeout(relocateVoiceButton, ms); });
+    // Dashboard dựng xong lúc nào là chuyển nút ra ngay lúc đó (khỏi trễ):
+    if (window.MutationObserver && document.body) {
+      var ovpMo = new MutationObserver(function () {
+        relocateVoiceButton();
+        var b = document.getElementById("otter2VoiceSystemBtn");
+        if (b && b.dataset.ovpRelocated) ovpMo.disconnect();
+      });
+      ovpMo.observe(document.body, { childList: true, subtree: true });
+      setTimeout(function () { ovpMo.disconnect(); }, 10000);
+    }
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && overlay && !overlay.hidden) closePicker();
