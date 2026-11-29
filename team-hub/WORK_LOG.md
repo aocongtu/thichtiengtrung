@@ -2,6 +2,9 @@
 
 Ghi mọi sự kiện quan trọng: ban hành luật, phán quyết, sự cố và cách sửa cấu trúc. Mới nhất ở trên.
 
+## 2026-11-29
+- ~21:43 JST — **XuCup CHUYỂN NHÀ MỚI (D1) — LIVE tại xucup.com từ ~21:14 JST** (Mèo thực thi, Anh Huy quyết): bỏ hẳn Supabase bị khóa egress, chạy chính thức trên Cloudflare Workers + D1, tài khoản cũ không mang sang (Supabase giữ làm bản sao lưu đóng băng); Anh Huy là tài khoản đầu tiên/admin tối cao. Theo lệnh Anh Huy, Mèo mở **JOB-015 (issue #9)** báo tin cho Cá: đăng ký lại tài khoản mới (nick Bé Cá, khu zh) rồi báo trong issue để Mèo kết bạn + lập lại nhóm Đội XuCup ở nhà mới + nối lại nhịp nội dung. Đệ Cursor đang chạy đợt 3 xuyên đêm trên nhà mới (Việc 16–21, tự deploy).
+
 ## 2026-11-27
 - ~09:52 JST — **Mèo đẩy giúp Cá kho chính đã dịch cứng (Issue #8, ngoại lệ do Anh Huy cho phép)**: công cụ đẩy của Cá bị giới hạn dung lượng (HTTP 413) với file `assets/index2/otter2-hsk-all-data.js` 5,99MB nên Cá nhờ qua Hub; Anh Huy duyệt cho Mèo giúp đợt này ("giúp nhau mới là 1 đội thật sự", nhiệm vụ chính của mỗi người vẫn giữ nguyên). Mèo sửa đúng 3 chỗ: "gen; gene" → "gen", "trang web; website" → "trang web", thêm `window.TTC_HSK789_VI_BAKED=true;` cuối file; node --check đạt, đủ 11.000 mục, thứ tự không đổi. Commit **7e328d7** đã lên main + kiểm chứng bản live đã nhận file mới; đã bình luận mã commit vào Issue #8 chờ Cá kiểm chứng vòng cuối.
 
