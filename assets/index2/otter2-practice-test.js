@@ -1689,6 +1689,59 @@ function bindTestFullscreen(){
   window.__ttcTestFsBound = true;
 
 
+  function syncTestFullscreenButton(){
+
+    const btn =
+      document.getElementById("ttcTestFullscreenButton");
+
+
+    const section =
+      document.getElementById("testSection");
+
+
+    if(!btn || !section) return;
+
+
+    const on =
+      section.classList.contains("ttc-test-fullpage");
+
+
+    btn.setAttribute(
+      "aria-pressed",
+      on ? "true" : "false"
+    );
+
+
+    btn.textContent =
+      on ? "⛶ Thu nhỏ" : "⛶ Toàn màn hình";
+
+  }
+
+
+  function setTestFullpage(on){
+
+    const section =
+      document.getElementById("testSection");
+
+
+    if(!section) return;
+
+
+    section.classList.toggle(
+      "ttc-test-fullpage",
+      on
+    );
+
+
+    document.body.style.overflow =
+      on ? "hidden" : "";
+
+
+    syncTestFullscreenButton();
+
+  }
+
+
   document.addEventListener(
     "click",
     function(event){
@@ -1709,45 +1762,33 @@ function bindTestFullscreen(){
       if(!section) return;
 
 
-      if(document.fullscreenElement){
-
-        document.exitFullscreen();
-
-      }
-      else if(section.requestFullscreen){
-
-        section.requestFullscreen();
-
-      }
+      setTestFullpage(
+        !section.classList.contains("ttc-test-fullpage")
+      );
 
     }
   );
 
 
   document.addEventListener(
-    "fullscreenchange",
-    function(){
+    "keydown",
+    function(event){
 
-      const btn =
-        document.getElementById("ttcTestFullscreenButton");
-
-
-      if(!btn) return;
+      if(event.key !== "Escape") return;
 
 
-      const on =
-        document.fullscreenElement ===
+      const section =
         document.getElementById("testSection");
 
 
-      btn.setAttribute(
-        "aria-pressed",
-        on ? "true" : "false"
-      );
+      if(
+        section &&
+        section.classList.contains("ttc-test-fullpage")
+      ){
 
+        setTestFullpage(false);
 
-      btn.textContent =
-        on ? "⛶ Thu nhỏ" : "⛶ Toàn màn hình";
+      }
 
     }
   );
