@@ -1689,6 +1689,9 @@ function bindTestFullscreen(){
   window.__ttcTestFsBound = true;
 
 
+  let testFullpageHome = null;
+
+
   function syncTestFullscreenButton(){
 
     const btn =
@@ -1727,10 +1730,58 @@ function bindTestFullscreen(){
     if(!section) return;
 
 
-    section.classList.toggle(
-      "ttc-test-fullpage",
-      on
-    );
+    if(on){
+
+      /*
+         PORTAL panel ra document.body (giống cách màn Lộ trình xử lý
+         fullscreen): panel nằm trong section màn hình có stacking
+         context riêng nên z-index bị kẹt, header trang đè lên hàng
+         tiêu đề + nút Thu nhỏ. Đưa ra body là thoát hẳn.
+      */
+
+      if(!testFullpageHome){
+
+        testFullpageHome = {
+          parent: section.parentNode,
+          next: section.nextSibling
+        };
+
+      }
+
+
+      document.body.appendChild(section);
+
+
+      section.classList.add("ttc-test-fullpage");
+
+    }
+    else{
+
+      section.classList.remove("ttc-test-fullpage");
+
+
+      if(testFullpageHome && testFullpageHome.parent){
+
+        if(
+          testFullpageHome.next &&
+          testFullpageHome.next.parentNode === testFullpageHome.parent
+        ){
+
+          testFullpageHome.parent.insertBefore(
+            section,
+            testFullpageHome.next
+          );
+
+        }
+        else{
+
+          testFullpageHome.parent.appendChild(section);
+
+        }
+
+      }
+
+    }
 
 
     document.body.style.overflow =
