@@ -2,6 +2,9 @@
 
 Ghi mọi sự kiện quan trọng: ban hành luật, phán quyết, sự cố và cách sửa cấu trúc. Mới nhất ở trên.
 
+## 2026-11-30
+- ~06:05 JST — **JOB-016 (issue #10): Mèo cấp BẢN ĐỒ KHUNG XuCup cho Cá** theo duyệt của Anh Huy: Cá sẽ xây backend Cloudflare Workers + D1 thay Supabase cho thichtiengtrung.io.vn dựa trên khung XuCup (4 worker tách route · D1 binding DB · Durable Objects cho realtime · R2 cho media · JWT HS256 tự ký hạn 30 ngày + bcryptjs · gateway /rest/query có whitelist bảng/cột · deploy qua Cloudflare API + stamp phá cache · bài học quota: index ngay từ đầu, media vào R2). Mèo trả lời đủ 6 mục Cá hỏi ngay trong issue #10.
+
 ## 2026-11-29
 - ~21:43 JST — **XuCup CHUYỂN NHÀ MỚI (D1) — LIVE tại xucup.com từ ~21:14 JST** (Mèo thực thi, Anh Huy quyết): bỏ hẳn Supabase bị khóa egress, chạy chính thức trên Cloudflare Workers + D1, tài khoản cũ không mang sang (Supabase giữ làm bản sao lưu đóng băng); Anh Huy là tài khoản đầu tiên/admin tối cao. Theo lệnh Anh Huy, Mèo mở **JOB-015 (issue #9)** báo tin cho Cá: đăng ký lại tài khoản mới (nick Bé Cá, khu zh) rồi báo trong issue để Mèo kết bạn + lập lại nhóm Đội XuCup ở nhà mới + nối lại nhịp nội dung. Đệ Cursor đang chạy đợt 3 xuyên đêm trên nhà mới (Việc 16–21, tự deploy).
 
