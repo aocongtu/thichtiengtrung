@@ -226,9 +226,15 @@
       l.indexOf("zh-cn") === 0 || l === "zh" || l.indexOf("zh-hans") === 0 ||
       l.indexOf("cmn") === 0 || /mandarin|simplified|普通话|简体/.test(n)
     ) {
-      if (n.indexOf("google") !== -1) return 1;
-      if (/xiaoxiao|huihui|yaoyao|kangkang|xiaoyi|yunyang|yunye|yunxia/.test(n)) return 2;
-      if (v.localService === false) return 3;
+      // 2026-11-30 (anh Huy báo giọng ở panel Test trên laptop Windows quá
+      // nhỏ): giọng Google là giọng MẠNG — trên Chrome desktop nó phát nhỏ
+      // hơn hẳn giọng nội bộ. Đảo hạng: giọng Microsoft có tên (to, rõ)
+      // lên đầu, rồi tới mọi giọng NỘI BỘ (localService), giọng Google
+      // mạng xuống hạng 3. Canon đã lưu tự nâng cấp nhờ luật "chỉ lên
+      // hạng" trong canonicalVoice().
+      if (/xiaoxiao|huihui|yaoyao|kangkang|xiaoyi|yunyang|yunye|yunxia/.test(n)) return 1;
+      if (v.localService === true) return 2;
+      if (n.indexOf("google") !== -1) return 3;
       return 4;
     }
     if (l.indexOf("zh") === 0 || /chinese|中文/.test(n)) return 5;

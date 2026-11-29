@@ -598,6 +598,10 @@ function sayTestAnswer(){
           0.9;
 
 
+        u.volume =
+          1;
+
+
         speechSynthesis.speak(u);
 
       }

@@ -192,6 +192,13 @@ function say(text){
     1;
 
 
+  /* 🔊 Âm lượng: ghim tối đa (mặc định của trình duyệt vốn là 1, gán
+     tường minh cho chắc — 2026-11-30) */
+
+  utterance.volume =
+    1;
+
+
   /* 🎤 Giọng đã chọn */
 
   utterance.voice =
