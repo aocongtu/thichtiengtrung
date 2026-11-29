@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Kiểm tra giọng đọc — trang chẩn đoán tạm</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{font-family:monospace;padding:16px;background:#fff;color:#111}pre{white-space:pre-wrap;font-size:14px;line-height:1.5}</style>
+</head>
+<body>
+<h3>Đang kiểm tra… (chờ khoảng 8 giây)</h3>
+<pre id="out">dang chay...</pre>
+<script src="/assets/index2/otter2-voice-picker.js"></script>
+<script src="/assets/index2/otter2-auto-vocab.js"></script>
+<script>
+(function(){
+  var out = document.getElementById("out");
+  var lines = [];
+  function log(s){ lines.push(s); out.textContent = lines.join("\n"); }
+  function marker(url, needle, label){
+    return fetch(url, {cache:"no-store"}).then(function(r){ return r.text(); }).then(function(t){
+      log(label + ": " + (t.indexOf(needle) >= 0 ? "CO-DUONG-MOI" : "KHONG-THAY") + " (do dai file " + t.length + ")");
+    }).catch(function(e){ log(label + ": LOI-TAI " + e.message); });
+  }
+  log("=== BAO CAO CHAN DOAN GIONG DOC ===");
+  log("thoi gian: " + new Date().toISOString());
+  if (navigator.serviceWorker && navigator.serviceWorker.getRegistrations) {
+    navigator.serviceWorker.getRegistrations().then(function(regs){
+      log("serviceWorker: " + regs.length + " dang ky" + (regs.length && regs[0].active ? " (co active)" : ""));
+    }).catch(function(e){ log("serviceWorker: LOI " + e.message); });
+  } else log("serviceWorker: khong ho tro");
+  marker("/sw.js", "\"v4\"", "sw.js phien ban v4");
+  marker("/assets/index2/otter2-practice-test.js", "xucup.com/api/tts", "practice-test duong giong mang");
+  marker("/assets/index2/otter2-voice-picker.js", "pinSingleDefaultZh", "voice-picker ghim 1 giong");
+  setTimeout(function(){
+    try { log("ttsVoiceName da luu: " + (localStorage.getItem("ttsVoiceName") || "(rong)")); } catch(e){ log("localStorage: LOI " + e.message); }
+    try { log("canon zh: " + (localStorage.getItem("otter2CanonVoiceZhV1") || "(rong)")); } catch(e){}
+    var vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch(e){}
+    var zh = vs.filter(function(v){ return /zh|cmn/i.test(v.lang); });
+    log("tong so giong: " + vs.length + " | giong Trung: " + zh.length);
+    zh.forEach(function(v){ log("  - " + v.name + " | " + v.lang + " | " + (v.localService ? "MAY" : "MANG")); });
+    log("window.say: " + (typeof window.say));
+    // Thu phat giong may bang chinh ham say() cua trang
+    try {
+      if (typeof window.say === "function") {
+        window.say("不得不");
+        setTimeout(function(){
+          log("sau say(): speaking=" + speechSynthesis.speaking + " pending=" + speechSynthesis.pending);
+        }, 800);
+      }
+    } catch(e){ log("say() LOI: " + e.message); }
+    // Thu goi tram giong mang giong het panel Test
+    log("dang goi tram /api/tts ...");
+    fetch("https://xucup.com/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "不得不", voice: "Kore", lang: "zh" })
+    }).then(function(r){
+      log("tram tra HTTP: " + r.status);
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.blob();
+    }).then(function(b){
+      log("nhan duoc audio: " + b.size + " bytes, type " + b.type);
+      var a = new Audio(URL.createObjectURL(b));
+      a.volume = 1;
+      var p = a.play();
+      if (p && p.then) {
+        p.then(function(){ log("audio.play(): OK - dang phat"); })
+         .catch(function(e){ log("audio.play(): BI CHAN - " + e.name + " / " + e.message); });
+      }
+      setTimeout(function(){ log("trang thai audio sau 1.5s: paused=" + a.paused + " ended=" + a.ended + " readyState=" + a.readyState); log("=== HET ==="); }, 1500);
+    }).catch(function(e){
+      log("goi tram: LOI " + e.name + " / " + e.message);
+      log("=== HET ===");
+    });
+  }, 2500);
+})();
+</script>
+</body>
+</html>
