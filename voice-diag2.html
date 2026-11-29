@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Nghe thử A/B — trang kiểm tra giọng</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+body{font-family:system-ui,sans-serif;padding:18px;background:#fff;color:#111;max-width:720px;margin:0 auto}
+button{display:block;width:100%;padding:18px;margin:14px 0;font-size:19px;font-weight:800;border-radius:14px;border:2px solid #16283F;background:#F97316;color:#fff;cursor:pointer}
+button.b{background:#16283F}
+pre{white-space:pre-wrap;font-family:monospace;font-size:13.5px;line-height:1.55;background:#f6f7f9;border:1px solid #e3e8ef;border-radius:10px;padding:12px}
+h2{font-size:21px} p{font-size:16px;line-height:1.5}
+</style>
+</head>
+<body>
+<h2>🎧 Nghe thử 2 đường giọng — chữ 不得不</h2>
+<p>Bấm nút A, nghe kỹ độ to. Bấm tiếp nút B, so sánh. Rồi chụp màn hình phần báo cáo bên dưới gửi cho Bé Cá.</p>
+<button id="btnA">▶ A — Giọng MẠNG (đường mới)</button>
+<button id="btnB" class="b">▶ B — Giọng MÁY (đường cũ)</button>
+<pre id="out">dang chuan bi...</pre>
+<script src="/assets/index2/otter2-voice-picker.js"></script>
+<script src="/assets/index2/otter2-auto-vocab.js"></script>
+<script>
+(function(){
+  var out = document.getElementById("out");
+  var lines = [];
+  function log(s){ lines.push(s); out.textContent = lines.join("\n"); }
+  log("=== BAO CAO MAY NAY ===");
+  try { log("ttsVoiceName: " + (localStorage.getItem("ttsVoiceName") || "(rong)")); } catch(e){}
+  try { log("canon zh: " + (localStorage.getItem("otter2CanonVoiceZhV1") || "(rong)")); } catch(e){}
+  function listVoices(tag){
+    var vs = [];
+    try { vs = speechSynthesis.getVoices() || []; } catch(e){}
+    var zh = vs.filter(function(v){ return /zh|cmn/i.test(v.lang); });
+    log(tag + " tong giong: " + vs.length + " | giong Trung: " + zh.length);
+    zh.forEach(function(v){ log("  - " + v.name + " [" + (v.localService ? "MAY" : "MANG") + "]"); });
+  }
+  setTimeout(function(){ listVoices("(sau 2s)"); }, 2000);
+  if ("speechSynthesis" in window) speechSynthesis.onvoiceschanged = function(){ listVoices("(voiceschanged)"); };
+
+  var audio = null;
+  document.getElementById("btnA").addEventListener("click", function(){
+    log("--- A: dang goi tram giong mang...");
+    fetch("https://xucup.com/api/tts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: "不得不", voice: "Kore", lang: "zh" })
+    }).then(function(r){
+      log("A: tram tra HTTP " + r.status);
+      if (!r.ok) throw new Error("http " + r.status);
+      return r.blob();
+    }).then(function(b){
+      log("A: nhan audio " + b.size + " bytes");
+      if (audio) { try { audio.pause(); } catch(e){} }
+      audio = new Audio(URL.createObjectURL(b));
+      audio.volume = 1;
+      var r = parseFloat(localStorage.getItem("ttsRate") || "0.65");
+      if (!(r >= 0.25 && r <= 3)) r = 0.65;
+      audio.playbackRate = r;
+      log("A: playbackRate = " + r);
+      var p = audio.play();
+      if (p && p.then) p.then(function(){ log("A: play() OK - DANG PHAT"); }).catch(function(e){ log("A: play() BI CHAN: " + e.name); });
+    }).catch(function(e){ log("A: LOI " + e.name + " / " + e.message); });
+  });
+  document.getElementById("btnB").addEventListener("click", function(){
+    log("--- B: dang doc bang giong may (window.say)...");
+    try {
+      if (typeof window.say === "function") { window.say("不得不"); log("B: da goi say()"); }
+      else log("B: khong co window.say");
+    } catch(e){ log("B: LOI " + e.message); }
+  });
+  log("san sang - bam A roi bam B");
+})();
+</script>
+</body>
+</html>
