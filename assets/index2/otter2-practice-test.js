@@ -239,7 +239,7 @@ function showTestGradedHint(result){
 
 
   hint.textContent =
-    "Câu này đã chấm rồi — bấm ➡️ Câu tiếp để sang câu mới nhé";
+    "Câu này đã chấm rồi — bấm Enter hoặc ➡️ Câu tiếp để sang câu mới nhé";
 
 
   hint.style.fontSize =
@@ -356,6 +356,7 @@ function checkTest(){
         "Chính xác" +
         "<br><span style=\"font-size:14px;font-weight:600;\">(Sửa đúng rồi — điểm vẫn tính theo lần chấm đầu tiên nhé)</span>";
       result.classList.add("ttc-test-correct-only");
+      showTestAnswerReveal(w);
       result.style.color = "#087536";
       result.style.fontSize = "24px";
       result.style.fontWeight = "800";
@@ -454,6 +455,7 @@ saveTestProgress(
     /* Chỉ hiển thị đúng một dòng chữ, không kế thừa nội dung cũ. */
     result.innerHTML = "Chính xác";
     result.classList.add("ttc-test-correct-only");
+      showTestAnswerReveal(w);
     result.style.color = "#087536";
     result.style.fontSize = "24px";
     result.style.fontWeight = "800";
@@ -611,6 +613,8 @@ function sayTestAnswer(){
 
 
 function finishTest(){
+
+  clearTestAnswerReveal();
 
   testFinished = true;
 
@@ -1071,6 +1075,8 @@ bindLocalTestProgressAutosave();
 
 bindTestKeyboard();
 
+bindTestFullscreen();
+
 /* Ưu tiên trạng thái đầy đủ trên trình duyệt; dùng tiến độ tài khoản cũ làm dự phòng. */
 const localProgress = loadLocalTestProgress(currentHSK);
 const progress = localProgress || await loadTestProgress(currentHSK);
@@ -1216,6 +1222,8 @@ if(progress.completed){
 }
 
 function showTestQuestion(){
+
+  clearTestAnswerReveal();
 
   const w =
     testQuestions[testIndex];
@@ -1634,6 +1642,119 @@ function ttcAppearUnder(anchor, panel){
    ngay lúc đó sẽ đọc trúng ô trống/chữ chưa chốt.
 ========================================================= */
 
+
+/*
+   Ô ĐÁP ÁN ĐÚNG — hiện PHÍA TRÊN ô nhập (theo yêu cầu của anh Huy 2026-11-29):
+   chấm đúng là hiện ngay Hán tự đúng + Pinyin ở phía trên cho dễ nhìn.
+*/
+
+function showTestAnswerReveal(w){
+
+  const el =
+    document.getElementById("testAnswerReveal");
+
+
+  if(!el || !w) return;
+
+
+  el.innerHTML =
+    "Đáp án đúng: <strong class=\"ttc-reveal-hanzi\">" + w.h + "</strong>" +
+    (w.p ? " · Pinyin: <span class=\"ttc-reveal-pinyin\">" + w.p + "</span>" : "");
+
+}
+
+
+function clearTestAnswerReveal(){
+
+  const el =
+    document.getElementById("testAnswerReveal");
+
+
+  if(el) el.innerHTML = "";
+
+}
+
+
+/*
+   NÚT "⛶ TOÀN MÀN HÌNH" của panel Test — trước đây KHÔNG có handler nào
+   gắn vào nút này nên bấm không có tác dụng ("bị liệt", anh Huy báo 2026-11-29).
+   Gắn bằng delegation trên document nên nút có mặt lúc nào bấm cũng chạy.
+*/
+
+function bindTestFullscreen(){
+
+  if(window.__ttcTestFsBound) return;
+
+
+  window.__ttcTestFsBound = true;
+
+
+  document.addEventListener(
+    "click",
+    function(event){
+
+      const btn =
+        event.target && event.target.closest
+          ? event.target.closest("#ttcTestFullscreenButton")
+          : null;
+
+
+      if(!btn) return;
+
+
+      const section =
+        document.getElementById("testSection");
+
+
+      if(!section) return;
+
+
+      if(document.fullscreenElement){
+
+        document.exitFullscreen();
+
+      }
+      else if(section.requestFullscreen){
+
+        section.requestFullscreen();
+
+      }
+
+    }
+  );
+
+
+  document.addEventListener(
+    "fullscreenchange",
+    function(){
+
+      const btn =
+        document.getElementById("ttcTestFullscreenButton");
+
+
+      if(!btn) return;
+
+
+      const on =
+        document.fullscreenElement ===
+        document.getElementById("testSection");
+
+
+      btn.setAttribute(
+        "aria-pressed",
+        on ? "true" : "false"
+      );
+
+
+      btn.textContent =
+        on ? "⛶ Thu nhỏ" : "⛶ Toàn màn hình";
+
+    }
+  );
+
+}
+
+
 function bindTestKeyboard(){
 
   const input =
@@ -1664,7 +1785,27 @@ function bindTestKeyboard(){
 
       if(input.value.trim()){
 
-        checkTest();
+        /*
+           ĐÃ CHẤM + đáp án trong ô KHÔNG đổi so với lần chấm:
+           Enter lần 2 = sang CÂU TIẾP (theo yêu cầu của anh Huy 2026-11-29).
+           Đáp án đã SỬA thì vẫn đi đường checkTest() để chấm lại như cũ.
+        */
+
+        if(
+          testAnswered &&
+          !testFinished &&
+          lastGradedValue !== null &&
+          input.value.trim().replace(/\s+/g,"") === lastGradedValue
+        ){
+
+          nextTest();
+
+        }
+        else{
+
+          checkTest();
+
+        }
 
       }
       else{

@@ -3629,3 +3629,58 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
   }
   #otter2PracticeHub .otter2-quiz-mascot{width:min(160px,48vw);max-width:160px}
 }
+
+/* =====================================================
+   📝 TEST TỪ VỰNG — tinh chỉnh theo ý anh Huy (2026-11-29)
+   1) Nút "💡 Giải thích": gọn vào MỘT chỗ, chữ to rõ hơn
+      (trước đây thanh ngang kéo dài hết chiều ngang panel).
+   2) Chữ Hán gõ trong ô nhập: TO + RÕ.
+   3) Ô đáp án đúng hiện PHÍA TRÊN ô nhập.
+   4) Panel Test ở chế độ toàn màn hình (nút ⛶).
+===================================================== */
+
+#testSection .ttc-test-help{
+  width:fit-content;
+  max-width:min(620px,100%);
+  margin:10px auto 18px;
+  padding:12px 20px;
+  font-size:16.5px;
+  line-height:1.65;
+  text-align:left;
+}
+
+#testSection .ttc-test-help summary{
+  font-size:17.5px;
+  font-weight:700;
+  cursor:pointer;
+}
+
+#testSection .test-input{
+  font-size:28px;
+  padding:16px;
+  letter-spacing:2px;
+}
+
+#testSection .test-answer-reveal{
+  min-height:34px;
+  margin:2px 0 10px;
+  font-size:19px;
+  font-weight:600;
+  color:#087536;
+}
+
+#testSection .test-answer-reveal .ttc-reveal-hanzi{
+  font-size:30px;
+  font-weight:800;
+  color:#183f66;
+}
+
+#testSection .test-answer-reveal .ttc-reveal-pinyin{
+  font-weight:700;
+}
+
+#testSection:fullscreen{
+  background:#fff;
+  overflow:auto;
+  padding:28px 20px;
+}
