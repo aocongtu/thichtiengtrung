@@ -3679,6 +3679,11 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
   font-weight:700;
 }
 
+#testSection .test-answer-reveal .ttc-reveal-hanviet{
+  color:#9f1239;
+  font-weight:800;
+}
+
 #testSection.ttc-test-fullpage{
   position:fixed;
   inset:0;

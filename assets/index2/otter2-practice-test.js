@@ -1816,7 +1816,8 @@ function showTestAnswerReveal(w){
 
   el.innerHTML =
     "Đáp án đúng: <strong class=\"ttc-reveal-hanzi\">" + w.h + "</strong>" +
-    (w.p ? " · Pinyin: <span class=\"ttc-reveal-pinyin\">" + w.p + "</span>" : "");
+    (w.p ? " · Pinyin: <span class=\"ttc-reveal-pinyin\">" + w.p + "</span>" : "") +
+    (w.v ? " · Hán Việt: <span class=\"ttc-reveal-hanviet\">[" + String(w.v).toUpperCase() + "]</span>" : "");
 
 }
 
