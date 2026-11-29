@@ -56,6 +56,7 @@
 
   function onVoicesChanged() {
     refreshVoices();
+    pinSingleDefaultZh();
     if (overlay && !overlay.hidden) renderAll();
   }
 
@@ -181,6 +182,11 @@
   function setChoice(group, name) {
     if (group === "zh") {
       lsSet(LS_ZH, name);
+      // 2026-11-30: setChoice chỉ được gọi khi người học bấm chọn trong
+      // panel — ghi marker "đã tự chọn" để pinSingleDefaultZh() tôn
+      // trọng tuyệt đối; chọn lại hàng "Mặc định" (name rỗng) thì xoá
+      // marker, chế độ ghim mặc định chạy lại.
+      lsSet(LS_ZH_MANUAL, name || "");
       try {
         window.selectedVoiceName = name || "";
       } catch (e) {}
@@ -784,6 +790,43 @@
     document.addEventListener("click", onPickerClick, false);
   }
 
+  /* ---- 2026-11-30: MỘT giọng mặc định duy nhất cho tiếng Trung ----
+     Anh Huy dặn: "do gọi nhiều giọng đọc cùng lúc — cho anh mặc định
+     1 cái". Bệnh gốc: loadChineseVoice() của trang TỰ LƯU lựa chọn tự
+     động của nó vào đúng khóa ttsVoiceName mà panel dành cho lựa chọn
+     của người học. Một giọng nhỏ (Google mạng) vì thế bị "chốt cứng"
+     như thể người học đã tự chọn — canon đúng hạng cũng không chen
+     vào được, và bản sửa đảo hạng canon sáng 30/11 không có tác dụng
+     trên máy đã dính khóa này.
+     Cách trị: chừng nào người học CHƯA tự tay chọn giọng trong panel
+     (chưa có marker otter2VoicePickZhManualV1), picker ghim
+     ttsVoiceName = giọng tốt nhất theo hạng (giọng to/nội bộ trước,
+     Google mạng sau cùng) rồi đồng bộ sang mọi module qua
+     loadChineseVoice(). Cả trang từ đó chỉ còn MỘT giọng mặc định.
+     Người học chọn tay một lần -> marker ghi lại -> tôn trọng tuyệt
+     đối, không ghim nữa. */
+  var LS_ZH_MANUAL = "otter2VoicePickZhManualV1";
+
+  function pinSingleDefaultZh() {
+    try {
+      if (lsGet(LS_ZH_MANUAL)) return;
+      var b = bestVoice("zh");
+      if (!b) return;
+      if (lsGet(LS_ZH) === b.voice.name) return;
+      lsSet(LS_ZH, b.voice.name);
+      canonMem.zh = { name: b.voice.name, tier: b.tier };
+      lsSet(LS_CANON.zh, b.voice.name);
+      try {
+        window.selectedVoiceName = b.voice.name;
+      } catch (e) {}
+      if (typeof window.loadChineseVoice === "function") {
+        try {
+          window.loadChineseVoice();
+        } catch (e) {}
+      }
+    } catch (e) {}
+  }
+
   /* ---------------- khởi tạo ---------------- */
 
   window.otter2OpenVoicePicker = openPicker;
@@ -804,6 +847,7 @@
   installSpeakWrapper();
   bindVoiceEvents();
   refreshVoices();
+  pinSingleDefaultZh();
   scheduleRetries();
   if (document.readyState === "loading") {
     document.addEventListener("DOMContentLoaded", bindLaunchers);
