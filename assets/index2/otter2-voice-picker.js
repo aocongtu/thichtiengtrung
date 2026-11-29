@@ -716,6 +716,19 @@
 
   /* ---------------- mở picker: chặn nút hệ thống giọng đọc ---------------- */
 
+  /* Nút hệ thống giọng đọc bị kẹt trong khối hero cũ — hero đã bị ẩn
+     từ bản giao diện Mondly (shell để display:none) nên học viên không
+     thấy nút đâu cả. Chuyển nút ra phía trên dòng chào của dashboard. */
+  function relocateVoiceButton() {
+    var btn = document.getElementById("otter2VoiceSystemBtn");
+    if (!btn || btn.dataset.ovpRelocated) return;
+    if (btn.offsetParent !== null) return; // đang hiện bình thường thì thôi
+    var gt = document.getElementById("otter2DashContinueTitle");
+    if (!gt || !gt.parentNode || gt.offsetParent === null) return;
+    gt.parentNode.insertBefore(btn, gt);
+    btn.dataset.ovpRelocated = "1";
+  }
+
   function bindLaunchers() {
     // Chặn ở capture phase trên document: chạy trước handler của modal cũ
     // (gắn thẳng trên nút) nên modal Trung-only không mở nữa; nút, id và
@@ -745,6 +758,9 @@
       if (title && title.parentNode) title.parentNode.insertBefore(btn, title);
       else if (document.body) document.body.appendChild(btn);
     }
+
+    relocateVoiceButton();
+    [600, 1500, 3000].forEach(function (ms) { setTimeout(relocateVoiceButton, ms); });
 
     document.addEventListener("keydown", function (ev) {
       if (ev.key === "Escape" && overlay && !overlay.hidden) closePicker();
