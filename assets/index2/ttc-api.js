@@ -13,6 +13,10 @@
  *   paymentSubmit(plan, opts)     -> payment_requests row (có transfer_code)
  *   query({table, op, filters, rows, order, limit}) -> data
  *   examBoard(level, limit, offset) -> { ok, rows, has_more }  (bảng điểm thi cộng đồng, công khai)
+ *   vocabMemoryRecord({lemma_id, hsk_level, mode, result, client_event_id})
+ *                          -> { ok, memory } | { ok: false, status: "duplicate" }  (SRS từng từ, cần JWT)
+ *   vocabMemoryState(hskLevel?) -> { rows }  (toàn bộ dòng SRS của mình, cần JWT)
+ *   achievementBoard(level, limit, offset) -> { ok, rows, has_more }  (bảng thành tích HSK, công khai)
  *
  * Mọi lỗi (trừ me() gặp 401) đều throw Error có thêm .status và .serverMessage
  * để tầng UI hiển thị đúng thông điệp của server.
@@ -147,6 +151,45 @@
     });
   }
 
+  /* Bộ nhớ từ vựng SRS (Phase 4b): thay RPC Supabase
+     ttc_vocab_memory_record. Worker chống trùng theo client_event_id
+     và tự tính stability/status/next_review_at. Trả data nguyên hình
+     RPC cũ: { ok: true, memory: <dòng> } hoặc
+     { ok: false, status: "duplicate" } khi sự kiện đã tính rồi. */
+  async function vocabMemoryRecord(evt) {
+    evt = evt || {};
+    return request("/api/db/vocab-memory/record", {
+      method: "POST",
+      body: {
+        lemma_id: evt.lemma_id,
+        hsk_level: evt.hsk_level,
+        mode: evt.mode,
+        result: evt.result,
+        client_event_id: evt.client_event_id
+      }
+    });
+  }
+
+  /* Đọc toàn bộ dòng SRS của chính học viên (thay select trực tiếp
+     bảng ttc_vocab_memory dưới RLS). hskLevel bỏ trống = mọi cấp. */
+  async function vocabMemoryState(hskLevel) {
+    var body = {};
+    if (hskLevel != null) body.hsk_level = hskLevel;
+    return request("/api/db/vocab-memory/state", { method: "POST", body: body });
+  }
+
+  /* Bảng thành tích HSK: endpoint gộp công khai phía Worker (không
+     cần JWT — khách cũng xem được như RPC cũ). Trả đúng hình dạng
+     data của RPC ttc_hsk_achievement_board cũ: { ok, rows:
+     [{rank, nickname, hsk_level, words_mastered, xp}], has_more }. */
+  async function achievementBoard(level, limit, offset) {
+    return request("/api/db/achievements/board", {
+      method: "POST",
+      auth: false,
+      body: { level: level, limit: limit, offset: offset }
+    });
+  }
+
   async function query(q) {
     q = q || {};
     var body = { table: q.table, op: q.op || "select" };
@@ -170,6 +213,9 @@
     premiumCheck: premiumCheck,
     paymentSubmit: paymentSubmit,
     examBoard: examBoard,
+    vocabMemoryRecord: vocabMemoryRecord,
+    vocabMemoryState: vocabMemoryState,
+    achievementBoard: achievementBoard,
     query: query
   };
 })();

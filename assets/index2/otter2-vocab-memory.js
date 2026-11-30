@@ -130,37 +130,25 @@ async function ttcVocabMemoryRecord(opts){
     pending[opts.attemptKey] = slot;
   }
 
-  var client = getSupabaseClient();
-  if(!client || typeof client.rpc !== "function"){
+  /* Phase 4b: gửi qua ttc-api (Worker) thay RPC Supabase.
+     Chưa nạp ttc-api.js hoặc endpoint chưa triển khai (404) ->
+     im lặng trả no_client, đúng hành vi live hiện tại (tính năng
+     tắt, không hiện ghi chú, không đụng tiến độ local). */
+  var api = window.ttcApi;
+  if(!api || typeof api.vocabMemoryRecord !== "function"){
     slot.status = "pending";
-    ttcVocabMemShowNote("Chưa đồng bộ bộ nhớ từ (mất kết nối). XP/điểm không đổi.", true);
-    if(!opts._retried){
-      opts._retried = true;
-      setTimeout(function(){ ttcVocabMemoryRecord(opts); }, 2000);
-    }
     return { ok:false, status:"no_client" };
   }
 
   slot.status = "sending";
   try{
-    var res = await client.rpc("ttc_vocab_memory_record", {
-      p_lemma_id: slot.lemmaId,
-      p_hsk_level: slot.hskLevel,
-      p_mode: slot.mode,
-      p_result: slot.result,
-      p_client_event_id: slot.clientEventId
+    var data = await api.vocabMemoryRecord({
+      lemma_id: slot.lemmaId,
+      hsk_level: slot.hskLevel,
+      mode: slot.mode,
+      result: slot.result,
+      client_event_id: slot.clientEventId
     });
-    if(res && res.error){
-      slot.status = "pending";
-      ttcVocabMemShowNote("Chưa đồng bộ bộ nhớ từ. Sẽ gửi lại cùng sự kiện; XP/điểm không đổi.", true);
-      console.warn("ttcVocabMemoryRecord rpc error:", res.error);
-      if(!opts._retried){
-        opts._retried = true;
-        setTimeout(function(){ ttcVocabMemoryRecord(opts); }, 2000);
-      }
-      return { ok:false, status:"rpc_error", error: res.error };
-    }
-    var data = res && res.data;
     if(data && data.ok === false){
       if(data.status === "not_authenticated"){
         slot.status = "pending";
@@ -182,6 +170,24 @@ async function ttcVocabMemoryRecord(opts){
     }catch(eMemCache){}
     return { ok:true, status:"ok", data: data };
   }catch(err){
+    if(err && err.status === 404){
+      slot.status = "pending";
+      return { ok:false, status:"no_client" };
+    }
+    if(err && err.status === 401){
+      slot.status = "pending";
+      return { ok:false, status:"not_authenticated" };
+    }
+    if(err && err.status){
+      slot.status = "pending";
+      ttcVocabMemShowNote("Chưa đồng bộ bộ nhớ từ. Sẽ gửi lại cùng sự kiện; XP/điểm không đổi.", true);
+      console.warn("ttcVocabMemoryRecord rpc error:", err);
+      if(!opts._retried){
+        opts._retried = true;
+        setTimeout(function(){ ttcVocabMemoryRecord(opts); }, 2000);
+      }
+      return { ok:false, status:"rpc_error", error: err };
+    }
     slot.status = "pending";
     ttcVocabMemShowNote("Chưa đồng bộ bộ nhớ từ (lỗi mạng). XP/điểm không đổi.", true);
     console.warn("ttcVocabMemoryRecord network:", err);
@@ -279,22 +285,16 @@ async function ttcVocabMemoryLoadMine(opts){
     }
     return { ok: true, status: "cache", rows: cachedRows, byLemma: cache.byLemma, error: cache.error };
   }
-  var client = typeof getSupabaseClient === "function" ? getSupabaseClient() : null;
-  if(!client || typeof client.from !== "function"){
+  /* Phase 4b: đọc qua ttc-api (Worker) thay select Supabase.
+     Chưa có ttc-api.js/endpoint (404) -> no_client im lặng như
+     hành vi live hiện tại. */
+  var api = window.ttcApi;
+  if(!api || typeof api.vocabMemoryState !== "function"){
     return { ok: false, status: "no_client", rows: [], byLemma: Object.create(null) };
   }
   try{
-    var res = await client
-      .from("ttc_vocab_memory")
-      .select("vocab_id,hsk_level,practice_count,correct_count,wrong_count,stability,status,last_practiced_at,last_wrong_at,next_review_at,revision,updated_at")
-      .order("updated_at", { ascending: false })
-      .limit(20000);
-    if(res && res.error){
-      cache.error = res.error.message || "select_failed";
-      console.warn("ttcVocabMemoryLoadMine:", res.error);
-      return { ok: false, status: "rpc_error", rows: [], byLemma: Object.create(null), error: cache.error };
-    }
-    var rows = Array.isArray(res && res.data) ? res.data : [];
+    var data = await api.vocabMemoryState();
+    var rows = Array.isArray(data && data.rows) ? data.rows : [];
     cache.fetchedAt = now;
     cache.userId = user.id;
     cache.rows = rows;
@@ -309,6 +309,14 @@ async function ttcVocabMemoryLoadMine(opts){
     }
     return { ok: true, status: "ok", rows: out, byLemma: cache.byLemma };
   }catch(err){
+    if(err && err.status === 404){
+      return { ok: false, status: "no_client", rows: [], byLemma: Object.create(null) };
+    }
+    if(err && err.status){
+      cache.error = err.serverMessage || err.message || "select_failed";
+      console.warn("ttcVocabMemoryLoadMine:", err);
+      return { ok: false, status: "rpc_error", rows: [], byLemma: Object.create(null), error: cache.error };
+    }
     cache.error = String(err && err.message || err);
     console.warn("ttcVocabMemoryLoadMine network:", err);
     return { ok: false, status: "network", rows: [], byLemma: Object.create(null), error: cache.error };

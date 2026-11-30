@@ -537,13 +537,11 @@ if (typeof window.ttcHanVietName !== "function") {
     if (hit && (Date.now() - hit.at) < 30000 && hit.res && hit.res.ok) {
       return Promise.resolve(hit.res);
     }
-    var client = null;
-    try {
-      client = typeof getSupabaseClient === "function" ? getSupabaseClient() : (window.supabase || null);
-    } catch (e) {
-      client = window.supabase || null;
-    }
-    if (!client || typeof client.rpc !== "function") {
+    /* Phase 4b: đọc qua ttc-api (Worker) thay RPC Supabase.
+       Chưa nạp ttc-api.js hoặc endpoint chưa triển khai (404) ->
+       "Chưa kết nối được máy chủ." như hành vi live hiện tại. */
+    var api = window.ttcApi;
+    if (!api || typeof api.achievementBoard !== "function") {
       return Promise.resolve({
         ok: false,
         message: "Chưa kết nối được máy chủ.",
@@ -552,23 +550,10 @@ if (typeof window.ttcHanVietName !== "function") {
       });
     }
     var seq = ++achFetchSeq;
-    return client.rpc("ttc_hsk_achievement_board", {
-      p_hsk_level: hsk,
-      p_limit: ACH_PAGE,
-      p_offset: off
-    }).then(function(res){
+    return api.achievementBoard(hsk, ACH_PAGE, off).then(function(data){
       if (seq !== achFetchSeq && off === 0) {
         /* phản hồi cũ khi đổi cấp nhanh — vẫn parse an toàn bên dưới */
       }
-      if (res && res.error) {
-        return {
-          ok: false,
-          message: (res.error && res.error.message) ? res.error.message : "Lỗi tải bảng thành tích.",
-          rows: [],
-          hasMore: false
-        };
-      }
-      var data = res && res.data;
       if (!data || data.ok === false) {
         return {
           ok: false,
@@ -603,9 +588,25 @@ if (typeof window.ttcHanVietName !== "function") {
       achFetchCache[cacheKey] = { at: Date.now(), res: out };
       return out;
     }).catch(function(err){
+      if (err && err.status === 404) {
+        return {
+          ok: false,
+          message: "Chưa kết nối được máy chủ.",
+          rows: [],
+          hasMore: false
+        };
+      }
+      if (err && err.status) {
+        return {
+          ok: false,
+          message: err.serverMessage ? err.serverMessage : "Lỗi tải bảng thành tích.",
+          rows: [],
+          hasMore: false
+        };
+      }
       return {
         ok: false,
-        message: (err && err.message) ? err.message : "Lỗi mạng khi tải bảng thành tích.",
+        message: "Lỗi mạng khi tải bảng thành tích.",
         rows: [],
         hasMore: false
       };
