@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>API diag</title></head>
+<body>
+<h3>TTC API diagnostic</h3>
+<button id="run">Chạy kiểm tra</button>
+<pre id="out" style="white-space:pre-wrap;font-size:13px"></pre>
+<script>
+var out = document.getElementById('out');
+function log(s){ out.textContent += s + "\n"; }
+async function probe(label, url, opts){
+  try {
+    var r = await fetch(url, opts);
+    var t = await r.text();
+    log(label + " -> HTTP " + r.status + " | " + t.slice(0,120));
+  } catch(e) {
+    log(label + " -> FETCH ERROR: " + (e && e.name) + " / " + (e && e.message));
+  }
+}
+document.getElementById('run').addEventListener('click', async function(){
+  out.textContent = "";
+  log("origin: " + location.origin);
+  log("ua: " + navigator.userAgent);
+  await probe("A worker-root GET", "https://ttc-api.aocongtu34.workers.dev/");
+  await probe("B worker login POST", "https://ttc-api.aocongtu34.workers.dev/api/db/auth/login", {method:"POST", headers:{"Content-Type":"application/json"}, body: JSON.stringify({email:"diag@example.com", password:"diagdiag"})});
+  await probe("C xucup root GET", "https://xucup.com/");
+  await probe("D same-origin sw.js GET", "https://thichtiengtrung.io.vn/sw.js");
+  log("DONE");
+});
+</script>
+</body></html>
