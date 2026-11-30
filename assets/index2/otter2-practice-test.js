@@ -166,33 +166,29 @@ async function saveTestProgress(
     return false;
   }
 
-  const { error } =
-    await window.supabase
-      .from("vocabulary_test_progress")
-      .upsert(
-        {
-          user_id:
-            window.currentUser.id,
+  /* Phase 3d: đồng bộ qua kho mới ttc-api (gateway user_sync,
+     khoá "test_progress:<cấp>") thay bảng vocabulary_test_progress. */
+  if(!window.ttcApi || typeof window.ttcApi.query !== "function"){
+    return false;
+  }
 
-          hsk_level:
-            level,
+  try{
 
-          current_index:
-            currentIndex,
+    await window.ttcApi.query({
+      table: "user_sync",
+      op: "upsert",
+      rows: {
+        sync_key: "test_progress:" + Number(level),
+        data: JSON.stringify({
+          current_index: Number(currentIndex) || 0,
+          completed: !!completed
+        })
+      }
+    });
 
-          completed:
-            completed,
+    return true;
 
-          updated_at:
-            new Date().toISOString()
-        },
-        {
-          onConflict:
-            "user_id,hsk_level"
-        }
-      );
-
-  if(error){
+  }catch(error){
 
     console.error(
       "Save test progress error:",
@@ -202,8 +198,6 @@ async function saveTestProgress(
     return false;
 
   }
-
-  return true;
 
 }
 
@@ -1176,15 +1170,47 @@ async function loadTestProgress(level){
     };
   }
 
-  const { data, error } =
-    await window.supabase
-      .from("vocabulary_test_progress")
-      .select("current_index, completed")
-      .eq("user_id", window.currentUser.id)
-      .eq("hsk_level", level)
-      .maybeSingle();
+  /* Phase 3d: đọc từ kho mới ttc-api (gateway user_sync). */
+  if(!window.ttcApi || typeof window.ttcApi.query !== "function"){
+    return {
+      current_index: 0,
+      completed: false
+    };
+  }
 
-  if(error){
+  try{
+
+    const rows =
+      await window.ttcApi.query({
+        table: "user_sync",
+        op: "select",
+        filters: { sync_key: "test_progress:" + Number(level) },
+        limit: 1
+      });
+
+    if(!rows || !rows.length){
+      return {
+        current_index: 0,
+        completed: false
+      };
+    }
+
+    let data = null;
+    try{ data = JSON.parse(rows[0].data || "null"); }catch(eParse){ data = null; }
+
+    if(!data){
+      return {
+        current_index: 0,
+        completed: false
+      };
+    }
+
+    return {
+      current_index: Number(data.current_index) || 0,
+      completed: !!data.completed
+    };
+
+  }catch(error){
 
     console.error(
       "Load test progress error:",
@@ -1198,17 +1224,6 @@ async function loadTestProgress(level){
 
   }
 
-  if(!data){
-
-    return {
-      current_index: 0,
-      completed: false
-    };
-
-  }
-
-  return data;
-
 }
 
 async function resetTestProgress(level){
@@ -1217,33 +1232,28 @@ async function resetTestProgress(level){
     return false;
   }
 
-  const { error } =
-    await window.supabase
-      .from("vocabulary_test_progress")
-      .upsert(
-        {
-          user_id:
-            window.currentUser.id,
+  /* Phase 3d: ghi 0 qua kho mới ttc-api (gateway user_sync). */
+  if(!window.ttcApi || typeof window.ttcApi.query !== "function"){
+    return false;
+  }
 
-          hsk_level:
-            level,
+  try{
 
-          current_index:
-            0,
+    await window.ttcApi.query({
+      table: "user_sync",
+      op: "upsert",
+      rows: {
+        sync_key: "test_progress:" + Number(level),
+        data: JSON.stringify({
+          current_index: 0,
+          completed: false
+        })
+      }
+    });
 
-          completed:
-            false,
+    return true;
 
-          updated_at:
-            new Date().toISOString()
-        },
-        {
-          onConflict:
-            "user_id,hsk_level"
-        }
-      );
-
-  if(error){
+  }catch(error){
 
     console.error(
       "Reset test progress error:",
@@ -1253,8 +1263,6 @@ async function resetTestProgress(level){
     return false;
 
   }
-
-  return true;
 
 }
 

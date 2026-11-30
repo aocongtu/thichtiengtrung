@@ -980,44 +980,45 @@ if (typeof window.ttcHanVietName !== "function") {
     return null;
   }
   function canSync(){
-    return !!(window.supabase && authUserId());
+    /* Phase 3d: đồng bộ qua kho mới ttc-api (gateway user_sync) thay Supabase.
+       Cần: client ttcApi + token phiên + user đã đăng nhập. */
+    return !!(window.ttcApi && typeof window.ttcApi.query === "function" &&
+      typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken() &&
+      authUserId());
   }
   function fetchServerToday(){
-    if (!window.supabase || typeof window.supabase.rpc !== "function") {
-      serverDay = { ok: false, value: null, error: "no_supabase", fetchedAt: Date.now() };
-      return Promise.resolve(serverDay);
-    }
-    return window.supabase.rpc("ttc_server_today").then(function(res){
-      if (res && !res.error && res.data) {
-        var value = String(res.data).slice(0, 10);
-        if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
-          serverDay = { ok: true, value: value, error: null, fetchedAt: Date.now() };
-          return serverDay;
-        }
+    /* Phase 3d: kho mới không có RPC ttc_server_today. Lấy "ngày hôm nay"
+       theo giờ Việt Nam (Asia/Ho_Chi_Minh) ngay trên máy — cùng cách
+       otter2-vocab-memory.js tự tính khi không có ngày máy chủ. */
+    try {
+      var value = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+        serverDay = { ok: true, value: value, error: null, fetchedAt: Date.now() };
+        return Promise.resolve(serverDay);
       }
-      serverDay = { ok: false, value: null, error: (res && res.error && res.error.message) || "bad_date", fetchedAt: Date.now() };
-      return serverDay;
-    }).catch(function(err){
-      serverDay = { ok: false, value: null, error: String(err && err.message || err), fetchedAt: Date.now() };
-      return serverDay;
-    });
+    } catch (e) {}
+    serverDay = { ok: false, value: null, error: "local_day_failed", fetchedAt: Date.now() };
+    return Promise.resolve(serverDay);
   }
   function pullCloudMap(){
     if (!canSync()) return Promise.resolve({ ok: false, map: {}, error: "no_auth" });
-    return window.supabase
-      .from("ttc_hsk_path_state")
-      .select("user_id,hsk_level,is_on,daily,word_index,xp,today,today_done,last_day,revision,updated_at")
-      .then(function(res){
-        if (res.error) return { ok: false, map: {}, error: res.error.message || "pull_failed" };
-        var map = {};
-        (res.data || []).forEach(function(row){
-          map[String(row.hsk_level)] = row;
-        });
-        return { ok: true, map: map, error: null };
-      })
-      .catch(function(err){
-        return { ok: false, map: {}, error: String(err && err.message || err) };
+    /* Phase 3d: đọc mọi dòng user_sync của chính user (gateway ép owner theo JWT),
+       chỉ lấy các khoá "hsk_path:<cấp>"; data JSON giữ nguyên hình dạng dòng
+       ttc_hsk_path_state cũ (gồm revision) để các hàm phía trên không đổi. */
+    return window.ttcApi.query({ table: "user_sync", op: "select", limit: 100 }).then(function(rows){
+      var map = {};
+      (rows || []).forEach(function(row){
+        var key = String((row && row.sync_key) || "");
+        if (key.indexOf("hsk_path:") !== 0) return;
+        var data = null;
+        try { data = JSON.parse((row && row.data) || "null"); } catch (e) { data = null; }
+        if (!data || typeof data !== "object") return;
+        map[String(data.hsk_level)] = data;
       });
+      return { ok: true, map: map, error: null };
+    }).catch(function(err){
+      return { ok: false, map: {}, error: String(err && err.message || err) };
+    });
   }
   function pushCas(level, entry, baseRevision){
     if (!canSync()) return Promise.resolve({ ok: false, status: "not_authenticated" });
@@ -1026,24 +1027,36 @@ if (typeof window.ttcHanVietName !== "function") {
     if (!payload) {
       return Promise.resolve({ ok: false, status: "error", message: "missing_server_day_or_today" });
     }
-    return window.supabase.rpc("ttc_hsk_path_upsert_cas", {
-      p_hsk_level: Number(level),
-      p_is_on: !!payload.on,
-      p_daily: payload.daily,
-      p_word_index: payload.index,
-      p_xp: payload.xp,
-      p_today: payload.today,
-      p_today_done: payload.todayDone,
-      p_last_day: payload.lastDay || null,
-      p_base_revision: Number(baseRevision)
-    }).then(function(res){
-      if (res.error) return { ok: false, status: "error", message: res.error.message || "rpc_error" };
-      var data = res.data;
-      if (typeof data === "string") {
-        try { data = JSON.parse(data); } catch (e) {}
+    /* Phase 3d: thay RPC ttc_hsk_path_upsert_cas (CAS nguyên tử phía Supabase)
+       bằng select -> đối chiếu revision -> upsert trên gateway user_sync,
+       khoá "hsk_path:<cấp>". Giữ nguyên hợp đồng trả về {ok, status, revision, row}
+       mà reconcileLevel / pushOneLevel / resolveConflict đang dùng. */
+    var syncKey = "hsk_path:" + Number(level);
+    var base = Number(baseRevision) || 0;
+    return window.ttcApi.query({ table: "user_sync", op: "select", filters: { sync_key: syncKey }, limit: 1 }).then(function(rows){
+      var current = null;
+      if (rows && rows.length) {
+        try { current = JSON.parse(rows[0].data || "null"); } catch (e) { current = null; }
+        if (!current || typeof current !== "object") current = null;
       }
-      if (!data || typeof data !== "object") return { ok: false, status: "error", message: "bad_rpc_payload" };
-      return data;
+      var currentRevision = current ? (Number(current.revision) || 0) : 0;
+      if (currentRevision !== base) {
+        return { ok: false, status: "conflict", row: current };
+      }
+      var newRow = {
+        hsk_level: Number(level),
+        is_on: !!payload.on,
+        daily: payload.daily,
+        word_index: payload.index,
+        xp: payload.xp,
+        today: payload.today,
+        today_done: payload.todayDone,
+        last_day: payload.lastDay || null,
+        revision: base + 1
+      };
+      return window.ttcApi.query({ table: "user_sync", op: "upsert", rows: { sync_key: syncKey, data: JSON.stringify(newRow) } }).then(function(){
+        return { ok: true, status: "ok", revision: base + 1 };
+      });
     }).catch(function(err){
       return { ok: false, status: "error", message: String(err && err.message || err) };
     });
