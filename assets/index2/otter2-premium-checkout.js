@@ -1,7 +1,9 @@
 /**
  * Otter2 Premium checkout — plans + selectPlan + sendPaymentRequest
  * UI lives inside #otter2AccountMenu (index1 accountMenu + price-box parity).
- * RPC submit_payment_request; optional /api/notify-admin.
+ * Phase 3b (2026-11-30): nộp yêu cầu qua window.ttcApi.paymentSubmit()
+ * (kho mới ttc-api) thay cho RPC submit_payment_request trên Supabase;
+ * optional /api/notify-admin giữ nguyên.
  */
 (function () {
   "use strict";
@@ -20,6 +22,20 @@
     "6month": "6_months",
     "1year": "1_year",
     lifetime: "lifetime",
+  };
+
+  /* Map gói UI -> bậc giá (tier) của Worker ttc-api, khớp theo SỐ TIỀN:
+     PLAN_PRICES phía Worker = { "50k": 50000, "145k": 145000,
+     "280k": 280000, "500k": 500000 } và PLANS ở trên hiển thị đúng
+     50.000 / 145.000 / 280.000 / 500.000 VNĐ cho 4 gói đầu.
+     GAP: gói lifetime (2.000.000 VNĐ) CHƯA có bậc giá phía Worker ->
+     null, sendPaymentRequest() sẽ báo lỗi nhẹ nhàng, KHÔNG tự đặt giá. */
+  var workerTierMap = {
+    "1month": "50k",
+    "3month": "145k",
+    "6month": "280k",
+    "1year": "500k",
+    lifetime: null,
   };
 
   var selectedPlan = null;
@@ -338,28 +354,28 @@
       showResult("err", "⚠️ Anh/chị cần đăng nhập tài khoản trước.");
       return;
     }
-    if (!window.supabase) {
+    if (!window.ttcApi) {
       showResult("err", "❌ Hệ thống chưa sẵn sàng. Vui lòng tải lại trang.");
       return;
     }
 
     var sessionUserId = null;
     try {
-      var sessionCheck = await window.supabase.auth.getSession();
-      var session = sessionCheck && sessionCheck.data && sessionCheck.data.session;
-      if (!session) {
+      /* Kho mới: ttcApi.me() trả user khi JWT còn hạn, trả null khi 401
+         (hết phiên/token bị thu hồi) và throw khi lỗi mạng — khớp đúng
+         hai thông điệp cũ bên dưới. window.currentUser giữ nguyên dạng
+         do otter2-account.js duy trì (không ghi đè bằng user thô). */
+      var meUser = await window.ttcApi.me();
+      if (!meUser) {
         diag("ACCOUNT_SESSION", { error: "session_missing_before_submit" });
         showResult("err", "⚠️ Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
         return;
       }
-      sessionUserId = session.user.id;
-      window.currentUser = session.user;
-      if (window.otter2Account) window.otter2Account.user = session.user;
+      sessionUserId = meUser.id;
       diag("ACCOUNT_SESSION", {
         sessionUserId: sessionUserId,
-        email: session.user.email,
-        expiresAt: session.expires_at || null,
-        supabaseUrl: window.supabase.supabaseUrl || null,
+        email: meUser.email,
+        backend: "ttc-api",
       });
     } catch (sessionErr) {
       diag("ACCOUNT_SESSION", { error: String(sessionErr && sessionErr.message || sessionErr) });
@@ -397,6 +413,17 @@
       return;
     }
 
+    var workerTier = workerTierMap[selectedPlan];
+    if (!workerTier) {
+      /* GAP: gói này (Vĩnh viễn) chưa có bậc giá phía Worker — không tự
+         đặt giá, báo nhẹ nhàng theo đúng phong cách thông điệp cũ. */
+      showResult(
+        "err",
+        "❌ Gói " + planData.name + " hiện chưa nhận đăng ký trực tuyến. Vui lòng nhắn Page Thích Tiếng Trung 3.0 để được hỗ trợ."
+      );
+      return;
+    }
+
     if (window.__ttcPaymentSubmitInFlight) return;
     window.__ttcPaymentSubmitInFlight = true;
 
@@ -407,30 +434,40 @@
       sendButton.textContent = "⏳ ĐANG GỬI...";
     }
 
-    var rpcPayload = {
-      p_plan: dbPlan,
-      p_amount: planData.amount,
-      p_transfer_note: transferNote,
-    };
+    /* Kho mới lưu plan theo bậc giá (tier); ghi thêm gói thời hạn vào
+       note để Admin duyệt đúng thời hạn cho học viên. */
+    var submitNote = transferNote + "\nGói: " + dbPlan + " (" + planData.name + ")";
     diag("PREMIUM_RPC_REQUEST", {
       userId: sessionUserId,
       plan: dbPlan,
+      tier: workerTier,
       amount: planData.amount,
       noteLen: transferNote.length,
       ttc: transferCode,
     });
 
     try {
-      var rpc = await window.supabase.rpc("submit_payment_request", rpcPayload);
-      diag("PREMIUM_RPC_RESPONSE", {
-        error: rpc.error && (rpc.error.message || rpc.error.code || String(rpc.error)),
-        data: rpc.data,
+      var row = await window.ttcApi.paymentSubmit(workerTier, {
+        amount: planData.amount,
+        note: submitNote,
       });
-      if (rpc.error) throw rpc.error;
-      var result = rpc.data || {};
+      diag("PREMIUM_RPC_RESPONSE", { error: null, data: row });
+      /* Map row payment_requests của Worker về đúng dạng result cũ
+         (success/action/request_id/...) để toàn bộ luồng báo Admin +
+         thông báo thành công bên dưới chạy nguyên vẹn. Mã chuyển khoản
+         CHÍNH THỨC là transfer_code do server sinh ra trong row này. */
+      var result = {
+        success: !!(row && row.id),
+        action: row && row.id ? "created" : "",
+        request_id: row ? row.id : "",
+        plan: row ? row.plan : workerTier,
+        amount: row && row.amount != null ? row.amount : planData.amount,
+        status: row ? row.status : "",
+        transfer_code: row ? row.transfer_code : "",
+      };
 
       if (result.success !== true) {
-        throw new Error(result.message || "Không tạo được yêu cầu thanh toán.");
+        throw new Error("Không tạo được yêu cầu thanh toán.");
       }
 
       diag("PAYMENT_REQUEST_CREATED", {
@@ -446,7 +483,7 @@
         try {
           var userEmail = (window.currentUser && window.currentUser.email) || "Không rõ email";
           var meta = (window.currentUser && window.currentUser.user_metadata) || {};
-          var userName = meta.full_name || meta.name || "Thành viên";
+          var userName = meta.full_name || meta.name || (window.currentUser && window.currentUser.name) || "Thành viên";
           var userId = (window.currentUser && window.currentUser.id) || "";
           var notifyMessage =
             "🔔 CÓ YÊU CẦU THANH TOÁN MỚI\n\n" +
@@ -512,12 +549,16 @@
           " · " +
           planData.amount.toLocaleString("vi-VN") +
           "đ · chờ duyệt." +
+          (result.transfer_code
+            ? " Mã chuyển khoản của bạn: " + result.transfer_code + " — nhớ ghi mã này vào nội dung chuyển khoản nhé."
+            : "") +
           notifyLine +
           " Có thể chọn gói và gửi yêu cầu tiếp theo ngay."
       );
-      /* New TTC code for the next intentional submit (not a fixed account key). */
+      /* Mã chính thức là mã server vừa sinh: đặt lại vào ô mã để học viên
+         bấm sao chép là ra đúng mã cần ghi khi chuyển khoản. */
       var codeInput = $("otter2TransferCode");
-      if (codeInput) codeInput.value = generateTransferCode();
+      if (codeInput && result.transfer_code) codeInput.value = result.transfer_code;
       if (sendButton) {
         sendButton.disabled = false;
         sendButton.textContent = "📤 GỬI YÊU CẦU THANH TOÁN";
@@ -531,10 +572,16 @@
         message: err && (err.message || err.details || String(err)),
         code: err && err.code,
       });
-      showResult(
-        "err",
-        "❌ Gửi thất bại: " + (err && (err.message || err.details || String(err)))
-      );
+      if (err && err.status === 401) {
+        /* Hết phiên giữa chừng: dùng đúng thông điệp hết phiên có sẵn,
+           không để lọt chuỗi lỗi tiếng Anh của server ra cho học viên. */
+        showResult("err", "⚠️ Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.");
+      } else {
+        showResult(
+          "err",
+          "❌ Gửi thất bại: " + (err && (err.message || err.details || String(err)))
+        );
+      }
       if (sendButton) {
         sendButton.disabled = false;
         sendButton.textContent = "📤 GỬI YÊU CẦU THANH TOÁN";

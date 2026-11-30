@@ -1,7 +1,10 @@
 /**
  * Otter2 Premium gate — ported from index1 WHITE HAT PREMIUM GATE V2.
- * Uses window.supabase + window.currentUser (set by otter2-account.js).
+ * Uses window.currentUser (set by otter2-account.js).
  * Does not load index1. No service_role key.
+ * Phase 3b (2026-11-30): membership đọc qua window.ttcApi.premiumCheck()
+ * (kho mới ttc-api) thay cho bảng memberships trên Supabase. Cửa sổ mở
+ * Premium miễn phí (ttcOpenFreeNow) giữ nguyên tuyệt đối.
  */
 (function () {
   "use strict";
@@ -55,25 +58,25 @@
   }
 
   async function hasActiveMembership() {
-    if (!window.currentUser || !window.supabase) return false;
+    if (!window.currentUser || !window.ttcApi) return false;
     try {
-      var res = await window.supabase
-        .from("memberships")
-        .select("status,plan,end_date")
-        .eq("user_id", window.currentUser.id)
-        .eq("status", "active")
-        .limit(20);
-      if (res.error) {
-        console.error("Otter2 membership check:", res.error);
-        return false;
+      /* Kho mới: server đã lọc sẵn subscription active + chưa hết hạn và
+         trả { premium, subscription }. Map subscription về đúng dạng row
+         cũ (end_date <- expires_at) để dùng lại ttcMembershipRowIsPremium
+         kiểm tra thêm một lớp ở client. Mọi lỗi (kể cả 401 hết phiên)
+         đều rơi xuống catch -> false: cổng KHÓA khi backend không xác
+         nhận được (fail closed). */
+      var res = await window.ttcApi.premiumCheck();
+      if (!res) return false;
+      if (res.subscription) {
+        var row = {
+          status: res.subscription.status,
+          plan: res.subscription.plan,
+          end_date: res.subscription.expires_at
+        };
+        return ttcMembershipRowIsPremium(row, Date.now());
       }
-      var data = res.data;
-      if (!data || !data.length) return false;
-      var now = Date.now();
-      for (var i = 0; i < data.length; i++) {
-        if (ttcMembershipRowIsPremium(data[i], now)) return true;
-      }
-      return false;
+      return res.premium === true;
     } catch (e) {
       console.error("Otter2 membership check:", e);
       return false;
@@ -81,23 +84,12 @@
   }
 
   async function checkFreeTrial() {
-    if (!window.currentUser || !window.supabase) {
-      return { allowed: false, remaining: 0 };
-    }
-    try {
-      var res = await window.supabase.rpc("update_free_trial");
-      if (res.error) {
-        console.error("Otter2 free trial RPC:", res.error);
-        return { allowed: false, remaining: 0 };
-      }
-      var result = res.data || {};
-      var remaining = Number(result.remaining_seconds || 0);
-      var expired = result.is_expired === true || remaining <= 0;
-      return { allowed: !expired, remaining: remaining };
-    } catch (e) {
-      console.error("Otter2 free trial:", e);
-      return { allowed: false, remaining: 0 };
-    }
+    /* GAP (Phase 3b): kho mới ttc-api CHƯA có endpoint tương đương RPC
+       update_free_trial (dùng thử miễn phí theo thời gian). Trả về
+       không-được-phép để cổng fail closed; hasPremiumAccess() khi đó chỉ
+       còn dựa vào membership thật qua premiumCheck(). Khi Worker có
+       endpoint trial, khôi phục logic cũ tại đây. */
+    return { allowed: false, remaining: 0 };
   }
 
   async function hasPremiumAccess() {

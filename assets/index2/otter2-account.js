@@ -1,15 +1,17 @@
 /**
  * Otter2 account bridge — index2 only.
- * Uses the same Supabase project + Auth session storage keys (shared login).
- * Calls Supabase directly from index2 — does not load or invoke index1 at runtime.
+ * Phase 3a (2026-11-30): auth chạy trên kho mới ttc-api (Workers + D1)
+ * qua window.ttcApi (ttc-api.js, nạp trước file này). JWT giữ ở
+ * localStorage key "ttcApiTokenV1"; KHÔNG còn nạp supabase-js.
+ * Các panel phụ thuộc dữ liệu Supabase chưa có endpoint tương đương
+ * (thiết bị, liên kết OAuth) tự ẩn — xem PHASE3A_REPORT.md.
  * Account menu hosts Premium / payment / links / devices (index1 parity).
- * Classic script + dynamic import (avoids local .js MIME module issues).
  */
 (function () {
   "use strict";
 
-  var SUPABASE_URL = "https://nkwdunamzvqrldkkcajz.supabase.co";
-  var SUPABASE_PUBLISHABLE_KEY = "sb_publishable_5qAsAhRZk3pmPYtOrKAK2A_R3IlFECT";
+  /* Backend auth = window.ttcApi (ttc-api.js). state.client giữ null:
+     chỉ các tính năng dữ liệu Supabase cũ mới cần client đó. */
   var TTC_DEVICE_STORAGE_KEY = "ttc_device_id_v1";
   var TTC_LINK_KEY = "ttc_oauth_link_guard_v1";
   var TTC_LINK_PROVIDERS = [
@@ -58,6 +60,28 @@
       return local || "Thành viên";
     }
     return "Thành viên";
+  }
+
+  /* ---------- ttc-api user -> dạng user mà module đang dùng ---------- */
+  function mapApiUser(apiUser) {
+    if (!apiUser) return null;
+    var details = apiUser.details || {};
+    return {
+      id: apiUser.id,
+      email: apiUser.email,
+      created_at: apiUser.created_at,
+      is_admin: apiUser.is_admin,
+      user_metadata: {
+        display_name: apiUser.name || undefined,
+        name: apiUser.name || undefined,
+        phone: details.phone || undefined
+      }
+    };
+  }
+
+  function sessionFromApi(data) {
+    if (!data || !data.user) return null;
+    return { user: mapApiUser(data.user) };
   }
 
   function withTimeout(promise, ms) {
@@ -589,24 +613,28 @@
 
   async function refreshMembershipStatus(user) {
     var statusEl = $("otter2AccountStatus");
-    if (!statusEl || !user || !state.client) {
+    if (!statusEl || !user || !window.ttcApi) {
       if (statusEl) statusEl.textContent = user ? "Đã đăng nhập" : "Chưa đăng nhập";
       return;
     }
     statusEl.innerHTML = "⏳ Đang tải thông tin...";
     try {
-      var membershipResult = await withTimeout(
-        state.client
-          .from("memberships")
-          .select("status,plan,end_date,start_date,created_at,amount")
-          .eq("user_id", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5),
-        12000
-      );
-      var data = membershipResult.data;
-      var error = membershipResult.error;
-      if (error) throw error;
+      /* Kho mới: premium_subscriptions qua /premium/check, map về
+         đúng dạng row cũ (end_date/start_date) để giữ nguyên hiển thị. */
+      var premiumResult = await withTimeout(window.ttcApi.premiumCheck(), 12000);
+      var sub = premiumResult && premiumResult.subscription;
+      var data = sub
+        ? [
+            {
+              status: "active",
+              plan: sub.plan,
+              amount: sub.amount,
+              start_date: sub.started_at,
+              end_date: sub.expires_at,
+              created_at: sub.created_at
+            }
+          ]
+        : [];
 
       if (data && data.length) {
         var now = Date.now();
@@ -672,18 +700,18 @@
         }
       }
 
-      var pending = await withTimeout(
-        state.client
-          .from("payment_requests")
-          .select("id,status,plan,amount,created_at")
-          .eq("user_id", user.id)
-          .eq("status", "pending")
-          .order("created_at", { ascending: false })
-          .limit(1),
+      var pendingRows = await withTimeout(
+        window.ttcApi.query({
+          table: "payment_requests",
+          op: "select",
+          filters: { status: "pending" },
+          order: "created_at desc",
+          limit: 1
+        }),
         8000
       );
-      if (!pending.error && pending.data && pending.data.length) {
-        var pr = pending.data[0];
+      if (pendingRows && pendingRows.length) {
+        var pr = pendingRows[0];
         statusEl.innerHTML =
           "⏳ <b>ĐANG CHỜ XÁC NHẬN THANH TOÁN</b><br>" +
           "🆔 Mã yêu cầu: <b>#" +
@@ -743,7 +771,7 @@
         hasUser: !!user,
         userId: user && user.id,
         email: user && user.email,
-        supabaseUrl: state.client && state.client.supabaseUrl,
+        backend: "ttc-api",
         avatar: ($("otter2AvatarBtn") && $("otter2AvatarBtn").textContent) || null,
       });
     }
@@ -801,7 +829,10 @@
     }
     state.deviceCheckRunning = true;
     try {
-      var deviceResult = await registerTtcDevice(client);
+      /* Kho mới chưa có endpoint thiết bị -> bỏ qua kiểm tra (xem report). */
+      var deviceResult = client
+        ? await registerTtcDevice(client)
+        : { ok: true, reason: "skipped_new_backend" };
       if (deviceResult && deviceResult.reason === "device_limit") {
         console.warn("Otter2 device blocked:", deviceResult);
         await client.auth.signOut({ scope: "local" });
@@ -854,14 +885,18 @@
     }
     if (
       lower.indexOf("invalid login credentials") >= 0 ||
-      lower.indexOf("invalid credentials") >= 0
+      lower.indexOf("invalid credentials") >= 0 ||
+      lower.indexOf("invalid email or password") >= 0
     ) {
       return {
         kind: "invalid_credentials",
         text: "Email hoặc mật khẩu không đúng. Hãy kiểm tra lại, hoặc dùng Quên mật khẩu nếu bạn không nhớ mật khẩu."
       };
     }
-    if (lower.indexOf("too many requests") >= 0) {
+    if (
+      lower.indexOf("too many requests") >= 0 ||
+      lower.indexOf("too many failed login attempts") >= 0
+    ) {
       return { kind: "rate_limit", text: "Thử quá nhiều lần. Vui lòng đợi một lát rồi thử lại." };
     }
     return {
@@ -881,7 +916,7 @@
       setMsg(msg, "Vui lòng nhập email và mật khẩu.", "error");
       return;
     }
-    if (!state.client || !state.client.auth) {
+    if (!window.ttcApi) {
       setMsg(msg, "Chưa kết nối được máy chủ đăng nhập.", "error");
       return;
     }
@@ -890,22 +925,27 @@
       btn.textContent = "Đang đăng nhập…";
     }
     try {
-      var signed = await state.client.auth.signInWithPassword({
-        email: email,
-        password: password
-      });
-      diag("LOGIN_RESPONSE", {
-        error: signed.error && signed.error.message,
-        code: signed.error && (signed.error.code || signed.error.status),
-        hasSession: !!(signed.data && signed.data.session),
-        userId: signed.data && signed.data.user && signed.data.user.id
-      });
-      if (signed.error) {
-        var mapped = mapLoginError(signed.error);
+      var loginData;
+      try {
+        loginData = await window.ttcApi.login(email, password);
+      } catch (loginErr) {
+        diag("LOGIN_RESPONSE", {
+          error: loginErr && loginErr.message,
+          code: loginErr && loginErr.status,
+          hasSession: false,
+          userId: null
+        });
+        var mapped = mapLoginError(loginErr);
         setMsg(msg, mapped.text, "error");
         return;
       }
-      var session = signed.data && signed.data.session;
+      diag("LOGIN_RESPONSE", {
+        error: null,
+        code: null,
+        hasSession: !!loginData,
+        userId: loginData && loginData.user && loginData.user.id
+      });
+      var session = sessionFromApi(loginData);
       diag("LOGIN_SESSION", {
         userId: session && session.user && session.user.id,
         email: session && session.user && session.user.email,
@@ -918,7 +958,7 @@
       setMsg(msg, "Đăng nhập thành công!", "success");
       var resendBtn = $("otter2ResendConfirmBtn");
       if (resendBtn) resendBtn.remove();
-      /* onAuthStateChange / handleSession will update UI */
+      /* handleSession cập nhật UI */
       try {
         await handleSession(session);
       } catch (postErr) {
@@ -965,70 +1005,44 @@
       btn.textContent = "Đang tạo…";
     }
     try {
-      var res = await state.client.auth.signUp({
-        email: email,
-        password: password,
-        options: {
-          data: {
-            display_name: name,
-            full_name: name,
-            phone: phone
-          },
-          emailRedirectTo:
-            window.location && window.location.origin
-              ? window.location.origin + window.location.pathname
-              : undefined
-        }
-      });
-      diag("SIGNUP_RESPONSE", {
-        error: res.error && res.error.message,
-        userId: res.data && res.data.user && res.data.user.id,
-        hasSession: !!(res.data && res.data.session),
-        identities:
-          res.data &&
-          res.data.user &&
-          Array.isArray(res.data.user.identities)
-            ? res.data.user.identities.length
-            : null
-      });
-      if (res.error) {
-        var errorText = String(res.error.message || "").toLowerCase();
+      var signupData;
+      try {
+        signupData = await window.ttcApi.signup(email, password, name);
+      } catch (signupErr) {
+        diag("SIGNUP_RESPONSE", {
+          error: signupErr && signupErr.message,
+          userId: null,
+          hasSession: false,
+          identities: null
+        });
+        var errorText = String((signupErr && signupErr.message) || "").toLowerCase();
         if (
-          errorText.indexOf("ttc_nickname_taken") >= 0 ||
-          errorText.indexOf("database error saving new user") >= 0
+          errorText.indexOf("already registered") >= 0 ||
+          errorText.indexOf("already been registered") >= 0
         ) {
-          setMsg(msg, "Nickname này đã được sử dụng. Hãy chọn tên khác.", "error");
-        } else if (errorText.indexOf("already registered") >= 0 || errorText.indexOf("already been registered") >= 0) {
           setMsg(msg, "Email này đã được đăng ký. Hãy đăng nhập hoặc dùng email khác.", "error");
           setAuthTab("login");
           if ($("otter2LoginEmail")) $("otter2LoginEmail").value = email;
         } else {
-          setMsg(msg, res.error.message || "Không tạo được tài khoản.", "error");
+          setMsg(msg, (signupErr && signupErr.message) || "Không tạo được tài khoản.", "error");
         }
         return;
       }
+      diag("SIGNUP_RESPONSE", {
+        error: null,
+        userId: signupData && signupData.user && signupData.user.id,
+        hasSession: !!signupData,
+        identities: null
+      });
 
-      var user = res.data && res.data.user;
-      var session = res.data && res.data.session;
+      var session = sessionFromApi(signupData);
+      var user = session && session.user;
       diag("SIGNUP_AUTH_USER", {
         userId: user && user.id,
         email: user && user.email,
-        emailConfirmedAt: user && user.email_confirmed_at,
+        emailConfirmedAt: null,
         hasSession: !!session
       });
-
-      /* Supabase: user exists but identities=[] often means "already registered" soft response */
-      var identities = (user && user.identities) || [];
-      if (user && identities.length === 0 && !session) {
-        setMsg(
-          msg,
-          "Email này đã được đăng ký trước đó. Hãy đăng nhập để tiếp tục học nhé.",
-          "error"
-        );
-        setAuthTab("login");
-        if ($("otter2LoginEmail")) $("otter2LoginEmail").value = email;
-        return;
-      }
 
       if (!session) {
         diag("SIGNUP_NO_SESSION", {
@@ -1044,6 +1058,18 @@
         if ($("otter2LoginEmail")) $("otter2LoginEmail").value = email;
         if ($("otter2LoginPassword")) $("otter2LoginPassword").value = "";
         return;
+      }
+
+      /* SĐT: endpoint signup chưa nhận details -> lưu vào profiles.details
+         qua gateway (best effort, lỗi thì bỏ qua). */
+      if (phone && user) {
+        try {
+          await window.ttcApi.query({
+            table: "profiles",
+            op: "update",
+            rows: [{ id: user.id, details: JSON.stringify({ phone: phone }) }]
+          });
+        } catch (phoneErr) {}
       }
 
       setMsg(msg, "Tạo tài khoản và đăng nhập thành công!", "success");
@@ -1071,7 +1097,7 @@
       await unregisterTtcDevice(state.client);
     } catch (e) {}
     try {
-      await state.client.auth.signOut({ scope: "local" });
+      if (window.ttcApi) await window.ttcApi.logout();
     } catch (e) {
       console.error("Otter2 signOut:", e);
     }
@@ -1097,11 +1123,11 @@
       btn.textContent = "Đang lưu…";
     }
     try {
-      var res = await state.client.auth.updateUser({ password: a });
-      if (res.error) {
-        setMsg(msg, "Không thể đổi mật khẩu. Vui lòng thử lại.", "error");
-        return;
-      }
+      /* GAP Phase 3a: ttc-api chưa có endpoint đổi mật khẩu — giữ nguyên
+         thông điệp lỗi cũ cho tới khi worker có /api/db/auth/change-password
+         (xem PHASE3A_REPORT.md). */
+      setMsg(msg, "Không thể đổi mật khẩu. Vui lòng thử lại.", "error");
+      return;
       setMsg(msg, "Đã đổi mật khẩu thành công!", "success");
       setTimeout(closePwModal, 700);
     } catch (e) {
@@ -1221,34 +1247,28 @@
     /* Chat Online: không gắn alert/redirect — engine thật nằm ở otter2-chat.js */
   }
 
-  async function boot(createClient) {
+  var bootStarted = false;
+
+  async function boot() {
+    bootStarted = true;
     bindUi();
     updateAccountUI(null);
 
-    /* Same project + publishable key as index.html → shared Auth localStorage session */
-    var client = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
-    state.client = client;
-    window.supabase = client;
+    if (!window.ttcApi) {
+      console.error("Otter2 account: ttc-api.js chưa được nạp trước otter2-account.js.");
+      state.ready = true;
+      return;
+    }
 
-    client.auth.onAuthStateChange(function (event, session) {
-      diag("AUTH_STATE_CHANGED", {
-        event: event,
-        hasSession: !!session,
-        userId: session && session.user && session.user.id
-      });
-      if (session) {
-        setTimeout(function () {
-          handleSession(session);
-        }, 0);
-      } else {
-        updateAccountUI(null);
-      }
-    });
-
+    /* Khôi phục phiên: JWT (ttcApiTokenV1) -> GET /api/db/auth/me */
     try {
-      var sessionResult = await withTimeout(client.auth.getSession(), 12000);
-      var session = sessionResult && sessionResult.data && sessionResult.data.session;
-      if (session) await handleSession(session);
+      var apiUser = await withTimeout(window.ttcApi.me(), 12000);
+      diag("AUTH_STATE_CHANGED", {
+        event: "RESTORE",
+        hasSession: !!apiUser,
+        userId: apiUser && apiUser.id
+      });
+      if (apiUser) await handleSession({ user: mapApiUser(apiUser) });
       else updateAccountUI(null);
     } catch (e) {
       console.error("Otter2 session check:", e);
@@ -1262,13 +1282,9 @@
     openAuthModal("login");
   };
 
-  import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/+esm")
-    .then(function (mod) {
-      return boot(mod.createClient);
-    })
-    .catch(function (err) {
-      console.error("Otter2 account boot failed:", err);
-      bindUi();
-      updateAccountUI(null);
-    });
+  boot().catch(function (err) {
+    console.error("Otter2 account boot failed:", err);
+    if (!bootStarted) bindUi();
+    updateAccountUI(null);
+  });
 })();
