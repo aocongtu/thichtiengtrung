@@ -4120,6 +4120,8 @@ window.OTTER2_HSK_MANIFEST = {
         return (
           '<button type="button" role="option" data-h="' +
           esc(word.h) +
+          '" data-eid="' +
+          esc(word.entry_id || "") +
           '"' +
           (index === 0 ? ' class="ttc-on"' : "") +
           '><span class="ttc-sg-hz">' +
@@ -4258,6 +4260,8 @@ window.OTTER2_HSK_MANIFEST = {
         return (
           '<article class="otter2-dict-card" data-h="' +
           esc(w.h) +
+          '" data-eid="' +
+          esc(w.entry_id || "") +
           '">' +
           '<span class="hsk">HSK ' +
           esc(w.hsk) +
@@ -4331,6 +4335,16 @@ window.OTTER2_HSK_MANIFEST = {
     showKinds(true);
 
     if (pool[0] && pool[0].rank === 0) rememberLookup(pool[0].row.word);
+  }
+
+  /* Bấm vào thẻ kết quả / mục gợi ý: mở luôn panel Chi tiết của đúng mục đó.
+     Trước đây handler chỉ nạp lại ô tìm kiếm rồi vẽ lại đúng nội dung đang
+     hiện, nên bấm vào từ đang hiển thị trông như bị đơ (anh Huy báo 2026-12-01:
+     tra 爱 rồi ấn vào không thấy gì xảy ra). */
+  function openDetailForEid(eid) {
+    if (eid && typeof window.ttcOpenWordDetailById === "function") {
+      window.ttcOpenWordDetailById(eid);
+    }
   }
 
   function bind() {
@@ -4429,6 +4443,7 @@ window.OTTER2_HSK_MANIFEST = {
         if (!button) return;
         search.value = button.getAttribute("data-h") || "";
         searchWords();
+        openDetailForEid(button.getAttribute("data-eid") || "");
       });
     }
 
@@ -4499,6 +4514,7 @@ window.OTTER2_HSK_MANIFEST = {
         if (!card) return;
         search.value = card.getAttribute("data-h") || "";
         searchWords();
+        openDetailForEid(card.getAttribute("data-eid") || "");
       });
     }
   }
