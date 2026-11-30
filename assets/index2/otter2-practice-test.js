@@ -31,7 +31,7 @@
       try { speechSynthesis.cancel(); } catch (e) {}
       var u = new SpeechSynthesisUtterance(String(text));
       u.lang = "zh-CN";
-      u.rate = 0.92;
+      u.rate = (function(){ var r = parseFloat(localStorage.getItem("ttsRate") || "0.65"); if(!(r >= 0.25 && r <= 3)) r = 0.65; return r; })();
       speechSynthesis.speak(u);
     };
   }
@@ -968,7 +968,7 @@ function sayTestAnswerDevice(w){
 
 
         u.rate =
-          0.9;
+          (function(){ var r = parseFloat(localStorage.getItem("ttsRate") || "0.65"); if(!(r >= 0.25 && r <= 3)) r = 0.65; return r; })();
 
 
         u.volume =

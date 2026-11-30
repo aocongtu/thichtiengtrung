@@ -12,6 +12,20 @@ let selectedVoiceName = localStorage.getItem("ttsVoiceName") || "";
 
 let selectedRate = parseFloat(localStorage.getItem("ttsRate") || "0.65");
 
+/* Tốc độ đọc HIỆN TẠI: luôn đọc thẳng từ localStorage ở thời điểm đọc.
+   BẢN CHẤT LỖI (phát hiện 2026-11-30, vòng sửa 7): selectedRate ở trên chỉ
+   nạp MỘT LẦN khi tải trang, còn bảng Giọng đọc ghi window.selectedRate —
+   một biến hoàn toàn khác với biến let trong IIFE này — nên đổi tốc độ
+   trong bảng không hề có tác dụng cho tới khi tải lại trang. Mọi đường đọc
+   từ nay đi qua hàm này để tốc độ chọn lúc nào ăn ngay lúc đó. */
+function ttcCurrentRate(){
+  var r = parseFloat(localStorage.getItem("ttsRate") || "");
+  if (!Number.isFinite(r) || r <= 0) r = (typeof selectedRate === "number" && selectedRate > 0) ? selectedRate : 0.65;
+  if (r < 0.1) r = 0.1;
+  if (r > 3) r = 3;
+  return r;
+}
+
 function getChineseVoices(){
 
   if(!("speechSynthesis" in window)) return [];
@@ -211,7 +225,7 @@ function say(text){
   /* 🎚️ Tốc độ */
 
   utterance.rate =
-    selectedRate;
+    ttcCurrentRate();
 
 
   /* 🎵 Cao độ */
@@ -714,10 +728,9 @@ function scheduleAutoBetween(callback){
 }
 
 function autoSafeTtsRate(){
-  var r = Number(typeof selectedRate === "number" ? selectedRate : parseFloat(selectedRate));
-  if (!Number.isFinite(r) || r <= 0) r = 0.65;
+  var r = ttcCurrentRate();
   if (r < 0.1) r = 0.1;
-  if (r > 2) r = 2;
+  if (r > 3) r = 3;
   return r;
 }
 
