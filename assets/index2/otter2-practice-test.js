@@ -564,6 +564,195 @@ var testTtsFails =
 var testTtsGen =
   0;
 
+var testTtsInflight =
+  {};
+
+var testTtsPrimedAudio =
+  null;
+
+
+/*
+   FIX6 (JOB-017, theo công thức điều tra của Mèo 2026-11-30):
+   1) TẢI SẴN: câu hỏi vừa hiện ra là fetch sẵn TTS của từ hiện tại
+      (+ từ của câu kế tiếp) vào cache -> bấm Nghe phát NGAY trong
+      cú bấm, không còn cửa sổ chờ tải để Chrome chặn autoplay nữa.
+   2) AUDIO "MỒI": một phần tử Audio duy nhất, tạo ngay trong lần
+      tương tác đầu tiên ở panel, dùng lại cho mọi lần phát mạng
+      (thay vì new Audio sau mỗi lần fetch).
+   3) DẤU ĐƯỜNG PHÁT: console.info "[TTC test voice] network|device"
+      + nhãn mờ cạnh nút Nghe ("giọng mạng" / "giọng máy") để lần
+      sau có báo nhỏ tiếng là biết ngay đang phát đường nào.
+*/
+
+function testTtsFetchUrl(text){
+
+  if(testTtsCache[text]){
+
+    return Promise.resolve(testTtsCache[text]);
+
+  }
+
+  if(testTtsInflight[text]){
+
+    return testTtsInflight[text];
+
+  }
+
+  var p =
+    fetch("https://xucup.com/api/tts", {
+
+      method:
+        "POST",
+
+      headers:
+        { "Content-Type": "application/json" },
+
+      body:
+        JSON.stringify({ text: text.slice(0, 300), voice: "Kore", lang: "zh" })
+
+    }).then(function(r){
+
+      if(!r.ok) throw new Error("tts " + r.status);
+
+      return r.blob();
+
+    }).then(function(blob){
+
+      var url =
+        URL.createObjectURL(blob);
+
+      testTtsCache[text] =
+        url;
+
+      delete testTtsInflight[text];
+
+      return url;
+
+    }).catch(function(){
+
+      delete testTtsInflight[text];
+
+      return null;
+
+    });
+
+  testTtsInflight[text] =
+    p;
+
+  return p;
+
+}
+
+function preloadTestTts(){
+
+  if(testTtsFails >= 2) return;
+
+  if(typeof fetch !== "function") return;
+
+  try{
+
+    var cur =
+      testQuestions[testIndex];
+
+    if(cur && cur.h) testTtsFetchUrl(String(cur.h));
+
+    var nxt =
+      testQuestions[testIndex + 1];
+
+    if(nxt && nxt.h) testTtsFetchUrl(String(nxt.h));
+
+  }
+  catch(e){}
+
+}
+
+function primeTestTtsAudio(){
+
+  if(testTtsPrimedAudio) return testTtsPrimedAudio;
+
+  try{
+
+    testTtsPrimedAudio =
+      new Audio();
+
+    testTtsPrimedAudio.preload =
+      "auto";
+
+  }
+  catch(e){
+
+    testTtsPrimedAudio =
+      null;
+
+  }
+
+  return testTtsPrimedAudio;
+
+}
+
+function bindTestTtsPriming(){
+
+  var section =
+    document.getElementById("testSection");
+
+  if(!section || section.__ttcTtsPrimed) return;
+
+  section.__ttcTtsPrimed =
+    true;
+
+  var prime =
+    function(){ primeTestTtsAudio(); };
+
+  try{ section.addEventListener("pointerdown", prime, true); }catch(e){}
+
+  try{ section.addEventListener("keydown", prime, true); }catch(e){}
+
+}
+
+function noteTestVoicePath(path){
+
+  try{ console.info("[TTC test voice] " + path); }catch(e){}
+
+  try{
+
+    var note =
+      document.getElementById("testVoicePathNote");
+
+    if(!note){
+
+      var btn =
+        document.querySelector(
+          '#testSection button[onclick*="sayTestAnswer"]'
+        );
+
+      if(btn && btn.parentNode){
+
+        note =
+          document.createElement("span");
+
+        note.id =
+          "testVoicePathNote";
+
+        note.style.cssText =
+          "margin-left:8px;font-size:11px;color:#8a94a6;vertical-align:middle;";
+
+        btn.parentNode.insertBefore(note, btn.nextSibling);
+
+      }
+
+    }
+
+    if(note){
+
+      note.textContent =
+        path === "network" ? "giọng mạng" : "giọng máy";
+
+    }
+
+  }
+  catch(e){}
+
+}
 
 function sayTestAnswer(){
 
@@ -574,6 +763,9 @@ function sayTestAnswer(){
   if(!w) return;
 
 
+  primeTestTtsAudio();
+
+
   /*
      Đường CHÍNH (2026-11-30): giọng MẠNG Gemini "Kore" — cùng trạm
      https://xucup.com/api/tts mà thẻ Học từ vựng đang dùng. Phát qua
@@ -581,6 +773,11 @@ function sayTestAnswer(){
      máy speechSynthesis (trên máy anh Huy giọng máy quá nhỏ — đã sửa
      chọn giọng 2 lần vẫn bé, nên đổi hẳn đường phát). Trạm lỗi 2 lần
      liên tiếp -> cả buổi rơi về giọng máy như cũ, không bao giờ câm.
+
+     FIX6: âm thanh đã TẢI SẴN từ lúc câu hỏi hiện ra
+     (preloadTestTts trong showTestQuestion) nên thường phát ngay
+     từ cache trong cú bấm; nếu bản tải sẵn hỏng thì cú bấm này thử
+     lại 1 lần nữa rồi mới tính là 1 lần lỗi.
   */
 
   if(testTtsFails < 2 && typeof fetch === "function"){
@@ -606,8 +803,21 @@ function sayTestAnswer(){
 
           }
 
-          const a =
-            new Audio(url);
+          var a =
+            primeTestTtsAudio();
+
+          if(a){
+
+            a.src =
+              url;
+
+          }
+          else{
+
+            a =
+              new Audio(url);
+
+          }
 
           testTtsAudio =
             a;
@@ -619,6 +829,8 @@ function sayTestAnswer(){
 
           a.playbackRate =
             r;
+
+          noteTestVoicePath("network");
 
           const p =
             a.play();
@@ -650,41 +862,52 @@ function sayTestAnswer(){
 
     }
 
-    fetch("https://xucup.com/api/tts", {
+    const startedHere =
+      !testTtsInflight[text];
 
-      method:
-        "POST",
-
-      headers:
-        { "Content-Type": "application/json" },
-
-      body:
-        JSON.stringify({ text: text.slice(0, 300), voice: "Kore", lang: "zh" })
-
-    }).then(function(r){
-
-      if(!r.ok) throw new Error("tts " + r.status);
-
-      return r.blob();
-
-    }).then(function(blob){
+    testTtsFetchUrl(text).then(function(url){
 
       if(gen !== testTtsGen) return;
 
-      testTtsFails =
-        0;
+      if(url){
 
-      const url =
-        URL.createObjectURL(blob);
+        testTtsFails =
+          0;
 
-      testTtsCache[text] =
-        url;
+        playUrl(url);
 
-      playUrl(url);
+        return;
 
-    }).catch(function(){
+      }
 
-      if(gen !== testTtsGen) return;
+      if(!startedHere){
+
+        /* Bản tải sẵn hỏng -> cú bấm thử lại 1 lần, hỏng nữa mới tính lỗi */
+
+        testTtsFetchUrl(text).then(function(url2){
+
+          if(gen !== testTtsGen) return;
+
+          if(url2){
+
+            testTtsFails =
+              0;
+
+            playUrl(url2);
+
+            return;
+
+          }
+
+          testTtsFails++;
+
+          sayTestAnswerDevice(w);
+
+        });
+
+        return;
+
+      }
 
       testTtsFails++;
 
@@ -705,6 +928,9 @@ function sayTestAnswer(){
 function sayTestAnswerDevice(w){
 
   if(!w) return;
+
+
+  noteTestVoicePath("device");
 
 
   if(testTtsAudio){
@@ -1438,6 +1664,12 @@ function showTestQuestion(){
 
   updateTestButtonState();
   saveLocalTestProgress();
+
+
+  /* FIX6: tải sẵn tiếng của câu này + câu kế, mồi sẵn Audio */
+
+  preloadTestTts();
+  bindTestTtsPriming();
 
 
   /*

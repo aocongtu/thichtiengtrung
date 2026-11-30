@@ -54,6 +54,37 @@ function getChineseVoices(){
 
 }
 
+/* FIX6 (JOB-017): hạng giọng zh cho đường DỰ PHÒNG — cùng luật với
+   zhTier() của bộ chọn giọng (otter2-voice-picker.js): giọng Microsoft
+   có tên (Xiaoxiao/Huihui/Yaoyao/Kangkang/Xiaoyi/Yunyang/Yunye/Yunxia)
+   hạng 1, mọi giọng NỘI BỘ (localService) hạng 2, giọng MẠNG Google
+   ("Google 普通话", localService=false — nhỏ + trễ trên Chrome
+   desktop) hạng 3, còn lại hạng 4, zh lạ hạng 5. getChineseVoices()
+   đã lọc sẵn zh-tw/zh-hk/zh-mo nên không cần hạng vùng đó ở đây. */
+function zhFallbackTier(voice){
+
+  const lang =
+    (voice.lang || "").toLowerCase().replace(/_/g, "-");
+  const name =
+    (voice.name || "").toLowerCase();
+
+  if (
+    lang.indexOf("zh-cn") === 0 ||
+    lang === "zh" ||
+    lang.indexOf("zh-hans") === 0 ||
+    lang.indexOf("cmn") === 0 ||
+    /mandarin|simplified|普通话|简体/.test(name)
+  ) {
+    if (/xiaoxiao|huihui|yaoyao|kangkang|xiaoyi|yunyang|yunye|yunxia/.test(name)) return 1;
+    if (voice.localService === true) return 2;
+    if (name.indexOf("google") !== -1) return 3;
+    return 4;
+  }
+
+  return 5;
+
+}
+
 function loadChineseVoice(){
 
   if(!("speechSynthesis" in window)){
@@ -95,27 +126,24 @@ function loadChineseVoice(){
   }
 
 
-  /* Ưu tiên một số giọng nữ phổ biến */
+  /* FIX6 (JOB-017): chọn theo HẠNG (zhFallbackTier) thay cho luật cũ
+     "giọng nữ khớp tên trước, rồi voices[0]" — luật cũ dễ rơi trúng
+     "Google 普通话" (giọng mạng, nhỏ) khi nó đứng đầu danh sách.
+     Sắp xếp ổn định: trong cùng hạng giữ nguyên thứ tự hệ thống,
+     đúng cách bestVoice() của voice-picker lấy giọng hạng thấp nhất.
+     Lựa chọn THỦ CÔNG của người học (ttsVoiceName do panel ghi) đã
+     được tôn trọng ở nhánh lưu sẵn phía trên, không đổi ở đây. */
 
-  const femaleVoice =
-    voices.find(function(voice){
+  const tieredVoices =
+    voices.slice().sort(function(a, b){
 
-      const name =
-        (voice.name || "").toLowerCase();
-
-      return (
-        name.includes("xiaoxiao") ||
-        name.includes("yaoyao") ||
-        name.includes("huihui") ||
-        name.includes("female")
-      );
+      return zhFallbackTier(a) - zhFallbackTier(b);
 
     });
 
 
   chineseVoice =
-    femaleVoice ||
-    voices[0] ||
+    tieredVoices[0] ||
     null;
 
   window.chineseVoice = chineseVoice;
