@@ -1936,6 +1936,11 @@
     WD.open = false;
     if (!S.open && !T.open && !OV.open) document.body.style.overflow = "";
   }
+  /* Mở panel Chi tiết từ từ ngoài module (màn Tra từ vựng trong index2.html gọi theo entry_id) */
+  window.ttcOpenWordDetailById = function (entryId) {
+    var w = wordByKey(entryId);
+    if (w) openWordDetail(w);
+  };
 
   /* ---- dựng nội dung panel ---- */
   function wdSection(title, inner) {

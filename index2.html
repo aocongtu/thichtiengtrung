@@ -2406,6 +2406,9 @@ html[data-theme="night"] .ttc-script-switch{background:#1e293b;color:#fda4af;bor
 @media (max-width:420px){
   .ttc-script-switch{padding:0 8px;font-size:11.5px}
 }
+.otter2-header-search{width:44px;height:44px;border-radius:999px;border:1.5px solid #E3E8EF;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(22,40,63,.10);flex:0 0 auto;padding:0}
+.otter2-header-search:hover{background:#F7F8FA}
+html[data-theme="night"] .otter2-header-search{background:#1E293B;border-color:#334155}
 </style>
 </head>
 <body class="otter2-body">
@@ -2419,6 +2422,7 @@ html[data-theme="night"] .ttc-script-switch{background:#1e293b;color:#fda4af;bor
           <span class="otter2-brand-title ttt-rainbow">Thích Tiếng Trung 3.0</span>
         </div>
       </div>
+      <button type="button" class="otter2-header-search" id="otter2HeaderSearchBtn" data-otter2-screen="vocab" aria-label="Tra từ vựng — tìm kiếm">🔍</button>
       <button type="button" class="otter2-menu-toggle" id="otter2MenuBtn" aria-expanded="false" aria-controls="otter2NavLinks" hidden>Menu</button>
       <nav class="otter2-nav-links" id="otter2NavLinks" aria-label="Điều hướng chính">
         <button type="button" data-otter2-screen="home" aria-current="page"><span class="otter2-pill-ico" aria-hidden="true">🏠</span><span class="otter2-pill-txt">Học tập</span></button>
@@ -3878,11 +3882,16 @@ window.OTTER2_HSK_MANIFEST = {
 
   function searchForms(raw) {
     var text = String(raw || "").trim().replace(/\s+/g, " ");
+    var simp = text;
+    try {
+      if (typeof window.__ttcSimplifyHanzi === "function") simp = window.__ttcSimplifyHanzi(text) || text;
+    } catch (e) {}
     return {
       raw: text,
+      simp: simp,
       fold: foldSearch(text),
       loose: foldLoose(text),
-      simpFold: foldSearch(text),
+      simpFold: foldSearch(simp),
       parts: pinyinParts(foldSearch(text)),
       hanzi: /[\u3400-\u9fff]/.test(text)
     };
@@ -3959,7 +3968,7 @@ window.OTTER2_HSK_MANIFEST = {
       return list.filter(function (item) {
         var h = String(item.row.word.h || "");
         if (h.length === 1) return true;
-        return !!(q.hanzi && h.indexOf(q.raw) >= 0);
+        return !!(q.hanzi && h.indexOf(q.simp || q.raw) >= 0);
       });
     }
     if (kind === "collocation") {
@@ -3977,7 +3986,7 @@ window.OTTER2_HSK_MANIFEST = {
         var egPy = String(w.examplePinyin || "");
         var egVi = String(w.exampleMeaning || "");
         var hit = false;
-        if (q.hanzi && (eg.indexOf(q.raw) >= 0 || eg.indexOf(keyword) >= 0)) hit = true;
+        if (q.hanzi && (eg.indexOf(q.simp || q.raw) >= 0 || eg.indexOf(q.raw) >= 0 || eg.indexOf(keyword) >= 0)) hit = true;
         else if (!q.hanzi && q.loose) {
           var blob = foldLoose(eg + " " + egPy + " " + egVi);
           if (blob.indexOf(q.loose) >= 0) hit = true;
@@ -4168,12 +4177,24 @@ window.OTTER2_HSK_MANIFEST = {
           .join("") +
         "</div>";
     }
+    if (top.word.entry_id) {
+      html +=
+        '<button type="button" class="ttc-dict-detail-btn" data-detail-entry="' +
+        esc(top.word.entry_id) +
+        '">💬 Chi tiết &amp; góp ý cho từ này</button>';
+    }
     html += "</article>";
     box.innerHTML = html;
     box.hidden = false;
     if (!box.dataset.bound) {
       box.dataset.bound = "1";
       box.addEventListener("click", function (event) {
+        var detailBtn = event.target.closest("button[data-detail-entry]");
+        if (detailBtn) {
+          var eid = detailBtn.getAttribute("data-detail-entry") || "";
+          if (eid && typeof window.ttcOpenWordDetailById === "function") window.ttcOpenWordDetailById(eid);
+          return;
+        }
         var speakBtn = event.target.closest("button[data-say]");
         if (speakBtn) {
           say(speakBtn.getAttribute("data-say") || "");
@@ -4283,6 +4304,23 @@ window.OTTER2_HSK_MANIFEST = {
     bound = true;
     var search = $("otter2DictSearch");
     if (!search) return;
+
+    var headerSearch = $("otter2HeaderSearchBtn");
+    if (headerSearch) {
+      headerSearch.addEventListener("click", function () {
+        setTimeout(function () {
+          var inp = $("otter2DictSearch");
+          if (inp) {
+            try {
+              inp.focus({ preventScroll: true });
+            } catch (e) {
+              inp.focus();
+            }
+            inp.scrollIntoView({ block: "center" });
+          }
+        }, 420);
+      });
+    }
 
     var searchTimer = 0;
     search.addEventListener("input", function () {

@@ -22,12 +22,17 @@
 #otter2DictRoot .otter2-dict-kinds[hidden]{display:none !important}
 #otter2DictRoot .otter2-dict-kinds-hint{margin:0 0 6px;color:#16283F;font-size:13px;font-weight:500;text-align:center}
 #otter2DictRoot .otter2-dict-kinds-row{
-  display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;overflow-x:auto;padding:0 1px 4px;
+  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 1px 4px;
 }
 #otter2DictRoot .otter2-dict-kinds-row button{
   flex:0 0 auto;border:1px solid #E3E8EF;border-radius:10px;background:#fff;color:#16283F;
-  font-weight:600;font-size:14px;padding:8px 12px;min-height:38px;cursor:pointer;
+  font-weight:600;font-size:14px;padding:8px 12px;min-height:38px;cursor:pointer;white-space:nowrap;
 }
+#otter2DictRoot .ttc-dict-detail-btn{
+  display:block;width:100%;margin-top:14px;padding:12px;border:1.5px solid #F97316;border-radius:12px;
+  background:#FFF7ED;color:#9A3412;font-size:15px;font-weight:800;cursor:pointer;
+}
+#otter2DictRoot .ttc-dict-detail-btn:hover{background:#FFEDD5}
 #otter2DictRoot .otter2-dict-kinds-row button.is-on{background:#F97316;color:#fff;border-color:#E3E8EF}
 #otter2DictRoot .otter2-dict-suggest{
   flex:1 1 100%;max-height:min(46vh,360px);overflow:auto;margin:8px 0 0;padding:6px;
