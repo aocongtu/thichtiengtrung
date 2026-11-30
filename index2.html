@@ -3964,6 +3964,33 @@ window.OTTER2_HSK_MANIFEST = {
     return pool;
   }
 
+  /* Tab Hán tự: tách chuỗi tra thành TỪNG CHỮ và tra mỗi chữ như một mục riêng
+     (anh Huy 2026-12-01: "hán từ là phải tách xem được từng chữ"). Trả null khi
+     chuỗi tra không có chữ Hán nào (để luồng chính quay về cách lọc cũ). */
+  function hanziCharPool(keyword) {
+    var q = searchForms(keyword);
+    var text = q.simp || q.raw || "";
+    var chars = [];
+    var seen = {};
+    String(text)
+      .split("")
+      .forEach(function (ch) {
+        if (/[\u3400-\u9fff]/.test(ch) && !seen[ch]) {
+          seen[ch] = 1;
+          chars.push(ch);
+        }
+      });
+    if (!chars.length) return null;
+    var idx = ensureIndex();
+    var pool = [];
+    chars.forEach(function (ch) {
+      idx.forEach(function (row) {
+        if (row.word.h === ch) pool.push({ row: row, rank: 0 });
+      });
+    });
+    return pool;
+  }
+
   function filterPoolByKind(pool, keyword, kind) {
     var list = pool || [];
     var q = searchForms(keyword);
@@ -4289,8 +4316,12 @@ window.OTTER2_HSK_MANIFEST = {
       return;
     }
 
-    var pool = lookupWords(keyword);
-    pool = filterPoolByKind(pool, keyword, kind);
+    var pool = null;
+    if (kind === "hanzi") pool = hanziCharPool(keyword);
+    if (!pool) {
+      pool = lookupWords(keyword);
+      pool = filterPoolByKind(pool, keyword, kind);
+    }
     var result = pool.slice(0, 24).map(function (item) {
       return item.row.word;
     });
