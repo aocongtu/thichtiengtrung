@@ -1852,7 +1852,7 @@
   }
 
   /* ---- khung panel ---- */
-  var WD = { open: false, word: null, compounds: [], examples: [], comments: [], offset: 0, hasMore: false, loading: false, loaded: false, error: false };
+  var WD = { open: false, word: null, compounds: [], examples: [], comments: [], offset: 0, hasMore: false, loading: false, loaded: false, error: false, history: [] };
   var _wdStyleDone = false;
   function ensureDetailStyle() {
     if (_wdStyleDone) return; _wdStyleDone = true;
@@ -1911,12 +1911,13 @@
       "</div></div>";
     document.body.appendChild(ov);
     byId("wdClose").addEventListener("click", closeWordDetail);
-    byId("wdBack").addEventListener("click", closeWordDetail);
+    byId("wdBack").addEventListener("click", wdGoBack);
     byId("wdBody").addEventListener("click", wdOnBodyClick);
   }
-  function openWordDetail(w) {
+  function openWordDetail(w, keepHistory) {
     if (!w) return;
     buildWordDetail();
+    if (!keepHistory) WD.history = [];
     WD.word = w;
     WD.open = true;
     WD.comments = []; WD.offset = 0; WD.hasMore = false;
@@ -1934,7 +1935,20 @@
     var ov = byId("ttcWordDetailOverlay");
     if (ov) ov.hidden = true;
     WD.open = false;
+    WD.history = [];
     if (!S.open && !T.open && !OV.open) document.body.style.overflow = "";
+  }
+  /* Điều hướng trong panel: bấm chip từ ghép / từ cận nghĩa thì xếp từ hiện tại
+     vào chồng lịch sử để nút "← Quay lại" quay về đúng từ trước (trước đây nút
+     này đóng luôn panel như nút Đóng). Hết lịch sử thì Quay lại = đóng panel. */
+  function wdOpenLinked(w) {
+    if (WD.word && w && WD.word !== w) WD.history.push(WD.word);
+    openWordDetail(w, true);
+  }
+  function wdGoBack() {
+    var prev = WD.history.pop();
+    if (prev) openWordDetail(prev, true);
+    else closeWordDetail();
   }
   /* Mở panel Chi tiết từ từ ngoài module (màn Tra từ vựng trong index2.html gọi theo entry_id) */
   window.ttcOpenWordDetailById = function (entryId) {
@@ -2210,13 +2224,13 @@
     var cp = t.closest("[data-wd-compound]");
     if (cp) {
       var cw = WD.compounds[Number(cp.getAttribute("data-wd-compound"))];
-      if (cw) openWordDetail(cw);
+      if (cw) wdOpenLinked(cw);
       return;
     }
     var sy = t.closest("[data-wd-syn]");
     if (sy) {
       var sw = wordByKey(sy.getAttribute("data-wd-syn"));
-      if (sw) openWordDetail(sw);
+      if (sw) wdOpenLinked(sw);
       return;
     }
     var rc = t.closest("[data-wd-react]");
