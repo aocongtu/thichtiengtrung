@@ -701,6 +701,7 @@
       (w.t ? '<span class="htv-type">' + esc(w.t) + "</span>" : "") +
       '<button type="button" class="htv-spk" data-htv-speak="' + idx + '" aria-label="Nghe phát âm">🔊</button>' +
       '<button type="button" class="htv-star' + (star ? " on" : "") + '" data-htv-star="' + idx + '" aria-label="Đánh dấu cần ôn">' + (star ? "★" : "☆") + "</button>" +
+      '<button type="button" class="htv-detailbtn" data-htv-detail="' + idx + '">Chi tiết</button>' +
       '</div><div class="htv-mean">' + esc(w.m) + "</div>" + ex + "</div></div>";
   }
   var PAGE = 120, _shown = PAGE;
@@ -764,6 +765,13 @@
         b.textContent = on ? "★" : "☆";
         var rc = byId("htvReviewCount"); if (rc) rc.textContent = reviewCount();
         if (S.mode === "review" && !on) renderBody();
+      });
+    });
+    body.querySelectorAll("[data-htv-detail]").forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var w = list[Number(b.getAttribute("data-htv-detail"))];
+        if (w) openWordDetail(w);
       });
     });
     var more = byId("htvMore");
@@ -860,8 +868,10 @@
       '<button type="button" id="htvFcStar">' + (star ? "★ Đã lưu" : "☆ Lưu ôn") + "</button>" +
       '<button type="button" id="htvFcShuffle">🔀 Trộn</button>' +
       '<button type="button" id="htvFcNext">Tiếp ➡</button>' +
-      "</div>";
+      "</div>" +
+      '<button type="button" class="htv-detailbtn htv-detailbtn-fc" id="htvFcDetail">💬 Chi tiết &amp; góp ý</button>';
     byId("htvFcCard").addEventListener("click", function () { S.fcFlip = !S.fcFlip; renderFlash(body); });
+    byId("htvFcDetail").addEventListener("click", function () { openWordDetail(w); });
     byId("htvFcPrev").addEventListener("click", function () { S.fcIndex = (S.fcIndex - 1 + list.length) % list.length; S.fcFlip = false; renderFlash(body); });
     byId("htvFcNext").addEventListener("click", function () { S.fcIndex = (S.fcIndex + 1) % list.length; S.fcFlip = false; renderFlash(body); });
     byId("htvFcSpeak").addEventListener("click", function () { speakWord(w); });
@@ -1537,6 +1547,13 @@
         var rc = byId("htvReviewCount"); if (rc) rc.textContent = reviewCount();
       });
     });
+    body.querySelectorAll("[data-htv-detail]").forEach(function (b) {
+      b.addEventListener("click", function (e) {
+        e.stopPropagation();
+        var w = list[Number(b.getAttribute("data-htv-detail"))];
+        if (w) openWordDetail(w);
+      });
+    });
     var more = byId("tyMore");
     if (more) more.addEventListener("click", function () {
       T.shown = Math.min(T.shown + 120, list.length);
@@ -1577,8 +1594,10 @@
       '<button type="button" id="tyFcStar">' + (star ? "★ Đã lưu" : "☆ Lưu ôn") + "</button>" +
       '<button type="button" id="tyFcShuffle">🔀 Trộn</button>' +
       '<button type="button" id="tyFcNext">Tiếp ➡</button>' +
-      "</div>";
+      "</div>" +
+      '<button type="button" class="htv-detailbtn htv-detailbtn-fc" id="tyFcDetail">💬 Chi tiết &amp; góp ý</button>';
     byId("tyFcCard").addEventListener("click", function () { T.fcFlip = !T.fcFlip; renderTypeFlash(body, pool); });
+    byId("tyFcDetail").addEventListener("click", function () { openWordDetail(w); });
     byId("tyFcPrev").addEventListener("click", function () { T.fcIndex = (T.fcIndex - 1 + list.length) % list.length; T.fcFlip = false; renderTypeFlash(body, pool); });
     byId("tyFcNext").addEventListener("click", function () { T.fcIndex = (T.fcIndex + 1) % list.length; T.fcFlip = false; renderTypeFlash(body, pool); });
     byId("tyFcSpeak").addEventListener("click", function () { speakWord(w); });
@@ -1694,6 +1713,527 @@
       paintType(); renderTypeBody();
     });
   }
+  /* ================= CHI TIẾT TỪ + GÓP Ý (Đợt 0 — kho từ giàu) =================
+     Panel phủ trong trang (không dùng Fullscreen API của hệ điều hành),
+     gom mọi mục của một từ theo đúng thứ tự: đầu mục · Nghĩa · Giải
+     thích · Ví dụ · Bộ thành phần/Bộ thủ · Phồn thể · Từ ghép · các
+     mục rich nạp lười theo cấp (ghi chú cách dùng · mẹo ghi nhớ · từ
+     cận nghĩa) · GÓP Ý ở cuối.
+     LUẬT (anh Huy chốt 2026-11-30): TRA CỨU LÀ MỞ CHO MỌI NGƯỜI ở mọi
+     cấp HSK1–9 — panel này KHÔNG gắn bất kỳ cổng điều kiện nào. Chỉ
+     hành động ghi (đăng bình luận / thích / báo cáo) mới cần ĐĂNG NHẬP
+     để chống spam; khách chưa đăng nhập được đọc hết, khi bấm ghi thì
+     mời đăng nhập bằng module tài khoản sẵn có của web. */
+
+  /* ---- chuẩn hoá từ loại CHỈ ĐỂ HIỂN THỊ trong panel (không sửa kho) ----
+     Trường t thô của kho có 174 biến thể thật (Việt/Trung/Anh lẫn lộn,
+     hoa/thường khác nhau, nhiều loại ghép bằng "/" ";" "|"). Ánh xạ
+     từng mẩu về ~14 nhãn gọn; nhãn chung chung "Từ vựng" -> không hiện. */
+  var WD_POS_TOKEN = {
+    "động từ": "Động từ", "动词": "Động từ", "v": "Động từ",
+    "động từ năng nguyện": "Động từ",
+    "danh từ": "Danh từ", "名词": "Danh từ", "n": "Danh từ",
+    "danh từ thời gian": "Danh từ", "danh từ riêng": "Danh từ",
+    "tính từ": "Tính từ", "形容词": "Tính từ", "adj": "Tính từ",
+    "phó từ": "Phó từ", "副词": "Phó từ", "adv": "Phó từ", "trạng từ": "Phó từ",
+    "đại từ": "Đại từ", "đại từ nghi vấn": "Đại từ", "đại từ chỉ định": "Đại từ",
+    "đại từ chỉ nơi chốn": "Đại từ", "định từ": "Đại từ",
+    "số từ": "Số từ", "số lượng từ": "Số từ",
+    "lượng từ": "Lượng từ", "mw": "Lượng từ",
+    "giới từ": "Giới từ", "介词": "Giới từ",
+    "liên từ": "Liên từ", "conj": "Liên từ",
+    "trợ từ": "Trợ từ", "助词": "Trợ từ", "part": "Trợ từ", "trợ tố": "Trợ từ",
+    "thán từ": "Thán từ", "叹词": "Thán từ",
+    "thành ngữ": "Cụm cố định/Thành ngữ", "cụm từ": "Cụm cố định/Thành ngữ",
+    "cụm động từ": "Cụm cố định/Thành ngữ", "cụm phó từ": "Cụm cố định/Thành ngữ",
+    "cụm giới từ": "Cụm cố định/Thành ngữ", "phrase": "Cụm cố định/Thành ngữ",
+    "phương vị từ": "Phương vị từ", "danh từ phương vị": "Phương vị từ", "phương vị": "Phương vị từ"
+  };
+  function wdPosLabel(w) {
+    var raw = String((w && w.t) || "").trim();
+    if (!raw) return "";
+    var out = [], seen = {};
+    raw.split(/[\/,;|]+/).forEach(function (tok) {
+      var key = normTypeTok(tok);
+      if (!key || key === "từ vựng") return;
+      var label = WD_POS_TOKEN[key] || "Từ loại khác";
+      if (!seen[label]) { seen[label] = 1; out.push(label); }
+    });
+    return out.join(" · ");
+  }
+
+  /* ---- dữ liệu rich: nạp lười assets/index2/otter2-rich-hsk<N>.js ----
+     Định dạng: window.OTTER2_RICH[N][entry_id] = {examples:[{zh,py,vi}],
+     usage, mnemonic, synonyms:[entry_id]}. File chưa có -> panel vẫn
+     hiện đủ phần dữ liệu kho, chỉ ẩn các mục rich. Cache theo cấp. */
+  var _wdRichState = {}, _wdRichWaiters = {};
+  function wdRichFor(w) {
+    var all = window.OTTER2_RICH;
+    if (!all || !all[Number(w.hsk)]) return null;
+    return all[Number(w.hsk)][wordKey(w)] || null;
+  }
+  function wdLoadRich(level, done) {
+    level = Number(level);
+    if (!level || (window.OTTER2_RICH && window.OTTER2_RICH[level])) { done(); return; }
+    if (_wdRichState[level] === "done") { done(); return; }
+    if (_wdRichState[level] === "loading") {
+      (_wdRichWaiters[level] = _wdRichWaiters[level] || []).push(done);
+      return;
+    }
+    _wdRichState[level] = "loading";
+    var finish = function () {
+      _wdRichState[level] = "done";
+      var q = _wdRichWaiters[level] || [];
+      delete _wdRichWaiters[level];
+      done();
+      q.forEach(function (fn) { fn(); });
+    };
+    var sc = document.createElement("script");
+    sc.src = "assets/index2/otter2-rich-hsk" + level + ".js";
+    sc.onload = finish;
+    sc.onerror = finish;
+    document.head.appendChild(sc);
+  }
+
+  /* ---- từ ghép: suy từ chính kho — các từ khác chứa chữ Hán của từ này ---- */
+  var _wdCompoundCache = {};
+  function wdCompounds(w) {
+    var key = wordKey(w);
+    if (_wdCompoundCache[key]) return _wdCompoundCache[key];
+    var hz = String(w.h || ""), out = [];
+    if (hz) {
+      bankWords().forEach(function (x) {
+        if (!x || !x.h || x === w || wordKey(x) === key) return;
+        if (x.h.indexOf(hz) >= 0) out.push(x);
+      });
+      out.sort(function (a, b) {
+        return (a.h.length - b.h.length) || (Number(a.hsk) - Number(b.hsk));
+      });
+      out = out.slice(0, 8);
+    }
+    _wdCompoundCache[key] = out;
+    return out;
+  }
+
+  /* ---- đọc chữ Hán: ưu tiên window.say sẵn có của web, rớt về giọng của module ---- */
+  function wdSay(text) {
+    text = String(text || "").trim();
+    if (!text) return;
+    if (typeof window.say === "function") {
+      try { window.say(text); return; } catch (e) {}
+    }
+    speak(text, "zh");
+  }
+
+  function wdRelTime(iso) {
+    var t = Date.parse(iso || "");
+    if (isNaN(t)) return "";
+    var s = Math.max(0, Math.floor((Date.now() - t) / 1000));
+    if (s < 60) return "vừa xong";
+    var m = Math.floor(s / 60);
+    if (m < 60) return m + " phút trước";
+    var h = Math.floor(m / 60);
+    if (h < 24) return h + " giờ trước";
+    var d = Math.floor(h / 24);
+    if (d < 30) return d + " ngày trước";
+    var mo = Math.floor(d / 30);
+    if (mo < 12) return mo + " tháng trước";
+    return Math.floor(mo / 12) + " năm trước";
+  }
+
+  /* ---- mời đăng nhập bằng module tài khoản sẵn có (chỉ cho hành động ghi) ---- */
+  function wdRequireLogin() {
+    if (window.ttcApi && typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken()) return true;
+    toast("Đăng nhập để tham gia góp ý nhé 🦦");
+    if (typeof window.otter2AccountOpenLogin === "function") { window.otter2AccountOpenLogin(); return false; }
+    var b = byId("otter2OpenLoginBtn");
+    if (b) b.click();
+    return false;
+  }
+
+  /* ---- khung panel ---- */
+  var WD = { open: false, word: null, compounds: [], examples: [], comments: [], offset: 0, hasMore: false, loading: false, loaded: false, error: false };
+  var _wdStyleDone = false;
+  function ensureDetailStyle() {
+    if (_wdStyleDone) return; _wdStyleDone = true;
+    var css = [
+      "#ttcWordDetailOverlay{position:fixed;inset:0;background:#eef1f6;z-index:12065;overflow-y:auto;-webkit-overflow-scrolling:touch}",
+      ".htv-detailbtn{border:1px solid #cfe0f4;background:#eef5fd;color:#0b5ed7;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}",
+      ".htv-detailbtn-fc{display:block;width:100%;margin-top:10px;padding:12px;font-size:15px}",
+      ".wd-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:2px}",
+      ".wd-hz{font-size:44px;font-weight:900;color:#101c2c;line-height:1.1}",
+      ".wd-sub{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin-top:6px}",
+      ".wd-py{color:#1565c0;font-size:19px;font-weight:700}",
+      ".wd-sec{margin-top:18px;border-top:1px solid #edf0f5;padding-top:12px}",
+      ".wd-sec-t{font-size:16px;font-weight:900;color:" + NAVY + ";margin-bottom:8px}",
+      ".wd-mean{font-size:16.5px;color:#22314a;line-height:1.45;margin:2px 0}",
+      ".wd-text{font-size:15.5px;color:#31445a;line-height:1.5}",
+      ".wd-ex{background:#f7f9fc;border:1px solid #d8e0ec;border-radius:10px;padding:10px 12px;margin-top:8px}",
+      ".wd-ex-h{font-size:19px;font-weight:700;color:#1d2a39;line-height:1.35}",
+      ".wd-ex-p{color:#0a4d8c;font-weight:700;font-size:15.5px;margin-top:3px}",
+      ".wd-ex-m{color:#31445a;font-size:15px;margin-top:3px;line-height:1.4}",
+      ".wd-trad{font-size:26px;font-weight:800;color:#101c2c}",
+      ".wd-chips{display:flex;flex-wrap:wrap;gap:8px}",
+      ".wd-chip{border:1px solid #d8e0ec;background:#f8fafd;color:" + NAVY + ";border-radius:999px;padding:8px 13px;font-size:15px;font-weight:700;cursor:pointer}",
+      ".wd-chip-p{color:#1565c0;font-weight:600;font-size:13.5px}",
+      ".wd-textarea{width:100%;box-sizing:border-box;border:1px solid #d8e0ec;border-radius:12px;padding:11px 12px;font-size:15.5px;min-height:74px;background:#fbfcfe;color:" + NAVY + ";margin-top:10px}",
+      ".wd-compose-row{display:flex;gap:9px;margin-top:9px}",
+      ".wd-cmt{border:1px solid #e3e8f0;border-radius:14px;padding:11px 12px;margin-top:9px;background:#fff}",
+      ".wd-cmt-head{display:flex;justify-content:space-between;gap:8px}",
+      ".wd-cmt-name{font-weight:800;color:" + NAVY + ";font-size:14.5px}",
+      ".wd-cmt-time{color:#8b98a9;font-size:12.5px;white-space:nowrap}",
+      ".wd-cmt-body{font-size:15.5px;color:#22314a;line-height:1.45;margin-top:4px;white-space:pre-wrap;word-break:break-word}",
+      ".wd-cmt-actions{display:flex;gap:8px;margin-top:8px;align-items:center}",
+      ".wd-react{border:1px solid #d8e0ec;background:#f4f6fa;border-radius:999px;padding:5px 11px;font-size:13.5px;font-weight:700;cursor:pointer;color:#3d4f66}",
+      ".wd-react.on{background:" + BLUE + ";border-color:" + BLUE + ";color:#fff}",
+      ".wd-report{margin-left:auto;border:0;background:none;color:#8b98a9;font-size:12.5px;cursor:pointer;text-decoration:underline}",
+      ".wd-empty{padding:16px 8px;text-align:center;color:#63738a;font-size:14.5px;line-height:1.5;background:#f7f9fc;border:1px dashed #d8e0ec;border-radius:12px;margin-top:6px}",
+      ".wd-note{padding:12px 8px;text-align:center;color:#63738a;font-size:14px}"
+    ].join("\n");
+    var st = document.createElement("style");
+    st.id = "ttcWordDetailStyle";
+    st.textContent = css;
+    document.head.appendChild(st);
+  }
+  function buildWordDetail() {
+    if (byId("ttcWordDetailOverlay")) return;
+    ensureDetailStyle();
+    var ov = document.createElement("div");
+    ov.id = "ttcWordDetailOverlay";
+    ov.hidden = true;
+    ov.innerHTML =
+      '<div class="htv-wrap"><div class="htv-panel">' +
+      '<button type="button" class="htv-close" id="wdClose">✕ Đóng</button>' +
+      '<div class="htv-title">📖 Chi tiết từ <small>· Word detail</small></div>' +
+      '<button type="button" class="htv-back" id="wdBack">← Quay lại</button>' +
+      '<div id="wdBody"></div>' +
+      "</div></div>";
+    document.body.appendChild(ov);
+    byId("wdClose").addEventListener("click", closeWordDetail);
+    byId("wdBack").addEventListener("click", closeWordDetail);
+    byId("wdBody").addEventListener("click", wdOnBodyClick);
+  }
+  function openWordDetail(w) {
+    if (!w) return;
+    buildWordDetail();
+    WD.word = w;
+    WD.open = true;
+    WD.comments = []; WD.offset = 0; WD.hasMore = false;
+    WD.loading = false; WD.loaded = false; WD.error = false;
+    var ov = byId("ttcWordDetailOverlay");
+    ov.hidden = false;
+    document.body.style.overflow = "hidden";
+    renderWordDetail();
+    wdRenderComposer();
+    wdLoadComments(true);
+    wdLoadRich(w.hsk, function () { if (WD.open && WD.word === w) wdFillRich(); });
+    ov.scrollTop = 0;
+  }
+  function closeWordDetail() {
+    var ov = byId("ttcWordDetailOverlay");
+    if (ov) ov.hidden = true;
+    WD.open = false;
+    if (!S.open && !T.open && !OV.open) document.body.style.overflow = "";
+  }
+
+  /* ---- dựng nội dung panel ---- */
+  function wdSection(title, inner) {
+    if (!inner) return "";
+    return '<div class="wd-sec"><div class="wd-sec-t">' + title + "</div>" + inner + "</div>";
+  }
+  function wdExampleHtml(ex, i) {
+    return '<div class="wd-ex">' +
+      '<div class="wd-ex-h">' + esc(dispH(ex.zh)) +
+      ' <button type="button" class="htv-spk" data-wd-say="' + i + '" aria-label="Nghe ví dụ">🔊</button></div>' +
+      (ex.py ? '<div class="wd-ex-p">' + esc(ex.py) + "</div>" : "") +
+      (ex.vi ? '<div class="wd-ex-m">' + esc(ex.vi) + "</div>" : "") +
+      "</div>";
+  }
+  function renderWordDetail() {
+    var w = WD.word; if (!w) return;
+    var body = byId("wdBody"); if (!body) return;
+    var pos = wdPosLabel(w);
+    var hv = w.v ? '<span class="ttc-han-viet">[' + esc(String(w.v).toUpperCase()) + "]</span>" : "";
+    var h = '<div class="wd-head">' +
+      '<span class="wd-hz">' + esc(dispH(w.h)) + "</span>" + hv +
+      '<button type="button" class="htv-spk" id="wdSpeakWord" aria-label="Nghe phát âm">🔊</button></div>' +
+      '<div class="wd-sub"><span class="wd-py">' + esc(w.p) + "</span>" +
+      (pos ? '<span class="htv-type">' + esc(pos) + "</span>" : "") +
+      '<span class="htv-type">HSK ' + esc(w.hsk) + "</span></div>";
+    /* Nghĩa: tách chuỗi m theo ";" thành từng dòng */
+    var means = String(w.m || "").split(";").map(function (x) { return x.trim(); }).filter(Boolean);
+    h += wdSection("📖 Nghĩa", means.map(function (x) {
+      return '<div class="wd-mean">• ' + esc(x) + "</div>";
+    }).join(""));
+    if (w.explanation) {
+      h += wdSection("💡 Giải thích", '<div class="wd-text">' + esc(w.explanation) + "</div>");
+    }
+    /* Ví dụ: câu sẵn có của kho trước; câu rich chắp thêm khi nạp xong */
+    WD.examples = [];
+    if (w.example) WD.examples.push({ zh: w.example, py: w.examplePinyin || "", vi: w.exampleMeaning || "" });
+    h += wdSection("✍️ Ví dụ", '<div id="wdExamples">' +
+      (WD.examples.length ? WD.examples.map(wdExampleHtml).join("") :
+        '<div class="wd-text">Chưa có ví dụ cho từ này.</div>') + "</div>");
+    /* Bộ thành phần + bộ thủ — chỉ hiện khi kho có dữ liệu */
+    var comp = "";
+    if (w.components) {
+      comp += String(w.components).split("；").map(function (x) {
+        return '<div class="wd-text">🧩 ' + esc(x.trim()) + "</div>";
+      }).join("");
+    }
+    if (w.radical) comp += '<div class="wd-text">Bộ thủ: <b>' + esc(w.radical) + "</b></div>";
+    if (comp) h += wdSection("🧩 Bộ thành phần · Bộ thủ", comp);
+    /* Phồn thể: dùng hàm chuyển Giản->Phồn sẵn có của web, chỉ hiện khi khác bản giản thể */
+    try {
+      if (typeof window.__ttcTraditionalHanzi === "function") {
+        var trad = window.__ttcTraditionalHanzi(String(w.h || ""));
+        if (trad && trad !== String(w.h || "")) {
+          h += wdSection("🀄 Phồn thể", '<div class="wd-trad">' + esc(trad) + "</div>");
+        }
+      }
+    } catch (e) {}
+    /* Từ ghép suy từ chính kho */
+    var comps = wdCompounds(w);
+    WD.compounds = comps;
+    if (comps.length) {
+      h += wdSection("🔗 Từ ghép", '<div class="wd-chips">' + comps.map(function (x, i) {
+        return '<button type="button" class="wd-chip" data-wd-compound="' + i + '">' + esc(dispH(x.h)) +
+          ' <span class="wd-chip-p">' + esc(x.p) + "</span></button>";
+      }).join("") + "</div>");
+    }
+    /* Chỗ chờ các mục rich (ghi chú cách dùng · mẹo ghi nhớ · từ cận nghĩa) */
+    h += '<div id="wdRich"></div>';
+    /* GÓP Ý — cuối panel */
+    h += '<div class="wd-sec"><div class="wd-sec-t">💬 Góp ý</div>' +
+      '<div id="wdComposer"></div><div id="wdComments"></div></div>';
+    body.innerHTML = h;
+    var spk = byId("wdSpeakWord");
+    if (spk) spk.addEventListener("click", function () { wdSay(w.h); });
+  }
+  function wdFillRich() {
+    var w = WD.word; if (!w) return;
+    var rich = wdRichFor(w);
+    var box = byId("wdRich");
+    if (box) {
+      var h = "";
+      if (rich) {
+        if (rich.usage) h += wdSection("📌 Ghi chú cách dùng", '<div class="wd-text">' + esc(rich.usage) + "</div>");
+        if (rich.mnemonic) h += wdSection("🧠 Mẹo ghi nhớ", '<div class="wd-text">' + esc(rich.mnemonic) + "</div>");
+        if (Array.isArray(rich.synonyms) && rich.synonyms.length) {
+          var chips = "";
+          rich.synonyms.forEach(function (id) {
+            var sw = wordByKey(String(id));
+            if (!sw) return;
+            chips += '<button type="button" class="wd-chip" data-wd-syn="' + esc(String(id)) + '">' + esc(dispH(sw.h)) +
+              ' <span class="wd-chip-p">' + esc(sw.p) + "</span></button>";
+          });
+          if (chips) h += wdSection("🔁 Từ cận nghĩa", '<div class="wd-chips">' + chips + "</div>");
+        }
+      }
+      box.innerHTML = h;
+    }
+    /* ví dụ rich: chắp thêm sau ví dụ sẵn có của kho */
+    if (rich && Array.isArray(rich.examples) && rich.examples.length) {
+      var exBox = byId("wdExamples");
+      if (exBox) {
+        var had = WD.examples.length > 0;
+        rich.examples.forEach(function (ex) {
+          if (ex && ex.zh) WD.examples.push({ zh: ex.zh, py: ex.py || "", vi: ex.vi || "" });
+        });
+        if (WD.examples.length) exBox.innerHTML = WD.examples.map(wdExampleHtml).join("");
+        else if (!had) exBox.innerHTML = '<div class="wd-text">Chưa có ví dụ cho từ này.</div>';
+      }
+    }
+  }
+
+  /* ---- khối Góp ý ---- */
+  function wdRenderComposer() {
+    var box = byId("wdComposer"); if (!box) return;
+    box.innerHTML =
+      '<button type="button" class="htv-playbtn" id="wdAddBtn">✏️ Thêm bình luận</button>' +
+      '<div id="wdComposeBox" hidden>' +
+      '<textarea id="wdComposeText" class="wd-textarea" maxlength="500" placeholder="Nhập vào nghĩa, ví dụ, giải thích cho từ"></textarea>' +
+      '<div class="wd-compose-row">' +
+      '<button type="button" class="htv-qz-next" id="wdSendBtn">Đăng</button>' +
+      '<button type="button" class="htv-playbtn" id="wdCancelBtn">Huỷ</button>' +
+      "</div></div>";
+  }
+  function wdCommentHtml(c) {
+    return '<div class="wd-cmt">' +
+      '<div class="wd-cmt-head"><span class="wd-cmt-name">' + esc(c.name || "Học viên") + "</span>" +
+      '<span class="wd-cmt-time">' + esc(wdRelTime(c.created_at)) + "</span></div>" +
+      '<div class="wd-cmt-body">' + esc(c.body) + "</div>" +
+      '<div class="wd-cmt-actions">' +
+      '<button type="button" class="wd-react' + (c.my_reaction === "like" ? " on" : "") + '" data-wd-react="like" data-wd-cid="' + esc(c.id) + '">👍 ' + (c.like_count || 0) + "</button>" +
+      '<button type="button" class="wd-react' + (c.my_reaction === "dislike" ? " on" : "") + '" data-wd-react="dislike" data-wd-cid="' + esc(c.id) + '">👎 ' + (c.dislike_count || 0) + "</button>" +
+      '<button type="button" class="wd-report" data-wd-report="' + esc(c.id) + '">Báo cáo</button>' +
+      "</div></div>";
+  }
+  function wdRenderComments() {
+    var box = byId("wdComments"); if (!box) return;
+    if (WD.loading && !WD.loaded) {
+      box.innerHTML = '<div class="wd-note">Đang tải góp ý…</div>';
+      return;
+    }
+    if (WD.error) {
+      box.innerHTML = '<div class="wd-note">Không tải được góp ý lúc này, bạn thử mở lại sau nhé 🙏</div>';
+      return;
+    }
+    var h = WD.comments.length
+      ? WD.comments.map(wdCommentHtml).join("")
+      : '<div class="wd-empty">Chưa có bình luận! Thêm ghi chú, bình luận cho từ và chia sẻ với mọi người!</div>';
+    if (WD.hasMore) h += '<button type="button" class="htv-more" id="wdMoreBtn">Xem thêm</button>';
+    box.innerHTML = h;
+  }
+  function wdLoadComments(reset) {
+    var w = WD.word; if (!w) return;
+    if (!window.ttcApi || typeof window.ttcApi.wordCommentsList !== "function") {
+      WD.error = true; WD.loaded = true; wdRenderComments();
+      return;
+    }
+    if (reset) {
+      WD.comments = []; WD.offset = 0; WD.hasMore = false;
+      WD.loaded = false; WD.error = false;
+    }
+    WD.loading = true;
+    if (reset) wdRenderComments();
+    window.ttcApi.wordCommentsList(wordKey(w), 20, WD.offset).then(function (data) {
+      WD.loading = false; WD.loaded = true;
+      var rows = (data && data.rows) || [];
+      WD.comments = WD.comments.concat(rows);
+      WD.offset = WD.comments.length;
+      WD.hasMore = !!(data && data.has_more);
+      wdRenderComments();
+    }).catch(function () {
+      /* lỗi mạng: báo nhẹ trong khối, không làm sập panel */
+      WD.loading = false; WD.loaded = true; WD.error = true;
+      wdRenderComments();
+    });
+  }
+  function wdFindComment(id) {
+    for (var i = 0; i < WD.comments.length; i++) {
+      if (String(WD.comments[i].id) === String(id)) return WD.comments[i];
+    }
+    return null;
+  }
+  function wdDoReact(cid, kind) {
+    if (!window.ttcApi || typeof window.ttcApi.wordCommentReact !== "function") return;
+    if (!wdRequireLogin()) return;
+    var c = wdFindComment(cid); if (!c) return;
+    var next = c.my_reaction === kind ? null : kind; /* bấm lại = rút, bấm phía kia = đổi */
+    window.ttcApi.wordCommentReact(cid, next).then(function (data) {
+      if (data) {
+        c.like_count = data.like_count;
+        c.dislike_count = data.dislike_count;
+        c.my_reaction = data.my_reaction || null;
+      } else {
+        c.my_reaction = next;
+      }
+      wdRenderComments();
+    }).catch(function (e) {
+      if (e && e.status === 401) { wdRequireLogin(); return; }
+      toast("Chưa bấm được, thử lại sau nhé 🙏");
+    });
+  }
+  function wdDoReport(cid) {
+    if (!window.ttcApi || typeof window.ttcApi.wordCommentReport !== "function") return;
+    if (!wdRequireLogin()) return;
+    if (!window.confirm("Báo cáo bình luận này để quản trị viên kiểm tra?")) return;
+    window.ttcApi.wordCommentReport(cid).then(function (data) {
+      if (data && data.status === "hidden") {
+        WD.comments = WD.comments.filter(function (x) { return String(x.id) !== String(cid); });
+        WD.offset = WD.comments.length;
+        wdRenderComments();
+        toast("Đã ẩn bình luận chờ kiểm duyệt");
+      } else {
+        toast("Đã gửi báo cáo, cảm ơn bạn!");
+      }
+    }).catch(function (e) {
+      if (e && e.status === 401) { wdRequireLogin(); return; }
+      toast("Chưa gửi được báo cáo, thử lại sau nhé 🙏");
+    });
+  }
+  function wdDoSend() {
+    if (!window.ttcApi || typeof window.ttcApi.wordCommentCreate !== "function") return;
+    if (!wdRequireLogin()) return;
+    var ta = byId("wdComposeText"); if (!ta) return;
+    var text = String(ta.value || "").trim();
+    if (!text) { toast("Bạn viết vài dòng góp ý đã nhé ✏️"); return; }
+    var w = WD.word; if (!w) return;
+    var btn = byId("wdSendBtn");
+    if (btn) btn.disabled = true;
+    window.ttcApi.wordCommentCreate({
+      vocab_key: wordKey(w),
+      hsk_level: Number(w.hsk),
+      hanzi: String(w.h || ""),
+      body: text
+    }).then(function (row) {
+      if (row && row.id) {
+        WD.comments.unshift({
+          id: row.id,
+          name: row.name || "Học viên",
+          body: row.body || text,
+          like_count: row.like_count || 0,
+          dislike_count: row.dislike_count || 0,
+          created_at: row.created_at || new Date().toISOString(),
+          my_reaction: row.my_reaction || null
+        });
+        WD.offset = WD.comments.length;
+        wdRenderComposer();
+        wdRenderComments();
+      } else {
+        wdRenderComposer();
+        wdLoadComments(true);
+      }
+      toast("Đã đăng góp ý 🎉");
+    }).catch(function (e) {
+      if (btn) btn.disabled = false;
+      if (e && e.status === 401) { wdRequireLogin(); return; }
+      toast((e && e.serverMessage) || "Chưa đăng được, thử lại sau nhé 🙏");
+    });
+  }
+  function wdOnBodyClick(e) {
+    var t = e.target;
+    if (!t || typeof t.closest !== "function") return;
+    var say = t.closest("[data-wd-say]");
+    if (say) {
+      var ex = WD.examples[Number(say.getAttribute("data-wd-say"))];
+      if (ex) wdSay(ex.zh);
+      return;
+    }
+    var cp = t.closest("[data-wd-compound]");
+    if (cp) {
+      var cw = WD.compounds[Number(cp.getAttribute("data-wd-compound"))];
+      if (cw) openWordDetail(cw);
+      return;
+    }
+    var sy = t.closest("[data-wd-syn]");
+    if (sy) {
+      var sw = wordByKey(sy.getAttribute("data-wd-syn"));
+      if (sw) openWordDetail(sw);
+      return;
+    }
+    var rc = t.closest("[data-wd-react]");
+    if (rc) { wdDoReact(rc.getAttribute("data-wd-cid"), rc.getAttribute("data-wd-react")); return; }
+    var rp = t.closest("[data-wd-report]");
+    if (rp) { wdDoReport(rp.getAttribute("data-wd-report")); return; }
+    if (t.closest("#wdAddBtn")) {
+      if (!wdRequireLogin()) return;
+      var cb = byId("wdComposeBox");
+      if (cb) {
+        cb.hidden = false;
+        var ta = byId("wdComposeText");
+        if (ta) ta.focus();
+      }
+      var ab = byId("wdAddBtn");
+      if (ab) ab.hidden = true;
+      return;
+    }
+    if (t.closest("#wdCancelBtn")) { wdRenderComposer(); return; }
+    if (t.closest("#wdSendBtn")) { wdDoSend(); return; }
+    if (t.closest("#wdMoreBtn")) { wdLoadComments(false); return; }
+  }
+
   window.ttcOpenHocTuVung = openOverlay;
 
   function init() {

@@ -17,6 +17,14 @@
  *                          -> { ok, memory } | { ok: false, status: "duplicate" }  (SRS từng từ, cần JWT)
  *   vocabMemoryState(hskLevel?) -> { rows }  (toàn bộ dòng SRS của mình, cần JWT)
  *   achievementBoard(level, limit, offset) -> { ok, rows, has_more }  (bảng thành tích HSK, công khai)
+ *   wordCommentsList(vocabKey, limit, offset) -> { rows: [{id, name, body, like_count,
+ *                          dislike_count, created_at, my_reaction}], has_more }
+ *                          (Góp ý theo từng từ — ĐỌC CÔNG KHAI, khách chưa đăng nhập
+ *                          vẫn đọc được; có token thì gửi kèm để server điền my_reaction)
+ *   wordCommentCreate({vocab_key, hsk_level, hanzi, body}) -> dòng vừa tạo (cần JWT)
+ *   wordCommentReact(commentId, kind) -> { like_count, dislike_count, my_reaction }
+ *                          (kind: "like" | "dislike" | null = rút phản ứng; cần JWT)
+ *   wordCommentReport(commentId) -> { report_count, status }  (báo cáo kiểm duyệt; cần JWT)
  *
  * Mọi lỗi (trừ me() gặp 401) đều throw Error có thêm .status và .serverMessage
  * để tầng UI hiển thị đúng thông điệp của server.
@@ -190,6 +198,48 @@
     });
   }
 
+  /* Góp ý theo từng từ (Đợt 0 kho từ giàu): vocab_key = entry_id của từ.
+     ĐỌC LÀ CÔNG KHAI cho mọi người (luật TRA CỨU miễn phí của anh Huy,
+     2026-11-30) — vì vậy list KHÔNG đặt auth:false: request() sẽ tự gửi
+     kèm token khi học viên đã đăng nhập (để server điền my_reaction),
+     và vẫn chạy bình thường khi chưa có token. Ba hàm ghi (create /
+     react / report) cần JWT — server trả 401 khi chưa đăng nhập, tầng
+     UI thấy vậy thì mời đăng nhập bằng module tài khoản của web. */
+  async function wordCommentsList(vocabKey, limit, offset) {
+    return request("/api/db/word-comments/list", {
+      method: "POST",
+      body: { vocab_key: vocabKey, limit: limit, offset: offset }
+    });
+  }
+
+  async function wordCommentCreate(input) {
+    input = input || {};
+    return request("/api/db/word-comments/create", {
+      method: "POST",
+      body: {
+        vocab_key: input.vocab_key,
+        hsk_level: input.hsk_level,
+        hanzi: input.hanzi,
+        body: input.body
+      }
+    });
+  }
+
+  /* kind: "like" | "dislike" | null (null = rút phản ứng đã bấm). */
+  async function wordCommentReact(commentId, kind) {
+    return request("/api/db/word-comments/react", {
+      method: "POST",
+      body: { comment_id: commentId, kind: kind == null ? null : kind }
+    });
+  }
+
+  async function wordCommentReport(commentId) {
+    return request("/api/db/word-comments/report", {
+      method: "POST",
+      body: { comment_id: commentId }
+    });
+  }
+
   async function query(q) {
     q = q || {};
     var body = { table: q.table, op: q.op || "select" };
@@ -216,6 +266,10 @@
     vocabMemoryRecord: vocabMemoryRecord,
     vocabMemoryState: vocabMemoryState,
     achievementBoard: achievementBoard,
+    wordCommentsList: wordCommentsList,
+    wordCommentCreate: wordCommentCreate,
+    wordCommentReact: wordCommentReact,
+    wordCommentReport: wordCommentReport,
     query: query
   };
 })();
