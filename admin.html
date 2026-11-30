@@ -1,25 +1,14 @@
 <!DOCTYPE html>
-
 <html lang="vi">
-
 <head>
-
   <meta charset="UTF-8">
-
-<meta
-name="viewport"
-content="width=device-width, initial-scale=1.0"
-
->
-
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin - Thích Tiếng Trung</title>
 
-  <!-- SUPABASE -->
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- TTC-API (kho mới) — dùng chung phiên đăng nhập với web chính -->
+  <script src="assets/index2/ttc-api.js"></script>
 
   <style>
-
     *{
       box-sizing:border-box;
     }
@@ -106,10 +95,43 @@ content="width=device-width, initial-scale=1.0"
       border-radius:12px;
     }
 
+    #loginBox{
+      background:white;
+      padding:18px;
+      border-radius:12px;
+      box-shadow:0 2px 8px rgba(0,0,0,.08);
+      margin-bottom:15px;
+    }
+
+    .login-input{
+      display:block;
+      width:100%;
+      padding:11px;
+      margin-bottom:10px;
+      border:1px solid #ddd;
+      border-radius:8px;
+      font-size:15px;
+    }
+
+    #loginError{
+      color:#dc2626;
+      margin:8px 0 0;
+    }
+
+    .logout-btn{
+      background:#6b7280;
+      margin-left:8px;
+    }
+
+    .transfer-code{
+      font-size:17px;
+      background:#fff7ed;
+      border:1px dashed #d97706;
+      border-radius:8px;
+      padding:8px 10px;
+    }
   </style>
-
 </head>
-
 <body>
 
 <div class="container">
@@ -120,17 +142,17 @@ content="width=device-width, initial-scale=1.0"
     ⏳ Đang kiểm tra quyền Admin...
   </div>
 
-<button
-class="refresh-btn"
-onclick="loadPaymentRequests()"
+  <div id="loginBox" style="display:none">
+    <form id="loginForm">
+      <input class="login-input" type="email" id="loginEmail" placeholder="Email" autocomplete="username">
+      <input class="login-input" type="password" id="loginPassword" placeholder="Mật khẩu" autocomplete="current-password">
+      <button class="refresh-btn" type="submit" id="loginBtn">🔐 ĐĂNG NHẬP</button>
+      <p id="loginError"></p>
+    </form>
+  </div>
 
->
-
-```
-🔄 TẢI LẠI
-```
-
-  </button>
+  <button class="refresh-btn" onclick="loadPaymentRequests()">🔄 TẢI LẠI</button>
+  <button class="refresh-btn logout-btn" id="logoutBtn" style="display:none" onclick="logoutAdmin()">🚪 ĐĂNG XUẤT</button>
 
   <div id="paymentList">
     ⏳ Đang tải...
@@ -141,32 +163,92 @@ onclick="loadPaymentRequests()"
 <script>
 
 /* =========================================================
-   SUPABASE
+   TTC-API (kho mới)
+   Token dùng chung với web chính (localStorage ttcApiTokenV1).
    ========================================================= */
 
-const SUPABASE_URL =
-  "https://nkwdunamzvqrldkkcajz.supabase.co";
+async function apiPost(path, body){
 
-const SUPABASE_PUBLISHABLE_KEY =
-  "sb_publishable_5qAsAhRZk3pmPYtOrKAK2A_R3IlFECT";
+  var headers = { "Content-Type": "application/json" };
 
-const supabaseClient =
-  window.supabase.createClient(
-    SUPABASE_URL,
-    SUPABASE_PUBLISHABLE_KEY
-  );
+  var token = window.ttcApi ? window.ttcApi.getToken() : null;
+
+  if(token){
+    headers["Authorization"] = "Bearer " + token;
+  }
+
+  var res;
+
+  try{
+
+    res = await fetch(
+      window.ttcApi.baseUrl + path,
+      {
+        method: "POST",
+        headers: headers,
+        body: JSON.stringify(body || {})
+      }
+    );
+
+  }catch(networkErr){
+
+    var err0 = new Error("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+    err0.status = 0;
+    err0.serverMessage = err0.message;
+    throw err0;
+
+  }
+
+  var payload = null;
+
+  try{
+    payload = await res.json();
+  }catch(e){}
+
+  if(!res.ok){
+
+    var message =
+      (payload && payload.error && payload.error.message) ||
+      ("Máy chủ trả lỗi " + res.status);
+
+    var err = new Error(message);
+    err.status = res.status;
+    err.serverMessage = message;
+    throw err;
+
+  }
+
+  return payload ? payload.data : null;
+
+}
 
 
 /* =========================================================
    HIỂN THỊ GÓI
+   Kho mới lưu plan theo bậc giá (tier); giữ cả key cũ.
    ========================================================= */
 
 function getPlanName(plan){
 
   const planNames = {
 
+    "50k":
+      "Premium 1 tháng",
+
+    "145k":
+      "Premium 3 tháng",
+
+    "280k":
+      "Premium 6 tháng",
+
+    "500k":
+      "Premium 1 năm",
+
     "1_month":
       "Premium 1 tháng",
+
+    "3_months":
+      "Premium 3 tháng",
 
     "6_months":
       "Premium 6 tháng",
@@ -215,69 +297,117 @@ function formatAmount(amount){
 
 
 /* =========================================================
-   KIỂM TRA ADMIN
+   TRÁNH CHÈN MÃ HTML TỪ DỮ LIỆU HỌC VIÊN
    ========================================================= */
 
-async function checkAdmin(){
+function esc(value){
 
-  const {
-    data: {
-      user
-    },
-    error: userError
-  } =
-    await supabaseClient.auth.getUser();
-
-
-  if(userError){
-
-    console.error(
-      "Get user error:",
-      userError
-    );
-
-    throw userError;
-
-  }
-
-
-  if(!user){
-
-    return {
-      isAdmin:false,
-      user:null
-    };
-
-  }
-
-
-  const {
-    data,
-    error
-  } =
-    await supabaseClient.rpc(
-      "is_admin"
-    );
-
-
-  if(error){
-
-    console.error(
-      "Admin RPC error:",
-      error
-    );
-
-    throw error;
-
-  }
-
-
-  return {
-    isAdmin:data === true,
-    user:user
-  };
+  return String(
+    value === null || value === undefined
+      ? ""
+      : value
+  )
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
 
 }
+
+
+/* =========================================================
+   KHUNG ĐĂNG NHẬP / ĐĂNG XUẤT
+   ========================================================= */
+
+function showLogin(){
+
+  document.getElementById(
+    "loginBox"
+  ).style.display = "block";
+
+  document.getElementById(
+    "logoutBtn"
+  ).style.display = "none";
+
+}
+
+function hideLogin(){
+
+  document.getElementById(
+    "loginBox"
+  ).style.display = "none";
+
+  document.getElementById(
+    "logoutBtn"
+  ).style.display = "";
+
+}
+
+async function logoutAdmin(){
+
+  try{
+    await window.ttcApi.logout();
+  }catch(e){}
+
+  await loadPaymentRequests();
+
+}
+
+document.getElementById(
+  "loginForm"
+).addEventListener(
+  "submit",
+  async function(event){
+
+    event.preventDefault();
+
+    const loginError =
+      document.getElementById(
+        "loginError"
+      );
+
+    const loginBtn =
+      document.getElementById(
+        "loginBtn"
+      );
+
+    loginError.textContent = "";
+
+    loginBtn.disabled = true;
+    loginBtn.textContent = "⏳ ĐANG ĐĂNG NHẬP...";
+
+    try{
+
+      await window.ttcApi.login(
+        document.getElementById(
+          "loginEmail"
+        ).value,
+        document.getElementById(
+          "loginPassword"
+        ).value
+      );
+
+      hideLogin();
+
+      await loadPaymentRequests();
+
+    }catch(error){
+
+      loginError.textContent =
+        "❌ " +
+        (
+          error.serverMessage ||
+          error.message ||
+          "Đăng nhập thất bại."
+        );
+
+    }
+
+    loginBtn.disabled = false;
+    loginBtn.textContent = "🔐 ĐĂNG NHẬP";
+
+  }
+);
 
 
 /* =========================================================
@@ -306,11 +436,12 @@ async function loadPaymentRequests(){
 
   try{
 
-    const admin =
-      await checkAdmin();
+    if(
+      !window.ttcApi ||
+      !window.ttcApi.getToken()
+    ){
 
-
-    if(!admin.user){
+      showLogin();
 
       adminStatus.innerHTML =
         "❌ Anh chưa đăng nhập.";
@@ -323,7 +454,32 @@ async function loadPaymentRequests(){
     }
 
 
-    if(!admin.isAdmin){
+    const user =
+      await window.ttcApi.me();
+
+
+    if(!user){
+
+      showLogin();
+
+      adminStatus.innerHTML =
+        "❌ Anh chưa đăng nhập.";
+
+      paymentList.innerHTML =
+        "";
+
+      return;
+
+    }
+
+
+    hideLogin();
+
+
+    if(
+      user.is_admin !== 1 &&
+      user.is_admin !== true
+    ){
 
       adminStatus.innerHTML =
         "⛔ Tài khoản này không có quyền Admin.";
@@ -340,23 +496,47 @@ async function loadPaymentRequests(){
       "✅ Đã xác nhận quyền Admin.";
 
 
-    const {
-      data: payments,
-      error
-    } =
-      await supabaseClient.rpc(
-        "get_admin_payment_requests"
-      );
+    let payments;
 
+    try{
 
-    if(error){
+      payments =
+        await apiPost(
+          "/api/db/admin/payments",
+          {}
+        );
 
-      console.error(
-        "Payment RPC error:",
-        error
-      );
+    }catch(listError){
 
-      throw error;
+      if(listError.status === 401){
+
+        window.ttcApi.clearToken();
+
+        showLogin();
+
+        adminStatus.innerHTML =
+          "❌ Anh chưa đăng nhập.";
+
+        paymentList.innerHTML =
+          "";
+
+        return;
+
+      }
+
+      if(listError.status === 403){
+
+        adminStatus.innerHTML =
+          "⛔ Tài khoản này không có quyền Admin.";
+
+        paymentList.innerHTML =
+          "";
+
+        return;
+
+      }
+
+      throw listError;
 
     }
 
@@ -411,43 +591,54 @@ async function loadPaymentRequests(){
 
           <p>
             <strong>ID:</strong>
-            ${payment.id}
+            ${esc(payment.id)}
+          </p>
+
+          <p>
+            <strong>Học viên:</strong>
+            ${esc(payment.user_name || "")}
+            (${esc(payment.user_email || "")})
           </p>
 
           <p>
             <strong>User ID:</strong>
-            ${payment.user_id}
+            ${esc(payment.user_id)}
+          </p>
+
+          <p class="transfer-code">
+            <strong>Mã chuyển khoản:</strong>
+            ${esc(payment.transfer_code || "")}
           </p>
 
           <p>
             <strong>Gói:</strong>
-            ${getPlanName(
+            ${esc(getPlanName(
               payment.plan
-            )}
+            ))}
           </p>
 
           <p>
             <strong>Số tiền:</strong>
-            ${formatAmount(
+            ${esc(formatAmount(
               payment.amount
-            )}
+            ))}
           </p>
 
-          <p>
+          <p style="white-space:pre-line">
             <strong>Nội dung chuyển khoản:</strong><br>
-            ${payment.transfer_note || ""}
+            ${esc(payment.note || "")}
           </p>
 
           <p>
             <strong>Trạng thái:</strong>
             <span class="${statusClass}">
-              ${statusText}
+              ${esc(statusText)}
             </span>
           </p>
 
           <p>
             <strong>Thời gian gửi:</strong>
-            ${payment.created_at}
+            ${esc(payment.created_at)}
           </p>
 
         `;
@@ -513,7 +704,7 @@ async function loadPaymentRequests(){
     paymentList.innerHTML =
       `<div class="empty">
         ❌ Không tải được dữ liệu.<br><br>
-        ${error.message || ""}
+        ${esc(error.message || "")}
       </div>`;
 
   }
@@ -551,30 +742,33 @@ async function approvePayment(
 
   try{
 
-    const {
-      data,
-      error
-    } =
-      await supabaseClient.rpc(
-        "approve_payment_request",
-        {
-          request_id:
-            paymentId
-        }
-      );
+    let data;
 
+    try{
 
-    if(error){
+      data =
+        await apiPost(
+          "/api/db/admin/approve",
+          {
+            request_id:
+              paymentId
+          }
+        );
+
+    }catch(approveError){
 
       console.error(
         "Approve error:",
-        error
+        approveError
       );
 
 
       alert(
         "❌ Duyệt thất bại:\n\n" +
-        error.message
+        (
+          approveError.serverMessage ||
+          approveError.message
+        )
       );
 
 
@@ -635,9 +829,9 @@ async function approvePayment(
         notifyError
       );
 
-      /* 
+      /*
          Không làm thất bại việc duyệt.
-         Thanh toán đã được duyệt trên Supabase.
+         Thanh toán đã được duyệt trên kho mới.
       */
 
     }
@@ -693,5 +887,4 @@ loadPaymentRequests();
 </script>
 
 </body>
-
 </html>
