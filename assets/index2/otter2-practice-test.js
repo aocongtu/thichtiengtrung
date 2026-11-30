@@ -593,7 +593,7 @@ function testTtsFetchUrl(text){
   }
 
   var p =
-    fetch("https://xucup.com/api/tts", {
+    fetch("/api/tts", {
 
       method:
         "POST",
@@ -762,7 +762,11 @@ function sayTestAnswer(){
 
   /*
      Đường CHÍNH (2026-11-30): giọng MẠNG Gemini "Kore" — cùng trạm
-     https://xucup.com/api/tts mà thẻ Học từ vựng đang dùng. Phát qua
+     TTS với thẻ Học từ vựng, nhưng gọi qua CẦU /api/tts trên chính
+     web mình (FIX8): trạm gốc chỉ cho CORS origin xucup.com nên
+     fetch thẳng từ web luôn bị trình duyệt chặn, cả hai khu lặng lẽ
+     rơi về giọng máy — gốc rễ thật của vụ "giọng bé". Cầu /api/tts
+     gọi trạm từ máy chủ Vercel + chuẩn hoá âm lượng WAV. Phát qua
      phần tử Audio nên độ to như xem video, KHÔNG còn phụ thuộc giọng
      máy speechSynthesis (trên máy anh Huy giọng máy quá nhỏ — đã sửa
      chọn giọng 2 lần vẫn bé, nên đổi hẳn đường phát). Trạm lỗi 2 lần

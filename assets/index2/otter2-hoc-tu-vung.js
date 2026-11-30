@@ -197,7 +197,7 @@
       });
     };
     if (_ttsCache[key]) return play(_ttsCache[key]);
-    return fetch("https://xucup.com/api/tts", {
+    return fetch("/api/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ text: String(text).slice(0, 300), voice: voiceName, lang: lang })
