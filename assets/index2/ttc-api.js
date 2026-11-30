@@ -12,6 +12,7 @@
  *   premiumCheck()                -> { premium, subscription }
  *   paymentSubmit(plan, opts)     -> payment_requests row (có transfer_code)
  *   query({table, op, filters, rows, order, limit}) -> data
+ *   examBoard(level, limit, offset) -> { ok, rows, has_more }  (bảng điểm thi cộng đồng, công khai)
  *
  * Mọi lỗi (trừ me() gặp 401) đều throw Error có thêm .status và .serverMessage
  * để tầng UI hiển thị đúng thông điệp của server.
@@ -133,6 +134,19 @@
     return request("/api/db/payment/submit", { method: "POST", body: body });
   }
 
+  /* Bảng điểm thi cộng đồng: endpoint gộp công khai phía Worker
+     (không cần JWT — khách cũng xem được như RPC cũ). Trả đúng hình
+     dạng data của RPC ttc_exam_score_board cũ: { ok, rows:
+     [{nickname, best_score, scale_max, attempts, pass_rate, rank}],
+     has_more }. */
+  async function examBoard(level, limit, offset) {
+    return request("/api/db/exam/board", {
+      method: "POST",
+      auth: false,
+      body: { level: level, limit: limit, offset: offset }
+    });
+  }
+
   async function query(q) {
     q = q || {};
     var body = { table: q.table, op: q.op || "select" };
@@ -155,6 +169,7 @@
     me: me,
     premiumCheck: premiumCheck,
     paymentSubmit: paymentSubmit,
+    examBoard: examBoard,
     query: query
   };
 })();

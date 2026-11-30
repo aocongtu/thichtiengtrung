@@ -2927,14 +2927,15 @@
      được gói vào cột detail (JSON) — không mất dữ liệu nào.
      Mọi lỗi đều nuốt lặng lẽ: điểm cá nhân trong localStorage luôn
      là nguồn chính, nộp bài không bao giờ bị chặn bởi đường này.
-     BẢNG CỘNG ĐỒNG — GAP: RPC cũ ttc_exam_score_board gộp điểm của
-     MỌI học viên (điểm cao nhất/lượt thi/tỉ lệ đạt/hạng + nickname),
-     còn gateway ttc-api ép owner theo JWT cho mọi select nên không
-     có đường đọc công cộng, và gateway cũng không có phép gộp.
-     Cần endpoint riêng phía Worker (vd /api/db/exam/board) mới bật
-     lại được bảng; tới lúc đó fetchExamBoardPage degrade êm bằng
-     đúng thông điệp cũ "Chưa kết nối được máy chủ." như khi mất
-     kết nối — không bịa dữ liệu, không đổi chữ hiển thị nào. */
+     BẢNG CỘNG ĐỒNG — Phase 4a (2026-11-30): Worker đã có endpoint
+     gộp công khai riêng POST /api/db/exam/board (không cần JWT, chỉ
+     trả nickname + điểm cao nhất/lượt thi/tỉ lệ đạt/hạng của từng
+     học viên — thay đúng vai RPC SECURITY DEFINER cũ). fetchExam-
+     BoardPage gọi endpoint đó qua ttcApi.examBoard và map về đúng
+     shape cũ. Nếu endpoint chưa được triển khai (404) hoặc ttc-api.js
+     chưa có examBoard, hàm degrade êm bằng đúng thông điệp cũ
+     "Chưa kết nối được máy chủ." — không bịa dữ liệu, không đổi chữ
+     hiển thị nào. */
   var CB_PAGE = 20;
   var CB_MODES = ["full", "reduced", "catalog", "mini", "standard"];
   function examApiClient() {
@@ -2985,10 +2986,39 @@
     if (!(hsk >= 1 && hsk <= 9)) {
       return Promise.resolve({ ok: false, message: "Cấp HSK không hợp lệ.", rows: [], hasMore: false });
     }
-    /* GAP (xem ghi chú đầu khối): gateway chưa có đường đọc bảng
-       cộng đồng — degrade êm bằng đúng thông điệp cũ. Biến off giữ
-       lại để chữ ký hàm không đổi cho loadCommunity. */
-    return Promise.resolve({ ok: false, message: "Chưa kết nối được máy chủ.", rows: [], hasMore: false });
+    var api = examApiClient();
+    if (!api || typeof api.examBoard !== "function") {
+      return Promise.resolve({ ok: false, message: "Chưa kết nối được máy chủ.", rows: [], hasMore: false });
+    }
+    return Promise.resolve(api.examBoard(hsk, CB_PAGE, off)).then(function (data) {
+      if (!data || data.ok === false) {
+        return { ok: false, message: (data && data.message) ? String(data.message) : "Không lấy được dữ liệu cộng đồng.", rows: [], hasMore: false };
+      }
+      var rows = (Array.isArray(data.rows) ? data.rows : []).map(function (r) {
+        r = r || {};
+        return {
+          nickname: r.nickname != null ? String(r.nickname) : null,
+          bestScore: Number(r.best_score) || 0,
+          scaleMax: Number(r.scale_max) || 300,
+          attempts: Number(r.attempts) || 0,
+          passRate: r.pass_rate == null ? null : Number(r.pass_rate),
+          rank: Number(r.rank) || null
+        };
+      });
+      return { ok: true, rows: rows, hasMore: !!data.has_more };
+    }, function (e) {
+      /* Endpoint chưa được triển khai phía Worker (404): quay về đúng
+         thông điệp cũ như khi chưa có máy chủ bảng cộng đồng. Lỗi HTTP
+         khác: ưu tiên thông điệp phía server, thiếu thì dùng thông
+         điệp cũ của nhánh lỗi RPC. Lỗi mạng (status 0): thông điệp cũ. */
+      if (e && e.status === 404) {
+        return { ok: false, message: "Chưa kết nối được máy chủ.", rows: [], hasMore: false };
+      }
+      if (e && e.status) {
+        return { ok: false, message: e.serverMessage ? String(e.serverMessage) : "Lỗi tải bảng cộng đồng.", rows: [], hasMore: false };
+      }
+      return { ok: false, message: "Lỗi mạng khi tải bảng cộng đồng.", rows: [], hasMore: false };
+    });
   }
   var cb = { level: 1, touched: false, rows: [], hasMore: false, loading: false, loaded: false, error: "" };
   var cbSeq = 0;
