@@ -1857,7 +1857,8 @@
   function ensureDetailStyle() {
     if (_wdStyleDone) return; _wdStyleDone = true;
     var css = [
-      "#ttcWordDetailOverlay{position:fixed;inset:0;background:#eef1f6;z-index:12065;overflow-y:auto;-webkit-overflow-scrolling:touch}",
+      "#ttcWordDetailOverlay{position:fixed;inset:0;background:#eef1f6;z-index:12085;overflow-y:auto;-webkit-overflow-scrolling:touch}",
+      "#ttcWordDetailOverlay .htv-panel{padding-bottom:150px}",
       ".htv-detailbtn{border:1px solid #cfe0f4;background:#eef5fd;color:#0b5ed7;border-radius:999px;padding:6px 12px;font-size:13.5px;font-weight:700;cursor:pointer;white-space:nowrap}",
       ".htv-detailbtn-fc{display:block;width:100%;margin-top:10px;padding:12px;font-size:15px}",
       ".wd-head{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin-top:2px}",
