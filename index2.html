@@ -2406,9 +2406,12 @@ html[data-theme="night"] .ttc-script-switch{background:#1e293b;color:#fda4af;bor
 @media (max-width:420px){
   .ttc-script-switch{padding:0 8px;font-size:11.5px}
 }
-.otter2-header-search{width:44px;height:44px;border-radius:999px;border:1.5px solid #E3E8EF;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(22,40,63,.10);flex:0 0 auto;padding:0}
+.otter2-header-search{order:1;width:44px;height:44px;border-radius:999px;border:1.5px solid #E3E8EF;background:#fff;font-size:19px;line-height:1;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(22,40,63,.10);flex:0 0 auto;padding:0}
 .otter2-header-search:hover{background:#F7F8FA}
 html[data-theme="night"] .otter2-header-search{background:#1E293B;border-color:#334155}
+@media (max-width:767px){
+  #otter2Nav .otter2-header-search{grid-area:brand;justify-self:end;width:42px;height:42px;font-size:18px}
+}
 </style>
 </head>
 <body class="otter2-body">

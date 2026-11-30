@@ -22,7 +22,15 @@
 #otter2DictRoot .otter2-dict-kinds[hidden]{display:none !important}
 #otter2DictRoot .otter2-dict-kinds-hint{margin:0 0 6px;color:#16283F;font-size:13px;font-weight:500;text-align:center}
 #otter2DictRoot .otter2-dict-kinds-row{
-  display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 1px 4px;
+  display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;overflow-x:auto;padding:0 1px 4px;
+}
+@media (max-width:560px){
+  #otter2DictRoot .otter2-dict-kinds-row{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible;
+  }
+  #otter2DictRoot .otter2-dict-kinds-row button{
+    width:100%;min-width:0;padding:8px 1px;font-size:12px;letter-spacing:-.3px;text-align:center;
+  }
 }
 #otter2DictRoot .otter2-dict-kinds-row button{
   flex:0 0 auto;border:1px solid #E3E8EF;border-radius:10px;background:#fff;color:#16283F;
