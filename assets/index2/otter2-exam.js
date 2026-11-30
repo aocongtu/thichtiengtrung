@@ -2916,23 +2916,35 @@
   }
   /* ============================ HẾT KHỐI DEEP-2 ============================ */
 
-  /* ---------------- Điểm cộng đồng (Supabase) ----------------
-     Backend đã live (2026-11-17): bảng public.exam_scores + RPC
-     ttc_exam_score_submit / ttc_exam_score_board trên Supabase.
-     Lấy client đúng mẫu fetchHskAchievementPage của
-     otter2-vocab-roadmap.js. Mọi lỗi đều nuốt lặng lẽ: điểm cá
-     nhân trong localStorage luôn là nguồn chính, nộp bài không
-     bao giờ bị chặn bởi đường gửi điểm này. */
+  /* ---------------- Điểm cộng đồng (kho mới ttc-api) ----------------
+     Phase 3c (2026-11-30): nộp điểm chuyển từ RPC Supabase
+     ttc_exam_score_submit sang gateway ttc-api (bảng exam_scores,
+     op insert; user_id do server ép theo JWT, client không gửi).
+     Map trường: p_hsk_level->level, p_test_id->paper_id,
+     p_total_score->score, p_scale_max->max_score,
+     p_passed->passed (1/0). Các trường D1 chưa có cột riêng (mode,
+     seed, sections, pass_mark, correct, total_q, seconds_used)
+     được gói vào cột detail (JSON) — không mất dữ liệu nào.
+     Mọi lỗi đều nuốt lặng lẽ: điểm cá nhân trong localStorage luôn
+     là nguồn chính, nộp bài không bao giờ bị chặn bởi đường này.
+     BẢNG CỘNG ĐỒNG — GAP: RPC cũ ttc_exam_score_board gộp điểm của
+     MỌI học viên (điểm cao nhất/lượt thi/tỉ lệ đạt/hạng + nickname),
+     còn gateway ttc-api ép owner theo JWT cho mọi select nên không
+     có đường đọc công cộng, và gateway cũng không có phép gộp.
+     Cần endpoint riêng phía Worker (vd /api/db/exam/board) mới bật
+     lại được bảng; tới lúc đó fetchExamBoardPage degrade êm bằng
+     đúng thông điệp cũ "Chưa kết nối được máy chủ." như khi mất
+     kết nối — không bịa dữ liệu, không đổi chữ hiển thị nào. */
   var CB_PAGE = 20;
   var CB_MODES = ["full", "reduced", "catalog", "mini", "standard"];
-  function examSupabaseClient() {
-    var client = null;
+  function examApiClient() {
+    var api = null;
     try {
-      client = typeof getSupabaseClient === "function" ? getSupabaseClient() : (window.supabase || null);
+      api = window.ttcApi || null;
     } catch (e) {
-      client = window.supabase || null;
+      api = null;
     }
-    return (client && typeof client.rpc === "function") ? client : null;
+    return (api && typeof api.query === "function") ? api : null;
   }
   function examAuthUser() {
     try {
@@ -2944,9 +2956,25 @@
     try {
       if (!examAuthUser()) return; /* chưa đăng nhập -> bỏ qua */
       if (CB_MODES.indexOf(payload && payload.p_mode) < 0) return;
-      var client = examSupabaseClient();
-      if (!client) return;
-      Promise.resolve(client.rpc("ttc_exam_score_submit", payload)).then(
+      var api = examApiClient();
+      if (!api) return;
+      var row = {
+        level: Number(payload.p_hsk_level) || 0,
+        paper_id: payload.p_test_id != null ? String(payload.p_test_id) : null,
+        score: Number(payload.p_total_score) || 0,
+        max_score: Number(payload.p_scale_max) || 300,
+        passed: payload.p_passed ? 1 : 0,
+        detail: JSON.stringify({
+          mode: payload.p_mode,
+          seed: payload.p_seed != null ? payload.p_seed : null,
+          sections: payload.p_sections || null,
+          pass_mark: payload.p_pass_mark != null ? payload.p_pass_mark : null,
+          correct: payload.p_correct != null ? payload.p_correct : null,
+          total_q: payload.p_total_q != null ? payload.p_total_q : null,
+          seconds_used: payload.p_seconds_used != null ? payload.p_seconds_used : null
+        })
+      };
+      Promise.resolve(api.query({ table: "exam_scores", op: "insert", rows: [row] })).then(
         function () {}, function () {}
       );
     } catch (e) {}
@@ -2957,35 +2985,10 @@
     if (!(hsk >= 1 && hsk <= 9)) {
       return Promise.resolve({ ok: false, message: "Cấp HSK không hợp lệ.", rows: [], hasMore: false });
     }
-    var client = examSupabaseClient();
-    if (!client) {
-      return Promise.resolve({ ok: false, message: "Chưa kết nối được máy chủ.", rows: [], hasMore: false });
-    }
-    return Promise.resolve(client.rpc("ttc_exam_score_board", {
-      p_hsk_level: hsk, p_limit: CB_PAGE, p_offset: off
-    })).then(function (res) {
-      if (res && res.error) {
-        return { ok: false, message: (res.error && res.error.message) ? String(res.error.message) : "Lỗi tải bảng cộng đồng.", rows: [], hasMore: false };
-      }
-      var data = res && res.data;
-      if (!data || data.ok === false) {
-        return { ok: false, message: (data && data.message) ? String(data.message) : "Không lấy được dữ liệu cộng đồng.", rows: [], hasMore: false };
-      }
-      var rows = (Array.isArray(data.rows) ? data.rows : []).map(function (r) {
-        r = r || {};
-        return {
-          nickname: r.nickname != null ? String(r.nickname) : null,
-          bestScore: Number(r.best_score) || 0,
-          scaleMax: Number(r.scale_max) || 300,
-          attempts: Number(r.attempts) || 0,
-          passRate: r.pass_rate == null ? null : Number(r.pass_rate),
-          rank: Number(r.rank) || null
-        };
-      });
-      return { ok: true, rows: rows, hasMore: !!data.has_more };
-    }, function () {
-      return { ok: false, message: "Lỗi mạng khi tải bảng cộng đồng.", rows: [], hasMore: false };
-    });
+    /* GAP (xem ghi chú đầu khối): gateway chưa có đường đọc bảng
+       cộng đồng — degrade êm bằng đúng thông điệp cũ. Biến off giữ
+       lại để chữ ký hàm không đổi cho loadCommunity. */
+    return Promise.resolve({ ok: false, message: "Chưa kết nối được máy chủ.", rows: [], hasMore: false });
   }
   var cb = { level: 1, touched: false, rows: [], hasMore: false, loading: false, loaded: false, error: "" };
   var cbSeq = 0;
