@@ -24,14 +24,6 @@
 #otter2DictRoot .otter2-dict-kinds-row{
   display:flex;flex-wrap:nowrap;gap:8px;justify-content:center;overflow-x:auto;padding:0 1px 4px;
 }
-@media (max-width:560px){
-  #otter2DictRoot .otter2-dict-kinds-row{
-    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible;
-  }
-  #otter2DictRoot .otter2-dict-kinds-row button{
-    width:100%;min-width:0;padding:8px 1px;font-size:12px;letter-spacing:-.3px;text-align:center;
-  }
-}
 #otter2DictRoot .otter2-dict-kinds-row button{
   flex:0 0 auto;border:1px solid #E3E8EF;border-radius:10px;background:#fff;color:#16283F;
   font-weight:600;font-size:14px;padding:8px 12px;min-height:38px;cursor:pointer;white-space:nowrap;
@@ -42,6 +34,19 @@
 }
 #otter2DictRoot .ttc-dict-detail-btn:hover{background:#FFEDD5}
 #otter2DictRoot .otter2-dict-kinds-row button.is-on{background:#F97316;color:#fff;border-color:#E3E8EF}
+@media (max-width:560px){
+  #otter2DictRoot .otter2-dict-kinds-row{
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;overflow:visible;
+  }
+  #otter2DictRoot .otter2-dict-kinds-row button{
+    width:100%;min-width:0;padding:8px 0;font-size:12px;letter-spacing:-.4px;text-align:center;
+    overflow:hidden;text-overflow:ellipsis;
+  }
+}
+@media (max-width:400px){
+  #otter2DictRoot .otter2-dict-kinds-row{gap:4px}
+  #otter2DictRoot .otter2-dict-kinds-row button{font-size:11px;letter-spacing:-.5px}
+}
 #otter2DictRoot .otter2-dict-suggest{
   flex:1 1 100%;max-height:min(46vh,360px);overflow:auto;margin:8px 0 0;padding:6px;
   border:1px solid #E3E8EF;border-radius:16px;background:#fff;box-shadow:0 10px 24px rgba(15,23,42,.08);
