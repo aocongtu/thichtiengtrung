@@ -460,11 +460,14 @@
         S.fcIndex = 0; S.fcFlip = false;
         paintControls(); renderBody();
       };
-      // TRA CỨU MỞ (luật 30/11): vào danh sách không cần Premium, không
-      // cần đăng nhập. Chỉ Flashcard/Trắc nghiệm/Từ cần ôn mới qua cổng
-      // Premium (xem setMode) — đang ở mode học mà cấp bị khoá thì về list.
-      if (levelLocked(lv) && (S.mode === "flash" || S.mode === "quiz" || S.mode === "review")) {
-        S.mode = "list";
+      if (lv >= 3 && S.access !== true && typeof window.checkPremiumAccess === "function") {
+        /* cổng của web tự lo: chưa đăng nhập -> mở đăng nhập + báo;
+           Free -> báo nội dung Premium; Premium/Free Trial -> cho qua */
+        Promise.resolve(window.checkPremiumAccess(lv)).then(function (ok) {
+          if (ok) { enter(); refreshAccess().then(paintControls); }
+          else refreshAccess().then(paintControls);
+        }).catch(function () {});
+        return;
       }
       enter();
     });
@@ -625,6 +628,11 @@
     toast("Anh mở mục Thi HSK ở thanh dưới giúp em nhé 🙏");
   }
   function openOverlay() {
+    if (!window.currentUser) {
+      if (typeof window.otter2AccountOpenLogin === "function") { try { window.otter2AccountOpenLogin(); } catch (e) {} }
+      alert("🔒 Học từ vựng là phần HỌC — vui lòng đăng ký hoặc đăng nhập tài khoản trước.\n\nTài khoản miễn phí học được HSK 1–2; HSK 3–9 dành cho Premium.\nTra từ vựng vẫn miễn phí cho mọi người, không cần tài khoản.");
+      return;
+    }
     buildOverlay();
     S.trad = pageIsTrad();
     var ov = byId("ttcHtvOverlay");
@@ -1383,6 +1391,11 @@
     });
   }
   function openOvOverlay() {
+    if (!window.currentUser) {
+      if (typeof window.otter2AccountOpenLogin === "function") { try { window.otter2AccountOpenLogin(); } catch (e) {} }
+      alert("🔒 Học từ vựng là phần HỌC — vui lòng đăng ký hoặc đăng nhập tài khoản trước.\n\nTài khoản miễn phí học được HSK 1–2; HSK 3–9 dành cho Premium.\nTra từ vựng vẫn miễn phí cho mọi người, không cần tài khoản.");
+      return;
+    }
     buildOvOverlay();
     var ov = byId("ttcOvOverlay");
     ov.hidden = false;
@@ -1447,10 +1460,12 @@
         T.level = lv; T.fcIndex = 0; T.fcFlip = false; T.shown = 120;
         paintType(); renderTypeBody();
       };
-      // TRA CỨU MỞ (luật 30/11): như chip cấp chính — danh sách mở,
-      // Flashcard/Trắc nghiệm qua cổng ở nút mode (xem tyModes).
-      if (levelLocked(lv) && (T.mode === "flash" || T.mode === "quiz")) {
-        T.mode = "list";
+      if (lv >= 3 && S.access !== true && typeof window.checkPremiumAccess === "function") {
+        Promise.resolve(window.checkPremiumAccess(lv)).then(function (ok) {
+          if (ok) { enter(); refreshAccess().then(paintType); }
+          else refreshAccess().then(paintType);
+        }).catch(function () {});
+        return;
       }
       enter();
     });
