@@ -460,14 +460,11 @@
         S.fcIndex = 0; S.fcFlip = false;
         paintControls(); renderBody();
       };
-      if (lv >= 3 && S.access !== true && typeof window.checkPremiumAccess === "function") {
-        /* cổng của web tự lo: chưa đăng nhập -> mở đăng nhập + báo;
-           Free -> báo nội dung Premium; Premium/Free Trial -> cho qua */
-        Promise.resolve(window.checkPremiumAccess(lv)).then(function (ok) {
-          if (ok) { enter(); refreshAccess().then(paintControls); }
-          else refreshAccess().then(paintControls);
-        }).catch(function () {});
-        return;
+      // TRA CỨU MỞ (luật 30/11): vào danh sách không cần Premium, không
+      // cần đăng nhập. Chỉ Flashcard/Trắc nghiệm/Từ cần ôn mới qua cổng
+      // Premium (xem setMode) — đang ở mode học mà cấp bị khoá thì về list.
+      if (levelLocked(lv) && (S.mode === "flash" || S.mode === "quiz" || S.mode === "review")) {
+        S.mode = "list";
       }
       enter();
     });
@@ -511,7 +508,7 @@
     chips.forEach(function (c) {
       var lv = Number(c.getAttribute("data-htv-level"));
       c.classList.toggle("on", lv === S.level);
-      c.textContent = "HSK " + lv + " · " + levelCount(lv) + (levelLocked(lv) ? " 🔒" : "");
+      c.textContent = "HSK " + lv + " · " + levelCount(lv) + (levelLocked(lv) ? " 🔒 học" : "");
     });
     var modes = document.querySelectorAll("[data-htv-mode]");
     modes.forEach(function (c) { c.classList.toggle("on", c.getAttribute("data-htv-mode") === S.mode); });
@@ -600,6 +597,19 @@
     }
   }
   function setMode(m) {
+    if ((m === "flash" || m === "quiz" || m === "review") && levelLocked(S.level)
+        && typeof window.checkPremiumAccess === "function") {
+      // HỌC có cấu trúc ở HSK3-9: qua cổng Premium của web (tự lo đăng
+      // nhập + báo; trong cửa sổ free tới 06/12 thì cổng trả true).
+      Promise.resolve(window.checkPremiumAccess(S.level)).then(function (ok) {
+        if (ok) { applyMode(m); refreshAccess().then(paintControls); }
+        else refreshAccess().then(paintControls); // ở lại Danh sách
+      }).catch(function () {});
+      return;
+    }
+    applyMode(m);
+  }
+  function applyMode(m) {
     stopSpeak();
     S.mode = m; S.fcFlip = false;
     if (m === "flash") S.fcIndex = Math.min(S.fcIndex, Math.max(0, currentList().length - 1));
@@ -1310,7 +1320,7 @@
     OV.paintedLevel = cur;
     var h = "";
     for (var lv = 1; lv <= 9; lv++) {
-      h += '<button type="button" class="htv-chip' + (lv === cur ? " on" : "") + '" data-ov-level="' + lv + '">HSK ' + lv + " · " + levelCount(lv) + (levelLocked(lv) ? " 🔒" : "") + "</button>";
+      h += '<button type="button" class="htv-chip' + (lv === cur ? " on" : "") + '" data-ov-level="' + lv + '">HSK ' + lv + " · " + levelCount(lv) + (levelLocked(lv) ? " 🔒 học" : "") + "</button>";
     }
     chips.innerHTML = h;
     ovPaintCount();
@@ -1437,19 +1447,27 @@
         T.level = lv; T.fcIndex = 0; T.fcFlip = false; T.shown = 120;
         paintType(); renderTypeBody();
       };
-      if (lv >= 3 && S.access !== true && typeof window.checkPremiumAccess === "function") {
-        Promise.resolve(window.checkPremiumAccess(lv)).then(function (ok) {
-          if (ok) { enter(); refreshAccess().then(paintType); }
-          else refreshAccess().then(paintType);
-        }).catch(function () {});
-        return;
+      // TRA CỨU MỞ (luật 30/11): như chip cấp chính — danh sách mở,
+      // Flashcard/Trắc nghiệm qua cổng ở nút mode (xem tyModes).
+      if (levelLocked(lv) && (T.mode === "flash" || T.mode === "quiz")) {
+        T.mode = "list";
       }
       enter();
     });
     byId("tyModes").addEventListener("click", function (e) {
       var b = e.target.closest("[data-ty-mode]"); if (!b) return;
+      var m = b.getAttribute("data-ty-mode");
+      if ((m === "flash" || m === "quiz") && levelLocked(T.level)
+          && typeof window.checkPremiumAccess === "function") {
+        // HỌC có cấu trúc ở HSK3-9: qua cổng Premium như module chính.
+        Promise.resolve(window.checkPremiumAccess(T.level)).then(function (ok) {
+          if (ok) { stopSpeak(); T.mode = m; T.fcFlip = false; paintType(); renderTypeBody(); refreshAccess().then(paintType); }
+          else refreshAccess().then(paintType); // ở lại Danh sách
+        }).catch(function () {});
+        return;
+      }
       stopSpeak();
-      T.mode = b.getAttribute("data-ty-mode");
+      T.mode = m;
       T.fcFlip = false;
       paintType(); renderTypeBody();
     });
@@ -1462,7 +1480,7 @@
     if (chips) {
       var h = "";
       for (var lv = 1; lv <= 9; lv++) {
-        h += '<button type="button" class="htv-chip' + (lv === T.level ? " on" : "") + '" data-ty-level="' + lv + '">HSK ' + lv + " · " + (T.type ? counts[T.type][lv] : 0) + (levelLocked(lv) ? " 🔒" : "") + "</button>";
+        h += '<button type="button" class="htv-chip' + (lv === T.level ? " on" : "") + '" data-ty-level="' + lv + '">HSK ' + lv + " · " + (T.type ? counts[T.type][lv] : 0) + (levelLocked(lv) ? " 🔒 học" : "") + "</button>";
       }
       chips.innerHTML = h;
     }
