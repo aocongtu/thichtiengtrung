@@ -650,17 +650,44 @@
      dung o cot phai, tren dien thoai lai noi len tren the khoa
      hoc); desktop >=900px giu nguyen vi tri cot phai duoi Nhu
      Nhiem vu hom nay nhu anh da duyet o MONDLY v4.2. */
+  function buildAchRow() {
+    if (byId("ttcShellAchRow")) return true;
+    var row = $(".otter2-dash-course .otter2-feature-row");
+    if (!row) return false;
+    var btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "otter2-feature ttc-shell-ach-row";
+    btn.id = "ttcShellAchRow";
+    btn.innerHTML =
+      '<span class="otter2-ico">\uD83C\uDFC6</span><strong>B\u1EA3ng th\u00E0nh t\u00EDch</strong>' +
+      '<span class="ttc-shell-ach-row-num" id="ttcShellAchRowNum">0</span>' +
+      '<span class="ttc-shell-ach-row-lbl">t\u1EEB \u0111\u00E3 h\u1ECDc</span>';
+    btn.addEventListener("click", function () {
+      var d = byId("otter2DashAchBtn");
+      if (d) { d.click(); return; }
+      if (typeof window.otter2OpenAchievementBoard === "function") { window.otter2OpenAchievementBoard(); return; }
+      var n = byId("otter2AchNavBtn");
+      if (n) n.click();
+    });
+    row.insertBefore(btn, row.firstChild);
+    return true;
+  }
+
   function placeAchCard() {
     var card = byId("ttcShellRailAch");
-    if (!card) return;
     if (mqDesk.matches) {
-      var side = $(".otter2-dash-side");
-      if (side && card.parentNode !== side) side.appendChild(card);
-    } else {
-      var course = $(".otter2-dash-course");
-      if (course && course.parentNode && card.previousSibling !== course) {
-        course.parentNode.insertBefore(card, course.nextSibling);
+      if (card) {
+        var side = $(".otter2-dash-side");
+        if (side && card.parentNode !== side) side.appendChild(card);
+        card.style.display = "";
       }
+      var rowD = byId("ttcShellAchRow");
+      if (rowD) rowD.style.display = "none";
+    } else {
+      buildAchRow();
+      if (card) card.style.display = "none";
+      var rowM = byId("ttcShellAchRow");
+      if (rowM) rowM.style.display = "";
     }
   }
 
@@ -992,6 +1019,8 @@
       statsEls.cap.textContent = "HSK " + lv + " · " + fmt(lvLearned) + " / " + fmt(lvTotal) + " từ · " + pct + "%";
     }
     if (achNumEl) achNumEl.textContent = fmt(total);
+    var achRowNum = byId("ttcShellAchRowNum");
+    if (achRowNum) achRowNum.textContent = fmt(total);
   }
   function renderProfile() {
     if (!profileEls) return;
