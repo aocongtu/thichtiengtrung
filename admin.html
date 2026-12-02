@@ -78,6 +78,29 @@
       cursor:not-allowed;
     }
 
+    .rejected{
+      color:#dc2626;
+      font-weight:bold;
+    }
+
+    .reject-btn{
+      margin-top:15px;
+      margin-left:10px;
+      padding:11px 20px;
+      border:0;
+      border-radius:9px;
+      background:#dc2626;
+      color:white;
+      font-size:15px;
+      font-weight:bold;
+      cursor:pointer;
+    }
+
+    .reject-btn:disabled{
+      opacity:.6;
+      cursor:not-allowed;
+    }
+
     .refresh-btn{
       padding:10px 16px;
       border:0;
@@ -576,15 +599,19 @@ async function loadPaymentRequests(){
         const statusClass =
           payment.status === "approved"
             ? "approved"
-            : "pending";
+            : payment.status === "rejected"
+              ? "rejected"
+              : "pending";
 
 
         const statusText =
           payment.status === "approved"
             ? "ĐÃ DUYỆT"
-            : payment.status === "pending"
-              ? "ĐANG CHỜ DUYỆT"
-              : payment.status;
+            : payment.status === "rejected"
+              ? "ĐÃ TỪ CHỐI"
+              : payment.status === "pending"
+                ? "ĐANG CHỜ DUYỆT"
+                : payment.status;
 
 
         card.innerHTML = `
@@ -676,6 +703,36 @@ async function loadPaymentRequests(){
 
           card.appendChild(
             button
+          );
+
+
+          const rejectButton =
+            document.createElement(
+              "button"
+            );
+
+
+          rejectButton.className =
+            "reject-btn";
+
+
+          rejectButton.textContent =
+            "❌ TỪ CHỐI";
+
+
+          rejectButton.onclick =
+            function(){
+
+              rejectPayment(
+                payment.id,
+                rejectButton
+              );
+
+            };
+
+
+          card.appendChild(
+            rejectButton
           );
 
         }
@@ -872,6 +929,82 @@ async function approvePayment(
 
     button.textContent =
       "✅ DUYỆT";
+
+  }
+
+}
+
+
+/* =========================================================
+   TỪ CHỐI PAYMENT
+   ========================================================= */
+
+async function rejectPayment(
+  paymentId,
+  button
+){
+
+  const confirmed =
+    confirm(
+      "Anh có chắc muốn TỪ CHỐI yêu cầu này không?\n\nYêu cầu sẽ bị huỷ và KHÔNG cấp Premium cho học viên."
+    );
+
+
+  if(!confirmed){
+
+    return;
+
+  }
+
+
+  button.disabled =
+    true;
+
+  button.textContent =
+    "⏳ ĐANG XỬ LÝ...";
+
+
+  try{
+
+    await apiPost(
+      "/api/db/admin/reject",
+      {
+        request_id:
+          paymentId
+      }
+    );
+
+
+    alert(
+      "❌ Đã từ chối yêu cầu thanh toán."
+    );
+
+
+    await loadPaymentRequests();
+
+
+  }catch(error){
+
+    console.error(
+      "Reject error:",
+      error
+    );
+
+
+    alert(
+      "❌ Từ chối thất bại:\n\n" +
+      (
+        error.serverMessage ||
+        error.message
+      )
+    );
+
+
+    button.disabled =
+      false;
+
+    button.textContent =
+      "❌ TỪ CHỐI";
 
   }
 
