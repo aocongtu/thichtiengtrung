@@ -1500,3 +1500,67 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
     font-size:11px; font-weight:600; color:#64748B; margin-left:4px;
   }
 }
+
+/* ============================================================
+   GỌN TRANG CHỦ — VÒNG 3 (anh Huy chốt 2026-12-02 20:44–20:47,
+   theo 2 ảnh anh khoanh tay):
+   (1) Nút 🔍 header mobile BỊ LỆCH: luật cũ nhét nó vào đúng ô
+       "brand" (grid-area:brand, justify-self:end) nên nó đè lên
+       đuôi tiêu đề cầu vồng. Nay lưới header có thêm cột "search"
+       riêng — nút 🔍 ngồi gọn giữa tiêu đề và cụm tài khoản.
+   (2) Nút "🏆 Bảng thành tích" cam trong thẻ Trình độ & kỹ năng
+       bị THỪA (đã có hàng Bảng thành tích trong thẻ Khóa tự học)
+       → ẩn trên mobile/tablet; desktop giữ nguyên.
+   (3) CHIA ĐÔI thẻ Khóa tự học trên mobile: nửa trái giữ hero lộ
+       trình + các hàng học tập như cũ; nửa phải là 2 nút lớn xếp
+       chồng — số 1 "Luyện thi HSK" (màu cam của khu thi), số 2
+       "Học theo video" (màu tím của khu truyện) — bấm vào mở
+       thẳng khu tương ứng như nút trong thẻ riêng bên dưới.
+   ============================================================ */
+@media (max-width:767px){
+  #otter2Nav.otter2-nav{
+    grid-template-columns:auto auto 1fr auto;
+    grid-template-areas:
+      "brand search . account"
+      "uleft ucenter ucenter uright"
+      "nav nav nav nav";
+  }
+  #otter2Nav #otter2HeaderSearchBtn{ grid-area:search; justify-self:center; }
+}
+@media (min-width:1021px){
+  .ttc-dash-tiles{ display:none !important; }
+}
+@media (max-width:1020px){
+  #otter2DashAchBtn{ display:none !important; }
+  #otter2-home .otter2-dash-card.otter2-dash-course{
+    display:grid;
+    grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);
+    grid-template-areas:"head head" "hero tiles" "feat tiles";
+    column-gap:10px;
+  }
+  #otter2-home .otter2-dash-course .otter2-dash-head{ grid-area:head; }
+  #otter2-home .otter2-dash-course .otter2-dash-hero{ grid-area:hero; }
+  #otter2-home .otter2-dash-course .otter2-feature-row{ grid-area:feat; }
+  #otter2-home .otter2-dash-course .otter2-dash-prow span{ white-space:nowrap; }
+  #otter2-home .otter2-dash-course .otter2-feature{ min-width:0; }
+  #otter2-home .otter2-dash-course .otter2-feature strong{ font-size:12.5px; white-space:nowrap; }
+  .otter2-feature-row .ttc-shell-ach-row-num{ font-size:12.5px; }
+  .otter2-feature-row .ttc-shell-ach-row-lbl{ font-size:9.5px; }
+  .ttc-dash-tiles{
+    grid-area:tiles; display:flex; flex-direction:column; gap:8px; min-width:0;
+  }
+  .ttc-dash-tile{
+    flex:1 1 0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    gap:3px; padding:10px 6px; border-radius:14px; cursor:pointer; text-align:center;
+    font:inherit; min-height:0;
+  }
+  .ttc-dash-tile-exam{ border:1.5px solid #FDBA74; background:#FFF7ED; }
+  .ttc-dash-tile-video{ border:1.5px solid #C4B5FD; background:#F5F3FF; }
+  .ttc-dash-tile-ico{ font-size:22px; line-height:1; }
+  .ttc-dash-tile-txt strong{ display:block; font-size:14.5px; color:#16283F; }
+  .ttc-dash-tile-exam .ttc-dash-tile-txt strong{ color:#C2410C; }
+  .ttc-dash-tile-video .ttc-dash-tile-txt strong{ color:#7C3AED; }
+  .ttc-dash-tile-txt small{
+    display:block; font-size:10.5px; font-weight:600; color:#64748B; margin-top:2px;
+  }
+}
