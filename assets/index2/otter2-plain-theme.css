@@ -1575,3 +1575,22 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
 @media (max-width:1020px){
   #otter2ExamPanel, #otter2StoryVideoPanel{ display:none !important; }
 }
+
+/* ============================================================
+   GỌN TRANG CHỦ — VÒNG 5 (anh Huy hỏi 2026-12-02 20:58 "nút
+   chọn giọng ở chỗ anh khoanh tròn đâu? mất cả nút giao diện
+   luôn"): vòng 1 đã gom Giọng đọc + Giản/Phồn + Giao diện vào
+   trong menu ☰ nên hàng tiện ích của header trống hoác. Nay
+   shell.js trả nút Giao diện về ô uleft và nút Giọng đọc về ô
+   ucenter của hàng 2 header (hiện rõ, bấm ngay); khối này chỉ
+   lo diện mạo viên thuốc cho nút Giọng đọc khi nó ngồi ở header.
+   ============================================================ */
+@media (max-width:767px){
+  #otter2Nav #otter2VoiceSystemBtn{
+    justify-self:center; align-self:center;
+    min-height:40px; padding:0 12px; margin:0;
+    border-radius:999px; border:1.5px solid #E3E8EF; background:#fff;
+    font-size:12px; white-space:nowrap;
+    box-shadow:0 3px 10px rgba(22,40,63,.10);
+  }
+}
