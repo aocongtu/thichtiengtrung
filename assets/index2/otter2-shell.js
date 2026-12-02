@@ -633,15 +633,29 @@
       var night = false;
       try { night = document.documentElement.getAttribute("data-theme") === "night"; } catch (e) {}
       var host = night ? (byId("ttcShellUtil") || byId("ttcMondlySubbar")) : (byId("ttcMondlySubbar") || byId("ttcShellUtil"));
-      if (voice && host && voice.parentNode !== host) host.appendChild(voice);
+      if (voice) {
+        voice.style.gridArea = "";
+        voice.style.order = "";
+        if (host && voice.parentNode !== host) host.appendChild(voice);
+      }
     } else {
+      /* VONG 5 (anh Huy hoi 2026-12-02 20:58): vong 1 gom ca Giong
+         doc + Giao dien vao menu nen hang tien ich cua header trong
+         hoang, anh tim khong thay nut. Nay tra GIAO DIEN ve hang 2
+         header (o uleft, placeUtility da dua ve nav-right) va dua
+         GIONG DOC ve giua hang 2 (o ucenter); rieng nut Gian/Phon
+         it dung nen van nam trong menu cho gon. */
+      var navR = $(".otter2-nav-right");
       var links = byId("otter2NavLinks");
-      if (!links) return;
       var sw = byId("ttcScriptSwitch");
+      if (sw && links && sw.parentNode !== links) links.appendChild(sw);
       var slot = $(".otter2-theme-slot");
-      if (voice && voice.parentNode !== links) links.appendChild(voice);
-      if (sw && sw.parentNode !== links) links.appendChild(sw);
-      if (slot && slot.parentNode !== links) links.appendChild(slot);
+      if (slot && navR && slot.parentNode !== navR) navR.appendChild(slot);
+      if (voice && navR) {
+        if (voice.parentNode !== navR) navR.appendChild(voice);
+        voice.style.gridArea = "ucenter";
+        voice.style.order = "3";
+      }
     }
   }
 
