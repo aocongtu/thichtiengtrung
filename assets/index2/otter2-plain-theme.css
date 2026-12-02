@@ -1470,3 +1470,33 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   width:38px; height:38px; border-radius:999px; border:1px solid #E3E8EF;
   background:#F7F8FA; cursor:pointer; font-size:16px;
 }
+
+/* ============================================================
+   GỌN TRANG CHỦ — VÒNG 2 (anh Huy chốt 2026-12-02 20:33, theo
+   ảnh anh khoanh tay): (1) thẻ Bảng thành tích rời KHÔNG còn
+   đứng riêng trên mobile — shell.js thay bằng một HÀNG nằm
+   trong thẻ Khóa tự học, to đúng bằng hàng "Ngữ pháp", bấm vào
+   mở bảng như cũ, số từ đã học nằm bên phải hàng; (2) khối hero
+   lộ trình trong thẻ Khóa tự học thu nhỏ ~1/4 trên mobile: bỏ
+   dòng mô tả, nén đệm + chữ + nút để các mục phía dưới lọt vào
+   tầm mắt ngay. Desktop giữ nguyên như anh đã duyệt.
+   ============================================================ */
+@media (max-width:1020px){
+  #otter2-home .otter2-dash-course .otter2-dash-hero{ padding:7px 9px; }
+  #otter2-home .otter2-dash-course .otter2-dash-badge{ font-size:9px; padding:1px 6px; }
+  #otter2-home .otter2-dash-course .otter2-dash-hero h3{ font-size:13.5px; margin:3px 0 0; }
+  #otter2-home .otter2-dash-course .otter2-dash-hero p{ display:none; }
+  #otter2-home .otter2-dash-course .otter2-dash-prow{ margin-top:5px; font-size:11px; }
+  #otter2-home .otter2-dash-course .otter2-dash-bar{ height:4px; margin-top:3px; }
+  #otter2-home .otter2-dash-course .otter2-dash-hero-cta{
+    margin-top:6px; min-height:30px; padding:5px 12px; font-size:12.5px; border-radius:9px;
+  }
+  #otter2-home .otter2-dash-course .otter2-dash-head{ margin-bottom:6px; }
+  /* Hàng Bảng thành tích trong thẻ Khóa tự học: số từ ở phía phải */
+  .otter2-feature-row .ttc-shell-ach-row-num{
+    margin-left:auto; font-size:14px; font-weight:800; color:#16283F;
+  }
+  .otter2-feature-row .ttc-shell-ach-row-lbl{
+    font-size:11px; font-weight:600; color:#64748B; margin-left:4px;
+  }
+}
