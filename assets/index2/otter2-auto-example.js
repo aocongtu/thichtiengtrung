@@ -93,6 +93,9 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
     const pinyinToggle =
       $("ttcEA2PinyinToggle");
 
+    const collapseToggle =
+      $("ttcEA2CollapseToggle");
+
 
     /* =======================================================
        💾 STORAGE RIÊNG
@@ -1622,6 +1625,68 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
 
 
     updatePinyinToggle();
+
+
+    /* =======================================================
+       🔽 THU NHỎ / MỞ RA — NÚT GẬP THÂN PANEL TRÊN TOPBAR
+       (Khôi phục 2026-12-03 theo yêu cầu của Anh Huy: panel
+       câu ví dụ thiếu nút này nên không gập gọn được như
+       panel từ vựng; nhãn đồng bộ với trạng thái thân panel.)
+       ======================================================= */
+
+    function updateCollapseToggle(){
+
+      const body =
+        $("ttcEA2Body");
+
+      if(!collapseToggle || !body){
+
+        return;
+
+      }
+
+      const expanded =
+        !body.hidden;
+
+      collapseToggle.textContent =
+        expanded
+          ? "thu nhỏ lại −"
+          : "mở ra ＋";
+
+      collapseToggle.setAttribute(
+        "aria-expanded",
+        expanded ? "true" : "false"
+      );
+
+    }
+
+
+    if(collapseToggle){
+
+      collapseToggle.addEventListener(
+        "click",
+        function(){
+
+          const body =
+            $("ttcEA2Body");
+
+          if(!body){
+
+            return;
+
+          }
+
+          body.hidden = !body.hidden;
+
+          updateCollapseToggle();
+
+        }
+      );
+
+    }
+
+
+    updateCollapseToggle();
 
 
     /* =======================================================

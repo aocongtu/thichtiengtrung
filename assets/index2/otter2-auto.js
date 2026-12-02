@@ -130,6 +130,11 @@
     } else if (which === "example") {
       setActiveLaunch("example");
       if (exampleBody) exampleBody.hidden = false;
+      var exampleCollapse = document.getElementById("ttcEA2CollapseToggle");
+      if (exampleCollapse) {
+        exampleCollapse.textContent = "thu nhỏ lại −";
+        exampleCollapse.setAttribute("aria-expanded", "true");
+      }
       if (vocab && !vocab.classList.contains(FS_CLASS)) vocab.style.display = "none";
       enterFullscreen(example, "example");
     }

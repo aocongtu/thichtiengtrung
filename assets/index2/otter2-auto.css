@@ -274,7 +274,7 @@
 
   width:100% !important;
 
-  min-height:245px !important;
+  min-height:210px !important;
 
   padding:25px 16px !important;
 
@@ -492,8 +492,8 @@
   }
 
   #ttcExampleAutoV2 .ea2-card{
-    min-height:225px !important;
-    padding:20px 10px !important;
+    min-height:185px !important;
+    padding:16px 10px !important;
   }
 
   #ttcExampleAutoV2 .ea2-title{font-size:16px !important;}
