@@ -1564,3 +1564,14 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
     display:block; font-size:10.5px; font-weight:600; color:#64748B; margin-top:2px;
   }
 }
+
+/* ============================================================
+   GỌN TRANG CHỦ — VÒNG 4 (anh Huy chốt 2026-12-02 20:56, sau
+   khi khen vòng 3 "đẹp rồi!"): hai thẻ lớn Luyện thi HSK và
+   Học theo video ở dưới ĐÃ ĐƯỢC THAY bằng 2 ô trong thẻ Khóa
+   tự học → ẩn hẳn 2 thẻ đó trên mobile/tablet cho trang ngắn
+   gọn, bao quát. Desktop giữ nguyên cả 2 thẻ như cũ.
+   ============================================================ */
+@media (max-width:1020px){
+  #otter2ExamPanel, #otter2StoryVideoPanel{ display:none !important; }
+}
