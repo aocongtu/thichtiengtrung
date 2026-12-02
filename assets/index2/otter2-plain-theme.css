@@ -1416,3 +1416,57 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
    ============================================================ */
 .otter2-roadmap-hub{max-width:1060px;margin:0 auto}
 .otter2-roadmap-mascot{display:block;width:min(320px,84%);height:auto;margin:4px auto 16px;border-radius:24px;box-shadow:0 12px 28px rgba(15,23,42,.14)}
+
+/* ============================================================
+   GỌN TRANG CHỦ (anh Huy chốt 2026-12-02, theo ảnh anh gạch tay):
+   (1) Nút "Kho từ vựng HSK" trong thẻ Khóa tự học đã gỡ khỏi HTML.
+   (2) Thẻ Bảng thành tích: shell.js placeAchCard() dời xuống ngay
+       dưới thẻ Khóa tự học ở mobile; desktop giữ cột phải như v4.2.
+   (3) Chào mừng GỌN: thẻ Học tiếp (dòng chào) thành một hàng mảnh —
+       chữ chào bên trái, Bé rái cá thu BÉ TẸO 36px (nhỏ hơn rái cá
+       dẫn đường ~44px) gọn ở góc phải; hero cũ cũng nén lại, linh
+       vật 40px ở góc phải, bong bóng thoại thu nhỏ.
+   (4) Nút Giọng đọc + Giản/Phồn + Giao diện: shell.js
+       moveUtilsToMenu() gom vào menu ☰ ở mobile (desktop vào
+       thanh công cụ như cũ) — CSS dưới lo diện mạo viên nút khi
+       chúng nằm trong #otter2NavLinks.
+   Chỉ trình bày + vị trí; không đụng .ttt-rainbow, .ttc-han-viet,
+   handler hay số liệu nào.
+   ============================================================ */
+@media (max-width:1020px){
+  /* (3a) Thẻ chào: một hàng mảnh, Bé bé tẹo ở góc phải */
+  #otter2-home .otter2-dash-continue{
+    display:flex; align-items:center; gap:10px; padding:10px 12px;
+  }
+  #otter2-home .otter2-dash-continue h3{
+    flex:1 1 auto; min-width:0; margin:0; font-size:17px; line-height:1.3;
+  }
+  #otter2-home .otter2-dash-continue img{
+    flex:none; width:36px; height:36px; margin:0; object-fit:cover;
+    border-radius:12px; box-shadow:0 4px 10px rgba(15,23,42,.12);
+  }
+  /* (3b) Hero cũ: nén chiều cao, linh vật nhỏ ở góc phải */
+  #otter2-home .otter2-hero{ align-items:center; gap:10px; padding:6px 2px 0; }
+  #otter2-home .otter2-title{ font-size:19px; margin:0 0 3px; }
+  #otter2-home .otter2-sub{
+    font-size:12.5px; line-height:1.4; margin:0;
+    display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+  }
+  #otter2-home .otter2-mascot-wrap{ display:flex; align-items:center; gap:6px; flex:none; }
+  #otter2-home .otter2-mascot-wrap img{
+    width:40px; height:40px; object-fit:cover; border-radius:12px;
+  }
+  #otter2-home .otter2-bubble{ font-size:10.5px; padding:3px 8px; }
+}
+/* (4) Diện mạo các nút tiện ích khi nằm trong menu ☰ (mobile) */
+#otter2NavLinks #otter2VoiceSystemBtn,
+#otter2NavLinks #ttcScriptSwitch{
+  font:inherit; font-size:13.5px; font-weight:700; color:#16283F;
+  background:#F7F8FA; border:1px solid #E3E8EF; border-radius:999px;
+  padding:8px 14px; cursor:pointer; text-align:left;
+}
+#otter2NavLinks .otter2-theme-slot{ display:inline-flex; align-items:center; }
+#otter2NavLinks #otter2ThemeNavBtn{
+  width:38px; height:38px; border-radius:999px; border:1px solid #E3E8EF;
+  background:#F7F8FA; cursor:pointer; font-size:16px;
+}
