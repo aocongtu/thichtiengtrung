@@ -650,6 +650,41 @@
      dung o cot phai, tren dien thoai lai noi len tren the khoa
      hoc); desktop >=900px giu nguyen vi tri cot phai duoi Nhu
      Nhiem vu hom nay nhu anh da duyet o MONDLY v4.2. */
+  function clickDashCta(text) {
+    var btns = document.querySelectorAll("#otter2-home button");
+    for (var i = 0; i < btns.length; i++) {
+      if (btns[i].textContent && btns[i].textContent.indexOf(text) >= 0) { btns[i].click(); return; }
+    }
+  }
+
+  function buildDashTiles() {
+    if (byId("ttcDashTiles")) return true;
+    var course = $(".otter2-dash-course");
+    if (!course) return false;
+    var wrap = document.createElement("div");
+    wrap.className = "ttc-dash-tiles";
+    wrap.id = "ttcDashTiles";
+    wrap.innerHTML =
+      '<button type="button" class="ttc-dash-tile ttc-dash-tile-exam" id="ttcDashTileExam">' +
+        '<span class="ttc-dash-tile-ico">\uD83D\uDCDD</span>' +
+        '<span class="ttc-dash-tile-txt"><strong>Luy\u1EC7n thi HSK</strong><small>Mi\u1EC5n ph\u00ED 100%</small></span>' +
+      '</button>' +
+      '<button type="button" class="ttc-dash-tile ttc-dash-tile-video" id="ttcDashTileVideo">' +
+        '<span class="ttc-dash-tile-ico">\uD83C\uDFAC</span>' +
+        '<span class="ttc-dash-tile-txt"><strong>H\u1ECDc theo video</strong><small>180 truy\u1EC7n k\u1EC3 HSK 1\u20136</small></span>' +
+      '</button>';
+    course.appendChild(wrap);
+    byId("ttcDashTileExam").addEventListener("click", function () {
+      if (typeof window.otter2OpenExam === "function") { window.otter2OpenExam(); return; }
+      clickDashCta("V\u00E0o luy\u1EC7n thi");
+    });
+    byId("ttcDashTileVideo").addEventListener("click", function () {
+      if (typeof window.otter2OpenStoryVideoZone === "function") { window.otter2OpenStoryVideoZone(); return; }
+      clickDashCta("Xem truy\u1EC7n k\u1EC3");
+    });
+    return true;
+  }
+
   function buildAchRow() {
     if (byId("ttcShellAchRow")) return true;
     var row = $(".otter2-dash-course .otter2-feature-row");
@@ -1041,7 +1076,7 @@
     profileEls.mail.textContent = "";
     profileEls.mail.style.display = "none";
   }
-  function renderAll() { renderStats(); renderProfile(); syncActive(); placeUtility(); placeAchCard(); moveUtilsToMenu(); renderGreeting(); mondlyExtras(); }
+  function renderAll() { renderStats(); renderProfile(); syncActive(); placeUtility(); placeAchCard(); buildDashTiles(); moveUtilsToMenu(); renderGreeting(); mondlyExtras(); }
 
   /* ---------------- khởi tạo ---------------- */
   var built = false;
