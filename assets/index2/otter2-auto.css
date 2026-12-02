@@ -53,6 +53,18 @@
   margin:15px 0 5px;
 }
 
+/* thẻ chứa từ (hub) — bản toàn màn hình có style riêng trong index2.html */
+#autoLearning .al2-card{
+  background:#f8fbff;
+  border:1px solid #dbeafe;
+  border-radius:16px;
+  padding:18px 14px;
+  margin:6px 0 4px;
+  text-align:center;
+}
+#autoLearning .al2-card .auto-learning-word{margin-top:0;}
+#autoLearning .al2-card .auto-learning-meaning{margin-bottom:0;}
+
 .auto-learning-pinyin{
   font-size:22px;
   color:#666;
@@ -274,7 +286,7 @@
 
   width:100% !important;
 
-  min-height:210px !important;
+  min-height:245px !important;
 
   padding:25px 16px !important;
 
@@ -492,8 +504,8 @@
   }
 
   #ttcExampleAutoV2 .ea2-card{
-    min-height:185px !important;
-    padding:16px 10px !important;
+    min-height:225px !important;
+    padding:20px 10px !important;
   }
 
   #ttcExampleAutoV2 .ea2-title{font-size:16px !important;}

@@ -106,7 +106,6 @@
     var example = document.getElementById("ttcExampleAutoV2");
     var vocabBody = document.getElementById("autoLearningBody");
     var exampleBody = document.getElementById("ttcEA2Body");
-    var vocabCollapse = document.getElementById("autoLearningCollapseToggle");
 
     if (which === "vocab") {
       if (example) {
@@ -117,10 +116,6 @@
       }
       setActiveLaunch("vocab");
       if (vocabBody) vocabBody.hidden = false;
-      if (vocabCollapse) {
-        vocabCollapse.textContent = "thu nhỏ lại −";
-        vocabCollapse.setAttribute("aria-expanded", "true");
-      }
       enterFullscreen(vocab, "vocab");
       try {
         if (typeof window.loadChineseVoice === "function") window.loadChineseVoice();
@@ -130,11 +125,6 @@
     } else if (which === "example") {
       setActiveLaunch("example");
       if (exampleBody) exampleBody.hidden = false;
-      var exampleCollapse = document.getElementById("ttcEA2CollapseToggle");
-      if (exampleCollapse) {
-        exampleCollapse.textContent = "thu nhỏ lại −";
-        exampleCollapse.setAttribute("aria-expanded", "true");
-      }
       if (vocab && !vocab.classList.contains(FS_CLASS)) vocab.style.display = "none";
       enterFullscreen(example, "example");
     }

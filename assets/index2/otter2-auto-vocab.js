@@ -299,6 +299,40 @@ let autoLearningDirection =
   localStorage.getItem("ttc_auto_learning_direction") || "zh-vi";
 
 /* =========================================================
+   🔤 PINYIN — NÚT BẬT/TẮT TRÊN TOPBAR (panel từ vựng)
+   Trước đây nút này không hề được bind: nhãn luôn ghi
+   "đóng" trong khi pinyin vẫn hiện — đúng lỗi Anh Huy
+   báo 2026-12-03 ("lỗi bật pin như đợt trước"). Mặc
+   định MỞ, khớp cách render vẫn luôn hiện pinyin.
+   ========================================================= */
+let autoLearningPinyinOn = true;
+
+function syncAutoLearningPinyinToggle(){
+  const btn =
+    document.getElementById("autoLearningPinyinToggle");
+  const pinyinEl =
+    document.getElementById("autoLearningPinyin");
+  if(pinyinEl){
+    pinyinEl.hidden = !autoLearningPinyinOn;
+  }
+  if(btn){
+    btn.setAttribute(
+      "aria-pressed",
+      autoLearningPinyinOn ? "true" : "false"
+    );
+    btn.textContent =
+      autoLearningPinyinOn ? "pinyin：mở" : "pinyin：đóng";
+    if(!btn.dataset.ttcPinyinBound){
+      btn.dataset.ttcPinyinBound = "1";
+      btn.addEventListener("click", function(){
+        autoLearningPinyinOn = !autoLearningPinyinOn;
+        syncAutoLearningPinyinToggle();
+      });
+    }
+  }
+}
+
+/* =========================================================
    1. LẤY DANH SÁCH HIỆN TẠI
    ========================================================= */
 
@@ -1462,6 +1496,7 @@ function initAutoLearning(){
 
   loadAutoLearningPosition();
   renderAutoLearningWord();
+  syncAutoLearningPinyinToggle();
   updateAutoLearningDirectionButton();
 }
 
