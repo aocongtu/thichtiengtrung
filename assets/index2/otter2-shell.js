@@ -617,6 +617,53 @@
   /* MONDLY v3: thanh công cụ phụ — một node duy nhất trong cửa sổ
      .otter2-shell, ngay dưới thanh trên; CSS (otter2-plain-theme)
      chỉ cho hiện ở desktop ≥1021px + theme sáng. */
+
+  /* GON TRANG CHU (anh Huy chot 2026-12-02): gom nut Giong doc +
+     Gian/Phon + Giao dien ra khoi khu trung tam trang chu:
+     - Mobile (<900px): ca ba vao menu (danh sach #otter2NavLinks).
+     - Desktop (>=900px): Giong doc di theo cac nut that vao thanh
+       cong cu (subbar theme sang / util sidebar theme dem - cung
+       noi placeUtility da doi Gian/Phon + Giao dien); rieng
+       Gian/Phon + Giao dien o desktop do placeUtility phu trach.
+     Doi node = giu nguyen handler + id. renderAll goi lai moi 4
+     giay nen vi tri tu dung lai khi xoay may / doi theme. */
+  function moveUtilsToMenu() {
+    var voice = byId("otter2VoiceSystemBtn");
+    if (mqDesk.matches) {
+      var night = false;
+      try { night = document.documentElement.getAttribute("data-theme") === "night"; } catch (e) {}
+      var host = night ? (byId("ttcShellUtil") || byId("ttcMondlySubbar")) : (byId("ttcMondlySubbar") || byId("ttcShellUtil"));
+      if (voice && host && voice.parentNode !== host) host.appendChild(voice);
+    } else {
+      var links = byId("otter2NavLinks");
+      if (!links) return;
+      var sw = byId("ttcScriptSwitch");
+      var slot = $(".otter2-theme-slot");
+      if (voice && voice.parentNode !== links) links.appendChild(voice);
+      if (sw && sw.parentNode !== links) links.appendChild(sw);
+      if (slot && slot.parentNode !== links) links.appendChild(slot);
+    }
+  }
+
+  /* GON TRANG CHU (anh Huy chot 2026-12-02): tren mobile the Bang
+     thanh tich xuong NGAY DUOI the Khoa tu hoc (truoc day shell
+     dung o cot phai, tren dien thoai lai noi len tren the khoa
+     hoc); desktop >=900px giu nguyen vi tri cot phai duoi Nhu
+     Nhiem vu hom nay nhu anh da duyet o MONDLY v4.2. */
+  function placeAchCard() {
+    var card = byId("ttcShellRailAch");
+    if (!card) return;
+    if (mqDesk.matches) {
+      var side = $(".otter2-dash-side");
+      if (side && card.parentNode !== side) side.appendChild(card);
+    } else {
+      var course = $(".otter2-dash-course");
+      if (course && course.parentNode && card.previousSibling !== course) {
+        course.parentNode.insertBefore(card, course.nextSibling);
+      }
+    }
+  }
+
   function buildSubbar() {
     if (byId("ttcMondlySubbar")) return true;
     var shellEl = $(".otter2-shell");
@@ -965,7 +1012,7 @@
     profileEls.mail.textContent = "";
     profileEls.mail.style.display = "none";
   }
-  function renderAll() { renderStats(); renderProfile(); syncActive(); placeUtility(); renderGreeting(); mondlyExtras(); }
+  function renderAll() { renderStats(); renderProfile(); syncActive(); placeUtility(); placeAchCard(); moveUtilsToMenu(); renderGreeting(); mondlyExtras(); }
 
   /* ---------------- khởi tạo ---------------- */
   var built = false;
