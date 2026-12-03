@@ -1634,7 +1634,7 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   #otter2-roadmap{ overflow-x:hidden; max-width:100%; }
   #otter2-roadmap .otter2-roadmap-hub{ width:100%; max-width:100%; box-sizing:border-box; }
   #otter2-roadmap .otter2-panel{ max-width:100%; box-sizing:border-box; padding:12px; margin-bottom:10px; }
-  #otter2-roadmap .otter2-roadmap-mascot{ width:min(190px,54%); margin:2px auto 10px; border-radius:20px; }
+  #otter2-roadmap .otter2-roadmap-mascot{ width:min(168px,48%); margin:2px auto 10px; border-radius:20px; }
   #otter2-roadmap .otter2-practice-note{ font-size:13px; line-height:1.45; margin:4px 0 8px; }
   #otter2-roadmap .otter2-node{ width:60px; height:60px; }
   #otter2-roadmap .ttc-vr-bar{ margin-bottom:10px; }
@@ -1651,4 +1651,6 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   #otter2-roadmap .htv-card-sub{ font-size:12px; }
   #otter2-roadmap .htv-card-btn{ padding:8px 12px; font-size:13px; }
   #otter2-roadmap .htv-overview-btn{ padding:11px 13px; font-size:14.5px; margin-bottom:8px; max-width:100%; box-sizing:border-box; }
+  #otter2-roadmap .htv-ov-chev{ white-space:nowrap; flex:none; }
+  #otter2-roadmap .otter2-roadmap-hub{ padding-bottom:calc(110px + env(safe-area-inset-bottom,0px)); }
 }
