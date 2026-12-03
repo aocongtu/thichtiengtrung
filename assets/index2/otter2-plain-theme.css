@@ -1594,3 +1594,28 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
     box-shadow:0 3px 10px rgba(22,40,63,.10);
   }
 }
+
+/* ============================================================
+   GỌN TRANG CHỦ — VÒNG 6 (anh Huy 2026-12-03, theo 2 ảnh anh
+   khoanh tay): khoảng trống giữa các thẻ trên mobile còn to —
+   (a) lưới mobile của shell.js còn giữ 3 hàng "road / exam /
+   story" mà cả 3 khối đều display:none trên mobile, mỗi hàng
+   chết vẫn ăn 1 khoảng gap ở mỗi phía (đã gỡ 3 hàng đó khỏi
+   template trong otter2-shell.js); (b) khối này nén thêm đệm
+   + chiều cao hàng cho vừa một màn hình: thẻ Khóa tự học và
+   thẻ Trình độ & kỹ năng lộ ra nhiều hơn, đỡ phải cuộn.
+   Chỉ mobile/tablet (<=1020px); desktop giữ nguyên.
+   ============================================================ */
+@media (max-width:1020px){
+  section#otter2-home.otter2-screen{ row-gap:8px; }
+  section#otter2-home .otter2-dash-card{ padding:10px; }
+  #otter2-home .otter2-dash-continue{ padding:8px 12px; }
+  #otter2-home .otter2-dash-course .otter2-feature-row{ gap:6px; margin-top:8px; }
+  #otter2-home .otter2-dash-course .otter2-feature{ min-height:42px; height:42px; padding:5px 10px; }
+  #otter2-home .ttc-dash-tiles{ gap:6px; }
+  #otter2-home .otter2-dash-card[aria-labelledby="otter2DashLevelTitle"] .otter2-dash-head{ margin-bottom:7px; }
+  #otter2-home .otter2-dash-levelbig .lv{ font-size:24px; }
+  section#otter2-home .otter2-dash-skill{ margin-top:7px; padding:7px 9px; }
+  section#otter2-home .otter2-dash-skillgrid{ gap:6px; margin-top:7px; }
+  section#otter2-home .otter2-dash-skilltile{ min-height:42px; padding:6px 8px; }
+}
