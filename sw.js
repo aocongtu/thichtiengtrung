@@ -26,7 +26,7 @@
    ============================================================ */
 "use strict";
 
-var VERSION = "v37";
+var VERSION = "v38";
 var CACHE_STATIC = "ttc-pwa-static-" + VERSION;
 var CACHE_PAGES = "ttc-pwa-pages-" + VERSION;
 var KEEP = [CACHE_STATIC, CACHE_PAGES];
