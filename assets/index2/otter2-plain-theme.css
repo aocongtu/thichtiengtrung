@@ -1619,3 +1619,36 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   section#otter2-home .otter2-dash-skillgrid{ gap:6px; margin-top:7px; }
   section#otter2-home .otter2-dash-skilltile{ min-height:42px; padding:6px 8px; }
 }
+
+/* ============================================================
+   LỘ TRÌNH HSK GỌN (anh Huy 2026-12-03, theo ảnh anh khoanh
+   tay): màn Lộ trình trên điện thoại bị tràn mép phải (nút
+   "Vào học" của thẻ Học từ vựng bị cắt, dòng mô tả Phòng từ
+   vựng chạy khỏi màn hình) và ảnh Bé ngồi học quá to. Khối
+   này: khoá bề ngang cả chuỗi màn hình -> hub -> panel theo
+   đúng khổ máy, cho các hàng flex/grid co lại được, thu ảnh
+   Bé còn ~190px và nén đệm/cỡ chữ các thẻ trong phòng.
+   Chỉ mobile/tablet (<=1020px); desktop giữ nguyên.
+   ============================================================ */
+@media (max-width:1020px){
+  #otter2-roadmap{ overflow-x:hidden; max-width:100%; }
+  #otter2-roadmap .otter2-roadmap-hub{ width:100%; max-width:100%; box-sizing:border-box; }
+  #otter2-roadmap .otter2-panel{ max-width:100%; box-sizing:border-box; padding:12px; margin-bottom:10px; }
+  #otter2-roadmap .otter2-roadmap-mascot{ width:min(190px,54%); margin:2px auto 10px; border-radius:20px; }
+  #otter2-roadmap .otter2-practice-note{ font-size:13px; line-height:1.45; margin:4px 0 8px; }
+  #otter2-roadmap .otter2-node{ width:60px; height:60px; }
+  #otter2-roadmap .ttc-vr-bar{ margin-bottom:10px; }
+  #otter2-roadmap .ttc-vr-head{ margin-bottom:8px; }
+  #otter2-roadmap .ttc-vr-title{ font-size:17px; }
+  #otter2-roadmap .ttc-vr-sub{ font-size:12px; }
+  #otter2-roadmap .ttc-vr-tabs{ max-width:100%; box-sizing:border-box; }
+  #otter2-roadmap .ttc-vr-tab{ padding:8px 5px; font-size:13px; }
+  #otter2-roadmap .ttc-vr-picker{ grid-template-columns:repeat(auto-fill,minmax(160px,1fr)); gap:8px; margin-top:10px; }
+  #otter2-roadmap .ttc-vr-game{ padding:11px 10px; }
+  #otter2-roadmap .htv-card{ padding:12px; gap:10px; margin:10px 0; max-width:100%; box-sizing:border-box; }
+  #otter2-roadmap .htv-card-ico{ font-size:24px; }
+  #otter2-roadmap .htv-card-title{ font-size:16.5px; }
+  #otter2-roadmap .htv-card-sub{ font-size:12px; }
+  #otter2-roadmap .htv-card-btn{ padding:8px 12px; font-size:13px; }
+  #otter2-roadmap .htv-overview-btn{ padding:11px 13px; font-size:14.5px; margin-bottom:8px; max-width:100%; box-sizing:border-box; }
+}
