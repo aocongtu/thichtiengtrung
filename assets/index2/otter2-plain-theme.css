@@ -1652,5 +1652,12 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   #otter2-roadmap .htv-card-btn{ padding:8px 12px; font-size:13px; }
   #otter2-roadmap .htv-overview-btn{ padding:11px 13px; font-size:14.5px; margin-bottom:8px; max-width:100%; box-sizing:border-box; }
   #otter2-roadmap .htv-ov-chev{ white-space:nowrap; flex:none; }
-  #otter2-roadmap .otter2-roadmap-hub{ padding-bottom:calc(110px + env(safe-area-inset-bottom,0px)); }
+  #otter2-roadmap .otter2-roadmap-hub{ padding-bottom:calc(130px + env(safe-area-inset-bottom,0px)); }
+  /* Vòng 3 (anh Huy 2026-12-03 19:49): bỏ dòng chú thích thừa dưới tiêu đề
+     (đã xoá khỏi HTML) + nén thêm để Lộ trình xem được tất cả trong một màn hình. */
+  #otter2-roadmap .otter2-roadmap-mascot{ width:min(132px,38%); margin:0 auto 8px; }
+  #otter2-roadmap .otter2-hsk-journey h2{ font-size:19px; margin:0 0 8px; }
+  #otter2-roadmap .htv-overview-btn{ padding:10px 13px; font-size:14.5px; margin:2px 0 8px; }
+  #otter2-roadmap .htv-card{ margin:8px 0; }
+  #otter2-roadmap .otter2-node{ width:54px; height:54px; }
 }
