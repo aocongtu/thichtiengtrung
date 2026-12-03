@@ -639,7 +639,7 @@ function testTtsFetchUrl(text){
 
 function preloadTestTts(){
 
-  if(testTtsFails >= 2) return;
+  if(testTtsFails >= 4) return;
 
   if(typeof fetch !== "function") return;
 
@@ -769,8 +769,10 @@ function sayTestAnswer(){
      gọi trạm từ máy chủ Vercel + chuẩn hoá âm lượng WAV. Phát qua
      phần tử Audio nên độ to như xem video, KHÔNG còn phụ thuộc giọng
      máy speechSynthesis (trên máy anh Huy giọng máy quá nhỏ — đã sửa
-     chọn giọng 2 lần vẫn bé, nên đổi hẳn đường phát). Trạm lỗi 2 lần
+     chọn giọng 2 lần vẫn bé, nên đổi hẳn đường phát). Trạm lỗi 4 lần
      liên tiếp -> cả buổi rơi về giọng máy như cũ, không bao giờ câm.
+     (2026-12-04: cầu /api/tts đã có vòng thử lại 4 lần nên ngưỡng nới
+     từ 2 lên 4 — trạm chập chờn không còn làm cả buổi kẹt giọng máy.)
 
      FIX6: âm thanh đã TẢI SẴN từ lúc câu hỏi hiện ra
      (preloadTestTts trong showTestQuestion) nên thường phát ngay
@@ -778,7 +780,7 @@ function sayTestAnswer(){
      lại 1 lần nữa rồi mới tính là 1 lần lỗi.
   */
 
-  if(testTtsFails < 2 && typeof fetch === "function"){
+  if(testTtsFails < 4 && typeof fetch === "function"){
 
     const gen =
       ++testTtsGen;
