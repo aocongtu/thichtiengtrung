@@ -31,7 +31,7 @@
 <body>
 <div class="wrap">
   <h1>🔔 Từ vựng mỗi giờ — hiện thẳng lên màn hình khoá</h1>
-  <p class="sub">Bật một lần, web tự đẩy <b>1 từ mới mỗi giờ</b> lên màn hình khoá của bạn — mở máy ra là học, không cần mở web. Chạm vào thông báo để xem thẻ từ đầy đủ.</p>
+  <p class="sub">Bật một lần, web tự đẩy <b>từ mới lên màn hình khoá theo nhịp bạn tự chọn</b> — mở máy ra là học, không cần mở web. Chạm vào thông báo để xem thẻ từ đầy đủ.</p>
 
   <div class="card">
     <h2>Bản thử nghiệm</h2>
@@ -44,6 +44,18 @@
       <option value="5">HSK 5</option>
       <option value="6">HSK 6</option>
     </select>
+    <label for="interval">Nhịp đẩy từ — bao lâu 1 từ?</label>
+    <select id="interval">
+      <option value="1">1 phút / 1 từ (học dồn)</option>
+      <option value="5">5 phút / 1 từ</option>
+      <option value="10">10 phút / 1 từ</option>
+      <option value="15">15 phút / 1 từ</option>
+      <option value="30">30 phút / 1 từ</option>
+      <option value="60" selected>1 giờ / 1 từ</option>
+      <option value="120">2 giờ / 1 từ</option>
+      <option value="240">4 giờ / 1 từ</option>
+      <option value="480">8 giờ / 1 từ</option>
+    </select>
     <button id="btnSub" class="primary">🔔 Bật thông báo từ vựng</button>
     <button id="btnTest" class="ghost" disabled>📩 Gửi thử 1 từ ngay</button>
     <button id="btnUnsub" class="ghost" disabled>Tắt thông báo</button>
@@ -55,7 +67,7 @@
     <p>Apple chỉ cho phép web gửi thông báo khi trang được mở từ <b>biểu tượng ở Màn hình chính</b>: mở trang này bằng Safari → nút <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b> → chạm biểu tượng vừa tạo để mở lại trang → rồi mới bấm <b>Bật thông báo</b>. Trên Android và máy tính thì bấm bật luôn tại đây.</p>
   </div>
 
-  <p class="note">Bản thử dùng 60 từ đầu của mỗi cấp. Mỗi giờ đúng đầu giờ (giờ quốc tế) hệ thống đẩy 1 từ tiếp theo. Tắt bất cứ lúc nào bằng nút Tắt thông báo ở trên.</p>
+  <p class="note">Bản thử dùng 60 từ đầu của mỗi cấp. Hệ thống kiểm tra mỗi phút và chỉ đẩy cho bạn khi tới nhịp bạn đã chọn. Lưu ý thực tế: nhịp 1 phút/từ rất dày — điện thoại có thể tự giãn nhịp khi thông báo dồn quá nhiều, và danh sách thông báo sẽ đầy nhanh; nhịp 5–15 phút là vùng dễ chịu nhất. Tắt bất cứ lúc nào bằng nút Tắt thông báo ở trên.</p>
 </div>
 
 <script>
@@ -66,6 +78,7 @@
   var btnTest = document.getElementById("btnTest");
   var btnUnsub = document.getElementById("btnUnsub");
   var selLevel = document.getElementById("level");
+  var selInterval = document.getElementById("interval");
   var statusEl = document.getElementById("status");
 
   function say(msg) { statusEl.style.display = "block"; statusEl.textContent = msg; }
@@ -118,12 +131,12 @@
       return fetch(API + "/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, level: parseInt(selLevel.value, 10) })
+        body: JSON.stringify({ endpoint: json.endpoint, keys: json.keys, level: parseInt(selLevel.value, 10), intervalMin: parseInt(selInterval.value, 10) })
       }).then(function (r) {
         if (!r.ok) throw new Error("server " + r.status);
         localStorage.setItem("ttcPushEndpoint", json.endpoint);
         refreshButtons(sub);
-        say("✅ Đã bật! Mỗi giờ web sẽ đẩy 1 từ HSK" + selLevel.value + " lên màn hình khoá của bạn. Bấm “Gửi thử 1 từ ngay” để nhận liền một từ xem thử.");
+        say("✅ Đã bật! Web sẽ đẩy từ HSK" + selLevel.value + " lên màn hình khoá của bạn theo nhịp " + selInterval.options[selInterval.selectedIndex].text + ". Bấm “Gửi thử 1 từ ngay” để nhận liền một từ xem thử.");
       });
     }).catch(function (e) {
       say("Chưa bật được: " + (e && e.message ? e.message : e) + ". Trên iPhone nhớ mở trang từ biểu tượng Màn hình chính nhé.");
