@@ -26,7 +26,7 @@
    ============================================================ */
 "use strict";
 
-var VERSION = "v40";
+var VERSION = "v41";
 var CACHE_STATIC = "ttc-pwa-static-" + VERSION;
 var CACHE_PAGES = "ttc-pwa-pages-" + VERSION;
 var KEEP = [CACHE_STATIC, CACHE_PAGES];
@@ -159,4 +159,40 @@ self.addEventListener("fetch", function (event) {
   }
 
   /* Mọi GET cùng nguồn còn lại: để trình duyệt tự đi mạng (không chặn). */
+});
+
+/* ============================================================
+   WEB PUSH — TỪ VỰNG MỖI GIỜ (bản thử 2026-12-04)
+   Máy chủ (ttc-api) đẩy 1 từ mới; SW hiện thông báo lên màn
+   hình khoá; chạm vào mở trang chủ. Đăng ký tại /push-test.html.
+   ============================================================ */
+self.addEventListener("push", function (event) {
+  var data = {};
+  try {
+    data = event.data ? event.data.json() : {};
+  } catch (e) {
+    data = { title: "Thích Tiếng Trung 3.0", body: event.data ? event.data.text() : "" };
+  }
+  var title = data.title || "Từ vựng mới";
+  var options = {
+    body: data.body || "",
+    tag: data.tag || "ttc-word",
+    icon: "/icons/icon-any.svg",
+    badge: "/icons/icon-any.svg",
+    data: { url: data.url || "/" }
+  };
+  event.waitUntil(self.registration.showNotification(title, options));
+});
+
+self.addEventListener("notificationclick", function (event) {
+  event.notification.close();
+  var target = (event.notification.data && event.notification.data.url) || "/";
+  event.waitUntil(
+    clients.matchAll({ type: "window", includeUncontrolled: true }).then(function (list) {
+      for (var i = 0; i < list.length; i++) {
+        if (list[i].url === target && "focus" in list[i]) return list[i].focus();
+      }
+      if (clients.openWindow) return clients.openWindow(target);
+    })
+  );
 });
