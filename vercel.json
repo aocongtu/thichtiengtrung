@@ -1,6 +1,17 @@
 {
   "redirects": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "thichtiengtrung.vercel.app"
+        }
+      ],
+      "destination": "https://thichtiengtrung.ap.vn/",
+      "permanent": true
+    },
+    {
       "source": "/:path*",
       "has": [
         {
@@ -10,6 +21,12 @@
       ],
       "destination": "https://thichtiengtrung.ap.vn/:path*",
       "permanent": true
+    }
+  ],
+  "rewrites": [
+    {
+      "source": "/",
+      "destination": "/index2.html"
     }
   ]
 }
