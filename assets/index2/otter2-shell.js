@@ -396,7 +396,7 @@
       "#otter2-home .otter2-dash-main > section[aria-labelledby=\"otter2DashLessonsTitle\"]{grid-row:4}",
       "}",
       /* mobile: 1 cột như mẫu (thắng template 2 cột của otter2-mobile-dash bằng cùng đặc hiệu section#id.class + thứ tự nạp sau) */
-      "@media (max-width:1020px){section#otter2-home.otter2-screen{grid-template-columns:minmax(0,1fr);grid-template-areas:\"continue\" \"road\" \"course\" \"exam\" \"story\" \"level\" \"lessons\" \"tasks\" \"journey\"}}",
+      "@media (max-width:1020px){section#otter2-home.otter2-screen{grid-template-columns:minmax(0,1fr);grid-template-areas:\"continue\" \"course\" \"level\" \"lessons\" \"tasks\" \"journey\"}}",
       /* Học tiếp GỌN kiểu mẫu: chữ trái — ảnh nhỏ phải */
       "#otter2-home .otter2-dash-continue{display:grid;grid-template-columns:minmax(0,1fr) 176px;column-gap:16px;align-items:center}",
       "#otter2-home .otter2-dash-continue>*{grid-column:1;min-width:0}",
