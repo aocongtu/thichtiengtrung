@@ -1519,10 +1519,10 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
    ============================================================ */
 @media (max-width:767px){
   #otter2Nav.otter2-nav{
-    grid-template-columns:auto auto 1fr auto;
+    grid-template-columns:minmax(150px,auto) auto 1fr auto;
     grid-template-areas:
       "brand search . account"
-      "uleft usw ucenter uright"
+      "utils utils utils utils"
       "nav nav nav nav";
   }
   #otter2Nav #otter2HeaderSearchBtn{ grid-area:search; justify-self:center; }
@@ -1674,8 +1674,24 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
    nen ::before khong bi dich nham. Desktop giu nguyen.
    ============================================================ */
 @media (max-width:767px){
+  /* Dai flex hang 2: shell.js moveUtilsToMenu gom [Giao dien]
+     [Gian/Phon] [Giong doc] [Chat] vao #ttcHeadUtils; dai nay la
+     mot o grid trai het hang 2, ben trong xep flex nen khong bi
+     ep cot nhu luoi chung (ban 09:41 cua anh Huy: cot brand 0px,
+     nut de nhau). Chat day sat phai bang margin-left:auto. */
+  #otter2Nav #ttcHeadUtils{
+    grid-area:utils; display:flex; align-items:center; gap:8px;
+    width:100%; min-width:0;
+  }
+  #otter2Nav #ttcHeadUtils .otter2-theme-slot{ order:1; flex:none; }
+  #otter2Nav #ttcHeadUtils #ttcScriptSwitch{ order:2; flex:none; }
+  #otter2Nav #ttcHeadUtils #otter2VoiceSystemBtn{
+    order:3; flex:0 1 auto; min-width:0;
+  }
+  #otter2Nav #ttcHeadUtils .otter2-chat-nav{
+    order:4; flex:none; margin-left:auto;
+  }
   #otter2Nav #ttcScriptSwitch{
-    grid-area:usw; justify-self:center; align-self:center;
     min-height:40px; height:40px; padding:0 10px; font-size:0;
   }
   #otter2Nav #ttcScriptSwitch::before{

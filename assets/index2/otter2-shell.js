@@ -635,6 +635,12 @@
       var host = night ? (byId("ttcShellUtil") || byId("ttcMondlySubbar")) : (byId("ttcMondlySubbar") || byId("ttcShellUtil"));
       var swDesk = byId("ttcScriptSwitch");
       if (swDesk) { swDesk.style.gridArea = ""; }
+      var stripD = byId("ttcHeadUtils");
+      if (stripD && stripD.parentNode) {
+        var navRD = $(".otter2-nav-right");
+        while (stripD.firstChild && navRD) navRD.appendChild(stripD.firstChild);
+        if (!stripD.firstChild) stripD.parentNode.removeChild(stripD);
+      }
       if (voice) {
         voice.style.gridArea = "";
         voice.style.order = "";
@@ -650,21 +656,34 @@
       var navR = $(".otter2-nav-right");
       var links = byId("otter2NavLinks");
       var sw = byId("ttcScriptSwitch");
-      /* VONG 7 (anh Huy 2026-12-04 — khach bao nut Gian/Phon "bi
-         mat"): tra nut ve HANG 2 header, o "usw" dung cho anh khoanh
-         tron (giua nut Giao dien va pill Giong doc); khong con nam
-         trong menu nua. Nhan rut gon ve CSS ::before trong
-         otter2-plain-theme (khoi VONG 7). */
-      if (sw && navR) {
-        if (sw.parentNode !== navR) navR.appendChild(sw);
-        sw.style.gridArea = "usw";
-      }
       var slot = $(".otter2-theme-slot");
-      if (slot && navR && slot.parentNode !== navR) navR.appendChild(slot);
-      if (voice && navR) {
-        if (voice.parentNode !== navR) navR.appendChild(voice);
-        voice.style.gridArea = "ucenter";
-        voice.style.order = "3";
+      var chatB = byId("otter2ChatOnlineBtn");
+      /* VONG 7 (anh Huy 2026-12-04 — khach bao nut Gian/Phon "bi
+         mat"): tra nut ve HANG 2 header; khong con nam trong menu.
+         VONG 7b (anh Huy chup man hinh 09:41): de nut vao o grid
+         "usw" lam COT brand bi ep ve 0px — nut de len nut Giao dien,
+         kinh lup de len tieu de. Nay gom 4 nut hang 2 vao mot DAI
+         FLEX rieng #ttcHeadUtils (o grid "utils" trai het hang 2):
+         flex khong bao gio ep cot, thu tu bang CSS order trong
+         otter2-plain-theme (khoi VONG 7). */
+      var strip = byId("ttcHeadUtils");
+      if (navR) {
+        if (!strip) {
+          strip = document.createElement("div");
+          strip.id = "ttcHeadUtils";
+        }
+        if (strip.parentNode !== navR) navR.appendChild(strip);
+        if (slot && slot.parentNode !== strip) strip.appendChild(slot);
+        if (sw) {
+          if (sw.parentNode !== strip) strip.appendChild(sw);
+          sw.style.gridArea = "";
+        }
+        if (voice) {
+          if (voice.parentNode !== strip) strip.appendChild(voice);
+          voice.style.gridArea = "";
+          voice.style.order = "";
+        }
+        if (chatB && chatB.parentNode !== strip) strip.appendChild(chatB);
       }
     }
   }
