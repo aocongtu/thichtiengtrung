@@ -195,25 +195,40 @@
     }).catch(function (e) { say("Lỗi khi tắt: " + (e && e.message ? e.message : e)); });
   }
 
-  function injectTile() {
-    if (document.getElementById("ttcPushTile")) return true;
+  /* Two entry points, one panel:
+   * (1) the static #ttcPushTile in the Trình độ & kỹ năng skillgrid
+   *     (visible at every width — the desktop home hides .otter2-feature-row);
+   * (2) an injected tile in the course card's feature row, which only
+   *     renders in the ≤1020px layout, beside the Bảng thành tích row. */
+  function bindStaticTile() {
+    var t = document.getElementById("ttcPushTile");
+    if (!t) return false;
+    if (!t.dataset.ttcPushBound) {
+      t.dataset.ttcPushBound = "1";
+      t.addEventListener("click", openPanel);
+    }
+    return true;
+  }
+  function injectMobileTile() {
+    if (document.getElementById("ttcPushTileM")) return true;
     var row = document.querySelector(".otter2-dash-course .otter2-feature-row");
     if (!row) return false;
     var btn = document.createElement("button");
     btn.type = "button";
     btn.className = "otter2-feature";
-    btn.id = "ttcPushTile";
+    btn.id = "ttcPushTileM";
     btn.innerHTML = '<span class="otter2-ico">🔔</span><strong>Từ tận nơi</strong>';
     btn.addEventListener("click", openPanel);
     row.appendChild(btn);
     return true;
   }
 
-  if (!injectTile()) {
+  if (!bindStaticTile() || !injectMobileTile()) {
     var tries = 0;
     var iv = setInterval(function () {
       tries++;
-      if (injectTile() || tries > 40) clearInterval(iv);
+      var done = bindStaticTile() && injectMobileTile();
+      if (done || tries > 40) clearInterval(iv);
     }, 500);
   }
 })();
