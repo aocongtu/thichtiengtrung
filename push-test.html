@@ -3,11 +3,12 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Từ vựng mỗi giờ — Thích Tiếng Trung 3.0</title>
+<title>Từ vựng tận nơi — Thích Tiếng Trung 3.0</title>
 <link rel="manifest" href="/push.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Từ vựng mỗi giờ">
+<link rel="apple-touch-icon" href="/icons/push-touch-icon-180.png">
 <meta name="theme-color" content="#16283F">
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -33,11 +34,11 @@
 </head>
 <body>
 <div class="wrap">
-  <h1>🔔 Từ vựng mỗi giờ — hiện thẳng lên màn hình khoá</h1>
+  <h1>🔔 Từ vựng tận nơi — hiện thẳng lên màn hình khoá</h1>
   <p class="sub">Bật một lần, web tự đẩy <b>từ mới lên màn hình khoá theo nhịp bạn tự chọn</b> — mở máy ra là học, không cần mở web. Chạm vào thông báo để xem thẻ từ đầy đủ.</p>
 
   <div class="card">
-    <h2>Bản thử nghiệm</h2>
+    <h2>Nhận từ vựng tự động</h2>
     <label for="level">Cấp HSK của bạn</label>
     <select id="level">
       <option value="1" selected>HSK 1</option>
@@ -46,6 +47,9 @@
       <option value="4">HSK 4</option>
       <option value="5">HSK 5</option>
       <option value="6">HSK 6</option>
+      <option value="7">HSK 7</option>
+      <option value="8">HSK 8</option>
+      <option value="9">HSK 9</option>
     </select>
     <label for="interval">Nhịp đẩy từ — bao lâu 1 từ?</label>
     <select id="interval">
@@ -66,11 +70,16 @@
   </div>
 
   <div class="card">
+    <h2>🔍 Trạng thái trên máy của bạn</h2>
+    <p id="diag" style="font-size:15px;line-height:1.8">Đang kiểm tra…</p>
+  </div>
+
+  <div class="card">
     <h2>📱 Trên iPhone cần 1 bước chuẩn bị</h2>
     <p>Apple chỉ cho phép web gửi thông báo khi trang được mở từ <b>biểu tượng ở Màn hình chính</b>: mở trang này bằng Safari → nút <b>Chia sẻ</b> → <b>Thêm vào Màn hình chính</b> → chạm biểu tượng vừa tạo để mở lại trang → rồi mới bấm <b>Bật thông báo</b>. Trên Android và máy tính thì bấm bật luôn tại đây.</p>
   </div>
 
-  <p class="note">Bản thử dùng 60 từ đầu của mỗi cấp. Hệ thống kiểm tra mỗi phút và chỉ đẩy cho bạn khi tới nhịp bạn đã chọn. Lưu ý thực tế: nhịp 1 phút/từ rất dày — điện thoại có thể tự giãn nhịp khi thông báo dồn quá nhiều, và danh sách thông báo sẽ đầy nhanh; nhịp 5–15 phút là vùng dễ chịu nhất. Tắt bất cứ lúc nào bằng nút Tắt thông báo ở trên.</p>
+  <p class="note">Đủ kho 11.000 từ HSK 1–9, đi lần lượt theo đúng thứ tự lộ trình. Hệ thống kiểm tra mỗi phút và chỉ đẩy cho bạn khi tới nhịp bạn đã chọn. Lưu ý thực tế: nhịp 1 phút/từ rất dày — điện thoại có thể tự giãn nhịp khi thông báo dồn quá nhiều, và danh sách thông báo sẽ đầy nhanh; nhịp 5–15 phút là vùng dễ chịu nhất. Tắt bất cứ lúc nào bằng nút Tắt thông báo ở trên.</p>
 </div>
 
 <script>
@@ -83,8 +92,23 @@
   var selLevel = document.getElementById("level");
   var selInterval = document.getElementById("interval");
   var statusEl = document.getElementById("status");
+  var diagEl = document.getElementById("diag");
 
   function say(msg) { statusEl.style.display = "block"; statusEl.textContent = msg; }
+  // Bảng chẩn đoán: để một ảnh chụp màn hình là biết ngay máy đang kẹt ở đâu
+  // (iOS < 16.4 không có PushManager; mở bằng tab Safari thì không xin phép được).
+  function updateDiag(swState) {
+    var standalone = (window.navigator.standalone === true) || (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
+    var ua = navigator.userAgent || "";
+    var ios = ua.match(/OS (\d+)_(\d+)/);
+    var lines = [];
+    lines.push("Đang mở bằng: " + (standalone ? "✅ biểu tượng Màn hình chính" : "⚠️ tab Safari (phải mở từ biểu tượng Màn hình chính mới bật được)"));
+    lines.push("Phiên bản iOS: " + (ios ? ("iOS " + ios[1] + "." + ios[2] + (parseInt(ios[1], 10) >= 16 && parseInt(ios[2], 10) >= 4 || parseInt(ios[1], 10) > 16 ? " ✅ (đủ mới)" : " ⚠️ cần iOS 16.4 trở lên mới nhận được thông báo web")) : "không phải iPhone/iPad"));
+    lines.push("Thông báo web: " + (("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window) ? "✅ máy này hỗ trợ" : "❌ máy này chưa hỗ trợ"));
+    lines.push("Quyền thông báo: " + (("Notification" in window) ? ({ granted: "✅ đã cho phép", denied: "❌ đã từ chối — bật lại trong Cài đặt → Thông báo", "default": "⏳ chưa hỏi — bấm nút Bật để xin phép" }[Notification.permission] || Notification.permission) : "không có"));
+    lines.push("Service worker: " + (swState || "đang kiểm tra…"));
+    diagEl.innerHTML = lines.join("<br>");
+  }
   function b64url(buf) {
     var bytes = new Uint8Array(buf), s = "";
     for (var i = 0; i < bytes.length; i++) s += String.fromCharCode(bytes[i]);
@@ -110,13 +134,16 @@
     return navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); });
   }
 
+  updateDiag();
   if (!supported()) {
     say("Trình duyệt này chưa hỗ trợ thông báo web. Trên iPhone: hãy mở trang từ biểu tượng ở Màn hình chính (xem hướng dẫn bên dưới) rồi thử lại.");
     btnSub.disabled = true;
+    updateDiag("❌ không đăng ký được (máy chưa hỗ trợ)");
   } else {
     navigator.serviceWorker.register("/sw.js").then(function () {
+      updateDiag("✅ đã đăng ký");
       return currentSub();
-    }).then(refreshButtons).catch(function () { /* trạng thái sẽ rõ khi bấm nút */ });
+    }).then(refreshButtons).catch(function () { updateDiag("❌ lỗi đăng ký"); /* trạng thái sẽ rõ khi bấm nút */ });
   }
 
   btnSub.addEventListener("click", function () {
@@ -139,6 +166,7 @@
         if (!r.ok) throw new Error("server " + r.status);
         localStorage.setItem("ttcPushEndpoint", json.endpoint);
         refreshButtons(sub);
+        updateDiag("✅ đã đăng ký — đang nhận từ theo nhịp đã chọn");
         say("✅ Đã bật! Web sẽ đẩy từ HSK" + selLevel.value + " lên màn hình khoá của bạn theo nhịp " + selInterval.options[selInterval.selectedIndex].text + ". Bấm “Gửi thử 1 từ ngay” để nhận liền một từ xem thử.");
       });
     }).catch(function (e) {
