@@ -558,11 +558,79 @@ var testTtsFails =
 var testTtsGen =
   0;
 
+var testTtsLockUntil =
+  0;
+
+var testTtsLastVoiceName =
+  "";
+
 var testTtsInflight =
   {};
 
 var testTtsPrimedAudio =
   null;
+
+
+/*
+   2026-12-05: khoá giọng máy có HẠN 60 giây + tự mở khi đổi giọng.
+   Trước đây 4 lần lỗi là khoá cả buổi (chỉ tải lại trang mới thoát),
+   anh Huy đổi giọng trong panel Giọng đọc cũng không mở được khoá.
+   Nay: hết 60 giây tự thử lại giọng mạng; đổi giọng -> mở khoá ngay.
+*/
+
+function testTtsLocked(){
+
+  if(testTtsFails < 4) return false;
+
+  if(testTtsLockUntil && Date.now() < testTtsLockUntil) return true;
+
+  testTtsFails =
+    0;
+
+  testTtsLockUntil =
+    0;
+
+  return false;
+
+}
+
+function testTtsNoteFail(){
+
+  testTtsFails++;
+
+  if(testTtsFails >= 4){
+
+    testTtsLockUntil =
+      Date.now() + 60000;
+
+  }
+
+}
+
+function testTtsResetIfVoiceChanged(){
+
+  try{
+
+    var n =
+      window.selectedVoiceName || "";
+
+    if(n !== testTtsLastVoiceName){
+
+      testTtsLastVoiceName =
+        n;
+
+      testTtsFails =
+        0;
+
+      testTtsLockUntil =
+        0;
+
+    }
+
+  }
+  catch(e){}
+
+}
 
 
 /*
@@ -639,7 +707,9 @@ function testTtsFetchUrl(text){
 
 function preloadTestTts(){
 
-  if(testTtsFails >= 4) return;
+  testTtsResetIfVoiceChanged();
+
+  if(testTtsLocked()) return;
 
   if(typeof fetch !== "function") return;
 
@@ -773,6 +843,8 @@ function sayTestAnswer(){
      liên tiếp -> cả buổi rơi về giọng máy như cũ, không bao giờ câm.
      (2026-12-04: cầu /api/tts đã có vòng thử lại 4 lần nên ngưỡng nới
      từ 2 lên 4 — trạm chập chờn không còn làm cả buổi kẹt giọng máy.)
+     (2026-12-05: khoá chỉ còn 60 giây rồi tự mở lại; đổi giọng trong
+     panel Giọng đọc cũng mở khoá ngay — hết cảnh kẹt cả buổi.)
 
      FIX6: âm thanh đã TẢI SẴN từ lúc câu hỏi hiện ra
      (preloadTestTts trong showTestQuestion) nên thường phát ngay
@@ -780,7 +852,9 @@ function sayTestAnswer(){
      lại 1 lần nữa rồi mới tính là 1 lần lỗi.
   */
 
-  if(testTtsFails < 4 && typeof fetch === "function"){
+  testTtsResetIfVoiceChanged();
+
+  if(!testTtsLocked() && typeof fetch === "function"){
 
     const gen =
       ++testTtsGen;
@@ -874,6 +948,9 @@ function sayTestAnswer(){
         testTtsFails =
           0;
 
+        testTtsLockUntil =
+          0;
+
         playUrl(url);
 
         return;
@@ -893,13 +970,16 @@ function sayTestAnswer(){
             testTtsFails =
               0;
 
+            testTtsLockUntil =
+              0;
+
             playUrl(url2);
 
             return;
 
           }
 
-          testTtsFails++;
+          testTtsNoteFail();
 
           sayTestAnswerDevice(w);
 
@@ -909,7 +989,7 @@ function sayTestAnswer(){
 
       }
 
-      testTtsFails++;
+      testTtsNoteFail();
 
       sayTestAnswerDevice(w);
 
