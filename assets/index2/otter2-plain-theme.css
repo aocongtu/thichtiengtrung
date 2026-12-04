@@ -1522,7 +1522,7 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
     grid-template-columns:auto auto 1fr auto;
     grid-template-areas:
       "brand search . account"
-      "uleft ucenter ucenter uright"
+      "uleft usw ucenter uright"
       "nav nav nav nav";
   }
   #otter2Nav #otter2HeaderSearchBtn{ grid-area:search; justify-self:center; }
@@ -1660,4 +1660,29 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   #otter2-roadmap .htv-overview-btn{ padding:10px 13px; font-size:14.5px; margin:2px 0 8px; }
   #otter2-roadmap .htv-card{ margin:8px 0; }
   #otter2-roadmap .otter2-node{ width:54px; height:54px; }
+}
+
+/* ============================================================
+   GON TRANG CHU — VONG 7 (anh Huy 2026-12-04: "them phon the
+   <> gian the vao cho anh khoanh tron — khach bao bi mat"):
+   vong 5 de nut Gian/Phon trong menu ☰ cho gon, khach tim
+   khong thay. Nay shell.js (moveUtilsToMenu) tra nut ve hang 2
+   header, o "usw" giua nut Giao dien va pill Giong doc. Nhan
+   day du "Gian the ⇄ Phon the" qua dai cho o nho nen rut gon
+   bang ::before theo dung trang thai (data-script-mode do JS
+   cua nut cap nhat); trang chuyen doi loai tru chinh nut nay
+   nen ::before khong bi dich nham. Desktop giu nguyen.
+   ============================================================ */
+@media (max-width:767px){
+  #otter2Nav #ttcScriptSwitch{
+    grid-area:usw; justify-self:center; align-self:center;
+    min-height:40px; height:40px; padding:0 10px; font-size:0;
+  }
+  #otter2Nav #ttcScriptSwitch::before{
+    content:"Giản ⇄ Phồn"; font-size:12.5px; font-weight:800;
+    line-height:1; white-space:nowrap;
+  }
+  #otter2Nav #ttcScriptSwitch[data-script-mode="traditional"]::before{
+    content:"Phồn ⇄ Giản";
+  }
 }

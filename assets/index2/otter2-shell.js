@@ -633,6 +633,8 @@
       var night = false;
       try { night = document.documentElement.getAttribute("data-theme") === "night"; } catch (e) {}
       var host = night ? (byId("ttcShellUtil") || byId("ttcMondlySubbar")) : (byId("ttcMondlySubbar") || byId("ttcShellUtil"));
+      var swDesk = byId("ttcScriptSwitch");
+      if (swDesk) { swDesk.style.gridArea = ""; }
       if (voice) {
         voice.style.gridArea = "";
         voice.style.order = "";
@@ -648,7 +650,15 @@
       var navR = $(".otter2-nav-right");
       var links = byId("otter2NavLinks");
       var sw = byId("ttcScriptSwitch");
-      if (sw && links && sw.parentNode !== links) links.appendChild(sw);
+      /* VONG 7 (anh Huy 2026-12-04 — khach bao nut Gian/Phon "bi
+         mat"): tra nut ve HANG 2 header, o "usw" dung cho anh khoanh
+         tron (giua nut Giao dien va pill Giong doc); khong con nam
+         trong menu nua. Nhan rut gon ve CSS ::before trong
+         otter2-plain-theme (khoi VONG 7). */
+      if (sw && navR) {
+        if (sw.parentNode !== navR) navR.appendChild(sw);
+        sw.style.gridArea = "usw";
+      }
       var slot = $(".otter2-theme-slot");
       if (slot && navR && slot.parentNode !== navR) navR.appendChild(slot);
       if (voice && navR) {
