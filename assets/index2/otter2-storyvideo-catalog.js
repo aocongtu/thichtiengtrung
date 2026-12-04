@@ -13,7 +13,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tên của tôi",
     "duration_s": 77,
     "drive_id": "1RjD5HfxPm7xfR1spCExxiOkOy13SH09b",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-01.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -24,7 +24,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Gia đình của tôi",
     "duration_s": 76.3,
     "drive_id": "1Al_O4tO15eIIKrzYm4ojfRekV0qxtREB",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-02.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -35,7 +35,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi học",
     "duration_s": 72.4,
     "drive_id": "1oG7HOeLlcsKxkdHyqu4rjf2O7-fTrnQq",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-03.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -46,7 +46,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ăn trưa",
     "duration_s": 69.4,
     "drive_id": "1SAwkjNYkgYQAC8Y6jpQB_zbsEJvaTF-D",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-04.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -57,7 +57,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Mua trái cây",
     "duration_s": 81,
     "drive_id": "1lKz8bPLTNopAmJ8HreWRwMef-Qt7F3hd",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-05.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -68,7 +68,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thời tiết hôm nay",
     "duration_s": 69.8,
     "drive_id": "1CT7-BamyEKvXSKG7IhD_vMs97fvFqmzW",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-06.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -79,7 +79,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bạn của tôi",
     "duration_s": 67.4,
     "drive_id": "1uxBKcLJwOC8vLkCpEvrnwZX-Rn6f6yj7",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-07.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -90,7 +90,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi khám bác sĩ",
     "duration_s": 66.4,
     "drive_id": "1j2ZfLp1qKQr54x-Zj1fgP54rGEt53S06",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-08.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -101,7 +101,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bây giờ là mấy giờ",
     "duration_s": 62.6,
     "drive_id": "1JSTPxXoqBS9qse058o-GJjftQ11kqztj",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-09.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -112,7 +112,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ngày thứ Bảy",
     "duration_s": 67.4,
     "drive_id": "1e2HPS-6mq01JCnd_LCi9z2FzLBHwIKky",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-10.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -123,7 +123,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "",
     "duration_s": 66.2,
     "drive_id": "1R9zmyruhir7E_mNfwcZPxKLAS79Jhq3d",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-11.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -134,7 +134,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Gọi điện thoại",
     "duration_s": 77.4,
     "drive_id": "12WTyB668Yj12c-Nrh2_8uzcQHKnC1QKT",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-12.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -145,7 +145,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lớp học tiếng Trung",
     "duration_s": 65.5,
     "drive_id": "1TX3pi4AblxxKQRBsokkMIAc9V2JgDwDg",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-13.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -156,7 +156,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Xem phim",
     "duration_s": 62.4,
     "drive_id": "1gGo_KwCfveCACdtdKFroJ_3GEbGCXUM9",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-14.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -167,7 +167,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi ga tàu",
     "duration_s": 66.8,
     "drive_id": "1SQzqOfKLFjALZ49KzIgbAVu3iEMRsbPQ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-15.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -178,7 +178,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ở cửa hàng",
     "duration_s": 68.1,
     "drive_id": "1XCk5CWckeKeHfJtUD7hFVEQxPmOAl2ZI",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-16.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -189,7 +189,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sinh nhật của tôi",
     "duration_s": 69.7,
     "drive_id": "1zSD1sFUIN4gUiXW4-zRf09SHLw1XmMZN",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-17.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -200,7 +200,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ngày mưa",
     "duration_s": 62.1,
     "drive_id": "1SmB49LRq0sX9s6VgQMT9cxJ3owCEkqzY",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-18.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -211,7 +211,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sau giờ học",
     "duration_s": 62.3,
     "drive_id": "1gjZtalnRgTZodgmuOnnGoTkc6Q3hmIdm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-19.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -222,7 +222,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Rất vui được gặp bạn",
     "duration_s": 68.3,
     "drive_id": "1DU5W3ILKSsTtoHT8GP26zDIG2Ohgzb4a",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-20.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -233,7 +233,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bạn của tôi",
     "duration_s": 69.2,
     "drive_id": "1jKOSAsTFgp1fv0ZLPIeYE2DVmSFWLYVD",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-21.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -244,7 +244,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hôm nay thời tiết rất đẹp",
     "duration_s": 69.3,
     "drive_id": "1ypkfl2UP-sGnDIvXtVkwOgZzImF1PuV7",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-22.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -255,7 +255,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tôi thích uống trà",
     "duration_s": 67.8,
     "drive_id": "1mX0kc0lTHGE7HlZaJeY2yQqO_LfxK_Y2",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-23.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -266,7 +266,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi cửa hàng mua đồ",
     "duration_s": 78.7,
     "drive_id": "1eJME77C0Qtvaco6Ectu32qylFYS2CJ6O",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-24.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -277,7 +277,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cô giáo của tôi",
     "duration_s": 62.3,
     "drive_id": "1TCKPXtRo-c-3oM2ZKJcNrYiQGVPin_ZH",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-25.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -288,7 +288,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Buổi tối xem ti vi",
     "duration_s": 74.8,
     "drive_id": "1O_qnF3xNm8z50Sskut3sl-CkPlEQCVyh",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-26.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -299,7 +299,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Gọi điện thoại",
     "duration_s": 63.8,
     "drive_id": "1r5Ubl20ZZUQ9je50t0gEZ9J3MhHOGe8_",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-27.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -310,7 +310,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tôi có một con mèo",
     "duration_s": 65.6,
     "drive_id": "1QARul5mhHYvoeG2dpuMScEmFCSCa9isn",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-28.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -321,7 +321,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Xin hỏi, nhà vệ sinh ở đâu",
     "duration_s": 74,
     "drive_id": "1nG4lXRQWDh7vOQn8REj5tYWHjGiz6Ytu",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-29.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -332,7 +332,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ngày mai là sinh nhật",
     "duration_s": 67.4,
     "drive_id": "1r70XspJUI2d_9xsttEe-OkLHxxZHAsoG",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk1-30.mp4",
+    "stream": "https://pub-11a16f08e4154165a1468578f8b97296.r2.dev/hsk1-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
@@ -345,7 +345,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Kế hoạch cuối tuần",
     "duration_s": 132.7,
     "drive_id": "1aVJTrwiKlwIj-dSmRE3A_gFDy2lHxLad",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-01.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -356,7 +356,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lần đầu đi tàu điện ngầm",
     "duration_s": 152.4,
     "drive_id": "16FbB3xzbjdNAnJco3x96SFfxS4LTMsNf",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-02.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -367,7 +367,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sau khi bị ốm",
     "duration_s": 147.2,
     "drive_id": "1mOW3_54fCIlMYN8u0Lx4Bi27ZGnyDrJT",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-03.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -378,7 +378,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Mua quà sinh nhật",
     "duration_s": 152.4,
     "drive_id": "1C5Iw7htjDESPsQy9laLhkZiIt85mPWdq",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-04.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -389,7 +389,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Gọi món ở quán ăn",
     "duration_s": 142.8,
     "drive_id": "1-rxbJqQJsxbHsyZteraWnP9_EuMihpLl",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-05.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -400,7 +400,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Vận động",
     "duration_s": 166.9,
     "drive_id": "1423tJgP8CMPbRByX3loG2SUWkWNElEzL",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-06.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -411,7 +411,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Gọi điện đặt phòng",
     "duration_s": 147.7,
     "drive_id": "1e6djx2SFdkA-M0N91WDlcZvoxNLU7VHi",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-07.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -422,7 +422,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học nấu ăn",
     "duration_s": 153.8,
     "drive_id": "12AfNwssfaAJ6foKrBydVfZZBGT0HGABE",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-08.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -433,7 +433,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Xem trận đấu",
     "duration_s": 164.8,
     "drive_id": "1ogzxInS1oYhTb0Fy8UmSINXAhWVb1Boi",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-09.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -444,7 +444,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ra sân bay đón người",
     "duration_s": 167.6,
     "drive_id": "1KHt8xpkqybNK9RI2KEqxTGKFbEe7sRVt",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-10.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -455,7 +455,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thư viện",
     "duration_s": 149.8,
     "drive_id": "18q5zbztXlotK0Jv6V76bO0ZaQuJcH47k",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-11.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -466,7 +466,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thời tiết thay đổi",
     "duration_s": 137.3,
     "drive_id": "11d4vsk8oCblTgRUNcOtS3dYfLxBheYdd",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-12.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -477,7 +477,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bạn học mới",
     "duration_s": 138.7,
     "drive_id": "1B0cemcWthLfiCX8_wUfp5bnhNHL5ceSH",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-13.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -488,7 +488,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học trên mạng",
     "duration_s": 142.1,
     "drive_id": "19pVbsWAUh-HGg4CVo2CBEYcQLJQ5xT_u",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-14.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -499,7 +499,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Dọn phòng",
     "duration_s": 146.7,
     "drive_id": "1xAgBXIvUjGtNKo7geS8tUYdjMZ9h7v4I",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-15.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -510,7 +510,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hỏi đường",
     "duration_s": 136.6,
     "drive_id": "1fabVHC7SlJIK7oPthMd7AJz6Iyfhh7FL",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-16.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -521,7 +521,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Nuôi thú cưng",
     "duration_s": 150.5,
     "drive_id": "13unAtr4eZtqBHNHLqEhj0lkGpc76N0Cm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-17.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -532,7 +532,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trước kỳ thi",
     "duration_s": 148.1,
     "drive_id": "1Eye-Drp2W4HApXRxCO5XGuOJRr_e-0qa",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-18.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -543,7 +543,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trở về sau chuyến du lịch",
     "duration_s": 132.8,
     "drive_id": "1ydJBQs8Kmcqa-s6sQSvavHbzYa8Pmj6w",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-19.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -554,7 +554,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Giúp hàng xóm",
     "duration_s": 142.8,
     "drive_id": "1k1NdQRfsdNxzqph7feQw89BVq_6H9vum",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-20.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -565,7 +565,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cùng đến thư viện",
     "duration_s": 135.7,
     "drive_id": "1HIYIE_rOSjmbIyVnBmsDzPWeBVeZ6IGE",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-21.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -576,7 +576,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bị cảm thì làm sao",
     "duration_s": 144.1,
     "drive_id": "1Z0XmRxME7_THXeHp9ZnraW18GQixllmA",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-22.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -587,7 +587,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một ngày chuyển nhà",
     "duration_s": 138.8,
     "drive_id": "1yccCmF15Uev1H99-Us7fgc9PYrSMvpgm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-23.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -598,7 +598,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học đi xe đạp",
     "duration_s": 134.6,
     "drive_id": "1ZMzphga5rRfulWwxEVhHAxYBuLEyUBp_",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-24.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -609,7 +609,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đồng nghiệp mới ở công ty",
     "duration_s": 142,
     "drive_id": "1_qii1RuzkLdFZ0ONFjH7LHIxfbV_5yBX",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-25.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -620,7 +620,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cuối tuần làm việc nhà",
     "duration_s": 139.8,
     "drive_id": "1qouySVlB1Z5bEL0sZ6DSSLUub2LRp-qg",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-26.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -631,7 +631,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trải nghiệm gọi món",
     "duration_s": 137.2,
     "drive_id": "1wVFLVFqx4doa4SngH4RnxUPBSMvKK5JG",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-27.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -642,7 +642,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sau khi bị lạc đường",
     "duration_s": 146.4,
     "drive_id": "1SH3IXH7bWY4LSwwzwOeoP6nQ2FPxnpEN",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-28.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -653,7 +653,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chuẩn bị cho kỳ thi",
     "duration_s": 144.9,
     "drive_id": "1Ldrr4f85O3Vv54UVFQWig_Xz_pwjYaIQ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-29.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -664,7 +664,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Viết thư cho bạn",
     "duration_s": 145.6,
     "drive_id": "1xncFPeZ1_2B7bY_cXsHXEs4hHedmRphC",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk2-30.mp4",
+    "stream": "https://pub-a8b65647f50048e5adc41804c10f8944.r2.dev/hsk2-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
@@ -677,7 +677,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đổi sang một thói quen tốt",
     "duration_s": 259.9,
     "drive_id": "1Z5-tsdhu9ksrKXtkh1UKeQTDIlQ86eB1",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-01.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -688,7 +688,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một lần hiểu lầm",
     "duration_s": 262.7,
     "drive_id": "1cGW734l3XoJiBrcGCyMtVfjMAXUxZUxm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-02.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -699,7 +699,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hiệu sách cũ trong khu dân cư",
     "duration_s": 256.1,
     "drive_id": "1OOh-ftSRLz6GPW5SR2uWQBQRLuutTLOI",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-03.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -710,7 +710,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học đi xe đạp",
     "duration_s": 260.2,
     "drive_id": "1mf_IqSb9eFTyjrOhK05x-oOoA09lGnfs",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-04.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -721,7 +721,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tham quan bảo tàng",
     "duration_s": 265.5,
     "drive_id": "1jtwxrxa21G6H85FRpdZeATvCG8TpNXtj",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-05.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -732,7 +732,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một lần phỏng vấn",
     "duration_s": 292.6,
     "drive_id": "1S1oEugR5ncJEeZNHFAMIFmgCSlXX7qyS",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-06.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -743,7 +743,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tiết kiệm nước",
     "duration_s": 258.5,
     "drive_id": "1eg_Vi-YzVvNY013_JWmFBXS67zLbureK",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-07.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -754,7 +754,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Khu vườn của ông",
     "duration_s": 282.1,
     "drive_id": "1kvXiHNrhHVMkrzJ6vRNELeqxawFwOZ6D",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-08.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -765,7 +765,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Mất rồi lại tìm thấy",
     "duration_s": 272.8,
     "drive_id": "1W5PsqyIyxygR-1KeLHNzkTkEVDZ10f2t",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-09.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -776,7 +776,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học cách ghi chép",
     "duration_s": 293.1,
     "drive_id": "1jXX6pJJZkUYJfQMTkWfY7xM2E96tQNc5",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-10.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -787,7 +787,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hội thao trường học",
     "duration_s": 347.3,
     "drive_id": "12B9yknZKKuOzV5Q4yBB_zcOD3dO5htdm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-11.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -798,7 +798,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Kinh nghiệm mua hàng online",
     "duration_s": 296.5,
     "drive_id": "1FOA08j7zksQ_DhpDqIIyjcB6y3Zbp8qs",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-12.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -809,7 +809,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Về nhà trong đêm mưa",
     "duration_s": 292,
     "drive_id": "1Kv8xANI_y1BPcl0XPzROFu9qUruGnL1u",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-13.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -820,7 +820,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trò chuyện với bố mẹ",
     "duration_s": 353,
     "drive_id": "1sgzntOuXX0C4awls3YXm-wj8ebWNyw51",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-14.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -831,7 +831,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một ngày làm tình nguyện viên",
     "duration_s": 331.8,
     "drive_id": "1sGOZn8r-EpYHszp0KBYoBz9e_FwNNauj",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-15.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -842,7 +842,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thích nghi với thành phố mới",
     "duration_s": 306.8,
     "drive_id": "1cY0oGuKcSX52Uo_7LfECRTJLjrMnMa60",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-16.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -853,7 +853,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một bộ phim tài liệu",
     "duration_s": 293.8,
     "drive_id": "1OoBhMEjGQ7f5jGfhp-Dk2CqwlGFAjH-4",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-17.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -864,7 +864,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lập kế hoạch học tập",
     "duration_s": 310.8,
     "drive_id": "1w21K3XWHK-Xzcv3R1oJbic7mvYHPYK0O",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-18.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -875,7 +875,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Giữa những người hàng xóm",
     "duration_s": 321.1,
     "drive_id": "10u0BVzV9Nq_vuvNLzJNzqcg3GNIK3ADA",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-19.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -886,7 +886,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chọn chuyên ngành",
     "duration_s": 335.1,
     "drive_id": "1XJf03uCNpcEbP1Pnq80R_-Ejwi01fQOs",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-20.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -897,7 +897,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lần đầu đi tàu cao tốc",
     "duration_s": 313.2,
     "drive_id": "1JRUWh839xrudoKTBWPn59VM4CfmtWxVb",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-21.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -908,7 +908,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tập thói quen dậy sớm",
     "duration_s": 288.4,
     "drive_id": "10lUz7TiymRxnqQ5R_i7Jgs53zU7Pu9u-",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-22.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -919,7 +919,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sống hòa thuận với hàng xóm",
     "duration_s": 293.9,
     "drive_id": "1HQPB-fI1vc8uzzWKFAlOIdLe15HGTnln",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-23.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -930,7 +930,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học nấu một món ăn",
     "duration_s": 306.3,
     "drive_id": "1LWIVN8Fxw6KRNuSC_TpXukDcy-hhAca7",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-24.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -941,7 +941,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tìm việc làm thêm",
     "duration_s": 306.9,
     "drive_id": "1or7xPSmvuk2F1Jg-JJwuVjnyyjhI4sOt",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-25.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -952,7 +952,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Giảm thời gian chơi điện thoại",
     "duration_s": 269,
     "drive_id": "1J8OBMzu8iZoxnoVesX99XSVGoAWj4p6d",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-26.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -963,7 +963,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một lần hiểu lầm",
     "duration_s": 258.2,
     "drive_id": "1X3COC7rBjPoPNFUzACew-jjp1gy5BTJD",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-27.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -974,7 +974,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chăm sóc người nhà bị ốm",
     "duration_s": 258.5,
     "drive_id": "1w3iuWtYU7Ley-IjI8m1KuU4M01ftkCVN",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-28.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -985,7 +985,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tham gia lớp sở thích",
     "duration_s": 275.3,
     "drive_id": "1o84-p-7ON69TBrIrpyPHi6OXNO0_zVGp",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-29.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -996,7 +996,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chuyện nhỏ trong chuyến đi",
     "duration_s": 266.5,
     "drive_id": "1DiywpTvOCDxNUtLVfecyAXJEAFpTrbIs",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk3-30.mp4",
+    "stream": "https://pub-01d12d308b3f4ddfa9685b2033b5d733.r2.dev/hsk3-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
@@ -1009,7 +1009,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sống chậm giữa thành phố",
     "duration_s": 329.2,
     "drive_id": "1adu1RDe9jJsvAJG2pWZ66zi3FpHo9mQA",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-01.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1020,7 +1020,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lần thuyết trình quên lời",
     "duration_s": 354.6,
     "drive_id": "1CisCdzlEJX0N5EIxz5oGPpsue2vuPxxZ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-02.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1031,7 +1031,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hai mặt của làm việc từ xa",
     "duration_s": 360.6,
     "drive_id": "1ZY_3Z-1GO93-l0dFW0a5tcN84HdRtbML",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-03.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1042,7 +1042,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Phố cũ đổi thay",
     "duration_s": 363,
     "drive_id": "1eRBiCYI2jbgSnrjNm9Hy0q3cQN51aQl_",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-04.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1053,7 +1053,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học cách nói không",
     "duration_s": 343.2,
     "drive_id": "1O6Q2ntFtP546fTqwWyCTLHsEvacZ2TE_",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-05.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1064,7 +1064,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Từ ngày biết phân loại rác",
     "duration_s": 364.5,
     "drive_id": "1yzlWznywKYpTfeHLL0fc6kFccmaoad6g",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-06.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1075,7 +1075,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi bộ lại từ đầu",
     "duration_s": 357.5,
     "drive_id": "1eGjifJgC_R7f9FiL_j6wbd6HqTIb-a1c",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-07.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1086,7 +1086,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tháng thực tập đầu tiên",
     "duration_s": 356.2,
     "drive_id": "1Y9LT5Anqw9a9QsJsGGp1g63jHvlfpmAt",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-08.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1097,7 +1097,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chiếc điện thoại của bố mẹ",
     "duration_s": 350.8,
     "drive_id": "1wXf5l_NqdmymXHuigOCHSmjI2iOhLvKm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-09.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1108,7 +1108,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Quán mì nhỏ không đổi vị",
     "duration_s": 366.1,
     "drive_id": "1dyGQfJ1j8X-xDy1dn2_sEoyBSHcTaY4O",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-10.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1119,7 +1119,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học cách nghe phê bình",
     "duration_s": 324.7,
     "drive_id": "1J_NgrM8bc_w1jhjEdd9cIsGIxPNPLo1N",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-11.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1130,7 +1130,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cách đọc một cuốn sách",
     "duration_s": 327.8,
     "drive_id": "1lXYuDuDB-lM4EgaLhz53vfWnTtA7-xZP",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-12.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1141,7 +1141,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chuyến đi ngoài kế hoạch",
     "duration_s": 330.8,
     "drive_id": "17yv68oHv_uH4bypF8ISzcgIzp3e-3_Q8",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-13.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1152,7 +1152,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Yên lặng nơi công cộng",
     "duration_s": 341.7,
     "drive_id": "1abEP3LtnBygzb7FKmU9XgbI9oEKEVbEd",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-14.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1163,7 +1163,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chọn nơi mình sống",
     "duration_s": 325.1,
     "drive_id": "1jYq1y7dcrmeFKThHEgpTd1GT7y9qCKC0",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-15.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1174,7 +1174,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Người ít nói trong nhóm",
     "duration_s": 327.8,
     "drive_id": "1IXUl54LU_MoLB51iWrRX7ZPWo5lwuB6w",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-16.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1185,7 +1185,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tiết kiệm đâu phải keo kiệt",
     "duration_s": 328.3,
     "drive_id": "1MiIADbH0A5JFXUOXbv5bT2hRoFIZ3Oaq",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-17.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1196,7 +1196,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chậm lại mười giây",
     "duration_s": 329.2,
     "drive_id": "1P3A4Zaz8fi-zlr2YJ-7pgvBXnB32QDMU",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-18.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1207,7 +1207,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Giữ lấy một sở thích",
     "duration_s": 324.2,
     "drive_id": "1T0nVWOTMAvfJFezNFscJ5EGWZCJxvppE",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-19.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1218,7 +1218,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lòng tin đến từ từ",
     "duration_s": 333.2,
     "drive_id": "1V8w_XVNc4QGHavSwLuzjAP7kiCXqFqmN",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-20.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1229,7 +1229,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Những lá thư viết tay",
     "duration_s": 328.7,
     "drive_id": "1rcCZsieusueOjnM8m1XyI9cZ_erjjZaf",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-21.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1240,7 +1240,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đồ cũ, chuyện mới",
     "duration_s": 341.2,
     "drive_id": "1rXJ-QT-dYUEGlNjvm7bLhagEtuH_Vorf",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-22.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1251,7 +1251,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hai người bạn làm việc ở nhà",
     "duration_s": 339,
     "drive_id": "1u6RDRbb1-w88fZ3wIbJCcF1rgassBCc_",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-23.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1262,7 +1262,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bài học từ một tiết dạy hỏng",
     "duration_s": 341.6,
     "drive_id": "1mlJ6vm8bDhGaQyAAE24pNM53J7q72IqZ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-24.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1273,7 +1273,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Khu vườn chung của xóm",
     "duration_s": 336.6,
     "drive_id": "1rhEFOhunsc7-SPt737ee039oxahmLSZk",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-25.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1284,7 +1284,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bốn tiêu chí chọn ngành",
     "duration_s": 364.7,
     "drive_id": "11rrqsFG55j8V_rMt0qvwRC7ZxFp3iB0b",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-26.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1295,7 +1295,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tìm lại sự kiên nhẫn",
     "duration_s": 359.1,
     "drive_id": "1yIcd9_-vLV0VySgtSkw2HlO35tNH3lPT",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-27.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1306,7 +1306,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lời xin lỗi thật lòng",
     "duration_s": 360.7,
     "drive_id": "1DFimu54OCHFvZp_-FOX44eIbYsluCbqx",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-28.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1317,7 +1317,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đi chợ hay mua online?",
     "duration_s": 353.7,
     "drive_id": "12s2DvAbrKc60hmAW_47O4J65UMJSo8oT",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-29.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1328,7 +1328,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cây đàn đợi mười năm",
     "duration_s": 371.3,
     "drive_id": "18FgWL78ezNIY4VOPXOH1-_YYUUIhmpRs",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk4-30.mp4",
+    "stream": "https://pub-e22853e064ca4f31b17a1a7d4b418dc5.r2.dev/hsk4-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
@@ -1341,7 +1341,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trả lại sự tập trung cho tôi",
     "duration_s": 392.1,
     "drive_id": "1EcGV8PctcqoQHoJRPxIEXCREYu9-XuUd",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-01.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1352,7 +1352,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cuộc tranh luận về cây cầu",
     "duration_s": 384.2,
     "drive_id": "13hB1IxSoS8VOZIVSdq6fJuxJZ3kAKbLO",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-02.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1363,7 +1363,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ca đêm của bác sĩ thực tập",
     "duration_s": 366.1,
     "drive_id": "1y4Nrc-n5xcGIC_wKBlCgnHsWlkeZTW0t",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-03.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1374,7 +1374,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Căn tin cộng đồng",
     "duration_s": 394.3,
     "drive_id": "16rZxF10fB6-LXirwH7jApEKEzcVOWI6l",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-04.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1385,7 +1385,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hiểu lại về cạnh tranh",
     "duration_s": 370.8,
     "drive_id": "1vNXIKnwRpwTMi3qqYZPDwnZNqC8uEe-A",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-05.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1396,7 +1396,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Nơi đến của quần áo cũ",
     "duration_s": 378.3,
     "drive_id": "1iYS7KtObk1IGx13E-I_MtSTYBeBi340m",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-06.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1407,7 +1407,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Phương ngữ và tiếng phổ thông",
     "duration_s": 369.3,
     "drive_id": "1otEyXQ12RODN3ab_Ap3UbU6DHI29Ce8l",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-07.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1418,7 +1418,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Khởi nghiệp thất bại",
     "duration_s": 413.7,
     "drive_id": "1KEKZmzdUv42Z18-El7jJHtnM8_donW8z",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-08.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1429,7 +1429,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bảo tàng mở cửa ban đêm",
     "duration_s": 395.8,
     "drive_id": "1oSI0KFMkI18B6q3d5ocQmp1__l2vOFl7",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-09.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1440,7 +1440,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thăm hỏi từ xa",
     "duration_s": 414.1,
     "drive_id": "1pvcHqLtP4LOSCfCihdlf8Xjtw2Z3heDg",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-10.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1451,7 +1451,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Những điều dữ liệu không thể nói rõ",
     "duration_s": 374.6,
     "drive_id": "1s_3Cxb9ayiikWCImQNzxp3bnjh0AKOoV",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-11.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1462,7 +1462,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tiền tiêu vặt của đứa trẻ",
     "duration_s": 399.5,
     "drive_id": "1U89yhybjEYrfDEpgzVN36kMqEx9awn-2",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-12.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1473,7 +1473,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Xe buýt đêm",
     "duration_s": 402.2,
     "drive_id": "1a_5MZlvC2klfAwsFMFz4drLqeQKQ6b3v",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-13.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1484,7 +1484,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ghi chú trong sách cũ",
     "duration_s": 378.2,
     "drive_id": "1XUS0qgGIMIf79W_cjApaMz4DstXgzO3p",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-14.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1495,7 +1495,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ngôi trường bên cạnh nhà máy",
     "duration_s": 374.8,
     "drive_id": "1hg0yOOU82k30er16I3g5iMFSoy6nTw3L",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-15.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1506,7 +1506,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Học một nghề tay",
     "duration_s": 382.8,
     "drive_id": "14JSHskMQocMrims0UuFg_6pWVyOuNuVy",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-16.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1517,7 +1517,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Độ dài của kỳ nghỉ",
     "duration_s": 355.8,
     "drive_id": "1WklijapPjyrNQ3D2HGO2y0c8Z_91Vgxm",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-17.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1528,7 +1528,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sự thay đổi ở thư viện công cộng",
     "duration_s": 405.4,
     "drive_id": "1FjqJZjA5swXZNPOnjFuSEZw7WhzkpCji",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-18.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1539,7 +1539,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ứng dụng thời tiết",
     "duration_s": 392.8,
     "drive_id": "1FTf0Cls1einrCy_jNdSpYYkiDL3ItQXx",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-19.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1550,7 +1550,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Đàn piano của hàng xóm",
     "duration_s": 417.6,
     "drive_id": "1fYfm62z3vT0XAcqgKMtMe-t0YBGYQfoD",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-20.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1561,7 +1561,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lựa chọn trong thời đại quá tải thông tin",
     "duration_s": 404.3,
     "drive_id": "1eXBkaQoyQz011L-L5nI8XptK-wkO5Q8q",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-21.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1572,7 +1572,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Trước khi viết thất bại vào CV",
     "duration_s": 413.1,
     "drive_id": "1gtN32wGyX-HczKn1Hb_pPLZlYsjbOYSl",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-22.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1583,7 +1583,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lòng tốt của người lạ trong thành phố",
     "duration_s": 396.7,
     "drive_id": "1dnqxef4USXNMslcirIU442dMPs_Zh-mP",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-23.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1594,7 +1594,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Vì sao chúng ta cần buồn chán",
     "duration_s": 395.8,
     "drive_id": "1ZY6orXt0xVprOnnYlMaCrfu-5uVqtJD3",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-24.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1605,7 +1605,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Vì sao họp gia đình lại khó mở",
     "duration_s": 388.9,
     "drive_id": "1ZWIX9pdwkext1kJGYVQlYxgsFbMC334o",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-25.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1616,7 +1616,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Phụ thuộc vào tiện ích công nghệ",
     "duration_s": 386.3,
     "drive_id": "12QHw70SE0yn5ScWymv-C8l8GAN2CYTQM",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-26.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1627,7 +1627,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Một lần chuyển hướng nghề nghiệp",
     "duration_s": 378.5,
     "drive_id": "1OFA82KkqZ3EQr2DggYu4BR9DTWG52uCV",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-27.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1638,7 +1638,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tương lai của thư viện công cộng",
     "duration_s": 411.3,
     "drive_id": "1BSiFjmB2zM9hfpbeYwcH7vOJWqZy5jYJ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-28.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1649,7 +1649,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lao động cảm xúc và công việc dịch vụ",
     "duration_s": 420.9,
     "drive_id": "1GLgVg2eI992rynTJYfPMz_ImdI_ngmXZ",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-29.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1660,7 +1660,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chia mục tiêu thành các bước kiểm tra được",
     "duration_s": 400,
     "drive_id": "1BKd3Erd3Zhz-28GLHBtjCC44qIkbsX40",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk5-30.mp4",
+    "stream": "https://pub-d6b7eec9b4af4a2da503bc3d354847f3.r2.dev/hsk5-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
@@ -1673,7 +1673,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ranh giới của tiêu chuẩn",
     "duration_s": 544.2,
     "drive_id": "1vCg4tnAwgHcMfj4j_aqlYZve5VpXohCB",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-01.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-01.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1684,7 +1684,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bản báo cáo không được áp dụng",
     "duration_s": 548.6,
     "drive_id": "1PsbnyqP26xvxEnKlg4JAVmx70wI9AaRD",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-02.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-02.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1695,7 +1695,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Số hóa ký ức của một thành phố",
     "duration_s": 555.9,
     "drive_id": "187yMcC-ohewdEgqlN_ojc6vijdp94XcW",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-03.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-03.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1706,7 +1706,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Quản lý bệnh mạn tính",
     "duration_s": 553.5,
     "drive_id": "1NsJ5d6vv5id-jtkHiM7EWu2kFC2rAPse",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-04.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-04.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1717,7 +1717,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Vị trí của nghệ thuật công cộng",
     "duration_s": 522.6,
     "drive_id": "1-XkzhP3KVtWUS1NbjutTEsPOOAnRGpMr",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-05.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-05.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1728,7 +1728,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Thực đơn do thuật toán gợi ý",
     "duration_s": 558.8,
     "drive_id": "1xhrEm2XJWEbs7JDq8AmqpQXG6IHiTxRP",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-06.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-06.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1739,7 +1739,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ba thế hệ dưới một mái nhà",
     "duration_s": 572,
     "drive_id": "1G3fUQIDRQ44rR9OfHTWI3V7wFC7j-nty",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-07.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-07.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1750,7 +1750,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sức nặng của bằng chứng",
     "duration_s": 543.1,
     "drive_id": "1b2RSJIqzmsPD-2C0O8EUe8XYwauiEmKj",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-08.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-08.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1761,7 +1761,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sửa chữa thay vì thay mới",
     "duration_s": 569.9,
     "drive_id": "1eUSxFLdTOIhH9-KgSuxCRBszoVkB3p-O",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-09.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-09.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1772,7 +1772,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bản ghi thất bại trong trường học",
     "duration_s": 572.6,
     "drive_id": "1NJQB627Nb_yETf_-uGAsszdmJbltNg9t",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-10.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-10.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1783,7 +1783,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Ranh giới của tình nguyện viên",
     "duration_s": 568.9,
     "drive_id": "1fxu02DTo4ugxkacKK58WagHhqiWAt0Wr",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-11.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-11.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1794,7 +1794,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Lớp học qua mạng ở trường làng",
     "duration_s": 579.1,
     "drive_id": "1NrbCylrZyycvCYUpU1vItyhzgLnRzqhU",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-12.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-12.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1805,7 +1805,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sự lạm dụng dữ liệu công khai",
     "duration_s": 531.3,
     "drive_id": "1O45bUvy7uiIDjSOQzCAahzZ5ZEfXtl1s",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-13.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-13.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1816,7 +1816,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chuyển nghề ở tuổi ba mươi lăm",
     "duration_s": 585.1,
     "drive_id": "1gJhrtWme2qJ4pg0rpQacQUFr3p3Zht5l",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-14.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-14.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1827,7 +1827,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Hòa giải ở khu dân cư",
     "duration_s": 550.7,
     "drive_id": "1sQre02opVtkk4F1eUtEewolyab7-m_p8",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-15.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-15.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1838,7 +1838,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Mẫu của nghiên cứu",
     "duration_s": 544.1,
     "drive_id": "1NQKyOnNFsLnVmViYRbdJjP3qgqhmHfg1",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-16.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-16.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1849,7 +1849,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sau khi có xe đạp chia sẻ",
     "duration_s": 548.1,
     "drive_id": "1bBayIrHMaTtZM0TsuFYnRVX9v0dVfs54",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-17.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-17.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1860,7 +1860,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cuộc họp gia đình",
     "duration_s": 570.1,
     "drive_id": "1mAbQobbbdYiDCFOM1MBQEzsbkZv8UzvM",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-18.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-18.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1871,7 +1871,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bản sao trong bảo tàng",
     "duration_s": 554.6,
     "drive_id": "1tb2y8WsgE6LJWa0C8uHzOUgs4YAvgZKC",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-19.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-19.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1882,7 +1882,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Bằng chứng của thói quen",
     "duration_s": 582.1,
     "drive_id": "1Lv77E7qsJWn-_a_mbyM2LsX8BGFCzuvO",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-20.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-20.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1893,7 +1893,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Biên bản họp còn thiếu điều gì",
     "duration_s": 543.6,
     "drive_id": "1ydgEbh0ipPzJIXMBqitzdnro484TCFVL",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-21.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-21.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1904,7 +1904,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Tác dụng phụ của chỉ số hiệu suất",
     "duration_s": 572.3,
     "drive_id": "1X9b6SqIVKNBkOOgU8N-hQLwUHi3Vbz7X",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-22.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-22.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1915,7 +1915,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Biến phản hồi thành cải tiến",
     "duration_s": 576.3,
     "drive_id": "1lFOiSa2LEX7RBvRXxuF54rvpM4qVfJZa",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-23.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-23.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1926,7 +1926,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Khi ý kiến chuyên gia xung đột với lẽ thường",
     "duration_s": 573.7,
     "drive_id": "1eViTGPCcq5r9EwWdxnRpaqte_tCs0IlS",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-24.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-24.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1937,7 +1937,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Nguyên nhân thật sự của việc hoãn dự án",
     "duration_s": 549,
     "drive_id": "1KOn3Gh-1IP-hhwi78Dxru5JT66QQ0n_t",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-25.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-25.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1948,7 +1948,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Chừng mực của việc công khai thông tin",
     "duration_s": 530.2,
     "drive_id": "15nFpae244ZZEMKZtA7hNxhzXTGPQVICX",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-26.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-26.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1959,7 +1959,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Vì sao đào tạo không hiệu quả",
     "duration_s": 548.4,
     "drive_id": "15RV5E-SzStOrOZ4BaHPjBWIZ24t2xASb",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-27.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-27.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1970,7 +1970,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Cái bẫy của khảo sát hài lòng khách hàng",
     "duration_s": 574.6,
     "drive_id": "1rQ3JhK-GEEhFAVjti8C5TLhL0qvy1B_b",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-28.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-28.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    },
@@ -1981,7 +1981,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Nguy cơ khi viết ngoại lệ thành quy tắc",
     "duration_s": 576.9,
     "drive_id": "1fYZIV3sNlzyDMelORvgZpBtqwjmYZG1R",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-29.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-29.mp4",
     "voice": "google:cmn-CN-Wavenet-B",
     "voice_label": "Giọng Google · Nam"
    },
@@ -1992,7 +1992,7 @@ window.OTTER2_STORYVIDEO_CATALOG = {
     "title_vi": "Sự ăn ý và hiểu lầm trong hợp tác",
     "duration_s": 566.5,
     "drive_id": "1Mmd9cEZ5HpimlgUoFMjfNB385Yiqv7Mn",
-    "stream": "https://pub-43d81bf885fe445482636a4825caf4ba.r2.dev/hsk6-30.mp4",
+    "stream": "https://pub-52151653578d4b49b1fd447325f0dbf4.r2.dev/hsk6-30.mp4",
     "voice": "google:cmn-CN-Wavenet-A",
     "voice_label": "Giọng Google · Nữ"
    }
