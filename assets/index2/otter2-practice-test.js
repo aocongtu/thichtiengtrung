@@ -726,24 +726,38 @@ function preloadTestTts(){
       var txt0 =
         String(cur.h);
 
+      /* Tải sẵn hỏng (trạm chập chờn theo quãng): thử lại thầm lặng
+         sau 4 giây rồi 10 giây nữa cho chính câu đang hiện, để lúc
+         bấm Nghe thường đã có sẵn giọng mạng mà phát ngay. */
+
+      var tryPrefetchAgain =
+        function(delay, left){
+
+          setTimeout(function(){
+
+            if(testIndex !== idx0) return;
+
+            if(testTtsCache[txt0]) return;
+
+            if(testTtsLocked()) return;
+
+            testTtsFetchUrl(txt0).then(function(u2){
+
+              if(u2) return;
+
+              if(left > 1) tryPrefetchAgain(10000, left - 1);
+
+            });
+
+          }, delay);
+
+        };
+
       testTtsFetchUrl(txt0).then(function(u){
 
         if(u) return;
 
-        /* Tải sẵn hỏng (trạm chập chờn): 4 giây sau thử lại 1 lần cho
-           chính câu đang hiện, để lúc bấm Nghe đã có sẵn giọng mạng. */
-
-        setTimeout(function(){
-
-          if(testIndex !== idx0) return;
-
-          if(testTtsCache[txt0]) return;
-
-          if(testTtsLocked()) return;
-
-          testTtsFetchUrl(txt0);
-
-        }, 4000);
+        tryPrefetchAgain(4000, 2);
 
       });
 
