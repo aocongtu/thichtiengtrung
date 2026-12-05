@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Đặt lại mật khẩu — Thích Tiếng Trung 3.0</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; background: #F7F8FA; color: #3C4756; min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+  .card { background: #fff; border: 1px solid #E3E8EF; border-radius: 16px; max-width: 420px; width: 100%; padding: 28px 24px; box-shadow: 0 8px 30px rgba(22,40,63,.08); }
+  h1 { color: #16283F; font-size: 22px; margin: 0 0 6px; }
+  .sub { font-size: 14px; margin: 0 0 18px; line-height: 1.5; }
+  label { display: block; font-size: 13px; font-weight: 600; color: #16283F; margin: 14px 0 6px; }
+  input { width: 100%; padding: 12px; border: 1px solid #E3E8EF; border-radius: 10px; font-size: 15px; }
+  input:focus { outline: 2px solid #F97316; outline-offset: 0; border-color: #F97316; }
+  button { width: 100%; margin-top: 20px; padding: 13px; background: #F97316; color: #fff; border: none; border-radius: 10px; font-size: 16px; font-weight: 700; cursor: pointer; }
+  button:disabled { opacity: .6; cursor: wait; }
+  .msg { margin-top: 16px; font-size: 14px; line-height: 1.5; min-height: 20px; }
+  .msg.error { color: #b91c1c; }
+  .msg.success { color: #15803d; }
+  .home { display: none; margin-top: 14px; text-align: center; }
+  .home a { color: #2563eb; font-weight: 600; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Đặt lại mật khẩu</h1>
+    <p class="sub">Nhập mật khẩu mới cho tài khoản Thích Tiếng Trung 3.0 của bạn. Xong là đăng nhập lại được ngay.</p>
+    <div id="form">
+      <label for="pw1">Mật khẩu mới (ít nhất 6 ký tự)</label>
+      <input id="pw1" type="password" autocomplete="new-password" />
+      <label for="pw2">Nhập lại mật khẩu mới</label>
+      <input id="pw2" type="password" autocomplete="new-password" />
+      <button id="submit" type="button">Lưu mật khẩu mới</button>
+    </div>
+    <p class="msg" id="msg" aria-live="polite"></p>
+    <p class="home" id="home"><a href="https://thichtiengtrung.ap.vn/">← Về trang chủ để đăng nhập</a></p>
+  </div>
+<script>
+(function () {
+  var API = "https://ttc-api.aocongtu34.workers.dev";
+  var token = new URLSearchParams(location.search).get("token") || "";
+  var msg = document.getElementById("msg");
+  var btn = document.getElementById("submit");
+  function show(text, kind) { msg.textContent = text; msg.className = "msg " + (kind || ""); }
+  if (!token) {
+    show("Link này thiếu mã đặt lại mật khẩu. Hãy mở đúng link trong email, hoặc vào web bấm Quên mật khẩu để lấy link mới.", "error");
+    btn.disabled = true;
+    return;
+  }
+  btn.addEventListener("click", async function () {
+    var pw1 = document.getElementById("pw1").value || "";
+    var pw2 = document.getElementById("pw2").value || "";
+    if (pw1.length < 6) { show("Mật khẩu mới cần ít nhất 6 ký tự.", "error"); return; }
+    if (pw1 !== pw2) { show("Hai ô mật khẩu chưa khớp nhau. Bạn kiểm tra lại nhé.", "error"); return; }
+    btn.disabled = true;
+    btn.textContent = "Đang lưu…";
+    try {
+      var res = await fetch(API + "/api/db/auth/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ token: token, password: pw1 })
+      });
+      var payload = null;
+      try { payload = await res.json(); } catch (e) {}
+      if (!res.ok) {
+        show((payload && payload.error && payload.error.message) || "Chưa đặt lại được. Hãy thử lại sau giây lát.", "error");
+        btn.disabled = false;
+        btn.textContent = "Lưu mật khẩu mới";
+        return;
+      }
+      document.getElementById("form").style.display = "none";
+      show("Đặt lại mật khẩu thành công! 🎉 Bạn đăng nhập bằng mật khẩu mới nhé.", "success");
+      document.getElementById("home").style.display = "block";
+    } catch (e) {
+      show("Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại nhé.", "error");
+      btn.disabled = false;
+      btn.textContent = "Lưu mật khẩu mới";
+    }
+  });
+})();
+</script>
+</body>
+</html>
