@@ -1206,8 +1206,32 @@
     if (signupTab) signupTab.addEventListener("click", function () {
       setAuthTab("signup");
     });
+    async function forgotPassword() {
+      var email = normalizeEmail(($("otter2LoginEmail") || {}).value || "");
+      var msg = $("otter2AuthMsg");
+      if (!email) {
+        setMsg(msg, "Bạn nhập email vào ô Email ở trên trước, rồi bấm lại Quên mật khẩu nhé.", "error");
+        return;
+      }
+      if (!window.ttcApi || !window.ttcApi.forgotPassword) {
+        setMsg(msg, "Chưa kết nối được máy chủ. Thử lại sau giây lát nhé.", "error");
+        return;
+      }
+      var btn = $("otter2ForgotBtn");
+      if (btn) btn.disabled = true;
+      try {
+        await window.ttcApi.forgotPassword(email);
+        setMsg(msg, "Đã ghi nhận! Nếu email này có tài khoản, link đặt lại mật khẩu sẽ được gửi tới " + email + " trong ít phút. Nhớ kiểm tra cả hộp thư rác (Spam) nhé.", "success");
+      } catch (e) {
+        setMsg(msg, "Gửi yêu cầu chưa được. Kiểm tra mạng rồi thử lại nhé.", "error");
+      } finally {
+        if (btn) btn.disabled = false;
+      }
+    }
     var loginSubmit = $("otter2LoginSubmit");
     if (loginSubmit) loginSubmit.addEventListener("click", loginUser);
+    var forgotBtn = $("otter2ForgotBtn");
+    if (forgotBtn) forgotBtn.addEventListener("click", forgotPassword);
     var signupSubmit = $("otter2SignupSubmit");
     if (signupSubmit) signupSubmit.addEventListener("click", signupUser);
     ["otter2LoginEmail", "otter2LoginPassword"].forEach(function (id) {
