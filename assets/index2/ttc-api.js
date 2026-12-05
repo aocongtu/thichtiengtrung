@@ -111,6 +111,22 @@
     return data;
   }
 
+  async function forgotPassword(email) {
+    return request("/api/db/auth/forgot", {
+      method: "POST",
+      auth: false,
+      body: { email: email }
+    });
+  }
+
+  async function resetPassword(token, password) {
+    return request("/api/db/auth/reset", {
+      method: "POST",
+      auth: false,
+      body: { token: token, password: password }
+    });
+  }
+
   async function logout() {
     try {
       return await request("/api/db/auth/logout", { method: "POST", body: {} });
@@ -258,6 +274,8 @@
     clearToken: clearToken,
     signup: signup,
     login: login,
+    forgotPassword: forgotPassword,
+    resetPassword: resetPassword,
     logout: logout,
     me: me,
     premiumCheck: premiumCheck,
