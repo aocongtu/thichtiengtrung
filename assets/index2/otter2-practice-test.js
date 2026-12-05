@@ -718,7 +718,36 @@ function preloadTestTts(){
     var cur =
       testQuestions[testIndex];
 
-    if(cur && cur.h) testTtsFetchUrl(String(cur.h));
+    if(cur && cur.h){
+
+      var idx0 =
+        testIndex;
+
+      var txt0 =
+        String(cur.h);
+
+      testTtsFetchUrl(txt0).then(function(u){
+
+        if(u) return;
+
+        /* Tải sẵn hỏng (trạm chập chờn): 4 giây sau thử lại 1 lần cho
+           chính câu đang hiện, để lúc bấm Nghe đã có sẵn giọng mạng. */
+
+        setTimeout(function(){
+
+          if(testIndex !== idx0) return;
+
+          if(testTtsCache[txt0]) return;
+
+          if(testTtsLocked()) return;
+
+          testTtsFetchUrl(txt0);
+
+        }, 4000);
+
+      });
+
+    }
 
     var nxt =
       testQuestions[testIndex + 1];
@@ -928,6 +957,44 @@ function sayTestAnswer(){
 
       };
 
+    /* Trạm chập chờn theo quãng vài giây: lần tải hỏng thì chờ 2.5 giây
+       thử lại 1 lần nữa rồi mới chịu rơi về giọng máy (2026-12-05). */
+
+    const delayedRetry =
+      function(){
+
+        setTimeout(function(){
+
+          if(gen !== testTtsGen) return;
+
+          testTtsFetchUrl(text).then(function(url3){
+
+            if(gen !== testTtsGen) return;
+
+            if(url3){
+
+              testTtsFails =
+                0;
+
+              testTtsLockUntil =
+                0;
+
+              playUrl(url3);
+
+              return;
+
+            }
+
+            testTtsNoteFail();
+
+            sayTestAnswerDevice(w);
+
+          });
+
+        }, 2500);
+
+      };
+
     if(testTtsCache[text]){
 
       playUrl(testTtsCache[text]);
@@ -979,9 +1046,7 @@ function sayTestAnswer(){
 
           }
 
-          testTtsNoteFail();
-
-          sayTestAnswerDevice(w);
+          delayedRetry();
 
         });
 
@@ -989,9 +1054,7 @@ function sayTestAnswer(){
 
       }
 
-      testTtsNoteFail();
-
-      sayTestAnswerDevice(w);
+      delayedRetry();
 
     });
 
