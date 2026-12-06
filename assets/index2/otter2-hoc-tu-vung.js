@@ -200,28 +200,41 @@
     if (voiceName === "Zephyr" && !_ttsStaticMiss[key] &&
         window.crypto && crypto.subtle && window.TextEncoder) {
       return sha256Hex(key).then(function (hex) {
-        var ctrl = null, timer = null;
-        try {
-          ctrl = new AbortController();
-          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 5000);
-        } catch (e) { ctrl = null; timer = null; }
-        var opts = {};
-        if (ctrl) opts.signal = ctrl.signal;
-        return fetch(TTS_STATIC_BASE + "/" + hex + ".mp3", opts).then(function (r) {
-          if (timer) { clearTimeout(timer); timer = null; }
-          if (!r.ok) throw new Error("static " + r.status);
-          return r.blob();
-        });
-      }).then(function (blob) {
-        var url = URL.createObjectURL(blob);
-        _ttsCache[key] = url;
-        return url;
+        return probeStaticUrl(TTS_STATIC_BASE + "/" + hex + ".mp3", key);
       }).catch(function () {
         _ttsStaticMiss[key] = true;
         return fetchTtsViaStation(text, voiceName, lang, key);
       });
     }
     return fetchTtsViaStation(text, voiceName, lang, key);
+  }
+  /* Thử file tĩnh bằng chính phần tử Audio: phát media chéo origin
+     KHÔNG cần CORS (giống cách web phát video truyện từ R2), trong
+     khi fetch() bị chặn vì r2.dev không trả header
+     Access-Control-Allow-Origin (đã kiểm chứng 2026-12-06). Tải được
+     dữ liệu đầu tiên = file có thật -> ghi _ttsCache bằng URL tĩnh
+     luôn (phát lại từ HTTP cache của trình duyệt); lỗi hoặc quá 5
+     giây = chưa dựng -> reject để rơi xuống trạm. */
+  function probeStaticUrl(url, key) {
+    return new Promise(function (resolve, reject) {
+      var a = new Audio();
+      var done = false;
+      var timer = setTimeout(function () { finish(false); }, 5000);
+      function finish(ok) {
+        if (done) return;
+        done = true;
+        clearTimeout(timer);
+        a.onloadeddata = null;
+        a.onerror = null;
+        try { a.removeAttribute("src"); a.load(); } catch (e) {}
+        if (ok) { _ttsCache[key] = url; resolve(url); }
+        else reject(new Error("static miss"));
+      }
+      a.onloadeddata = function () { finish(true); };
+      a.onerror = function () { finish(false); };
+      a.preload = "auto";
+      a.src = url;
+    });
   }
   /* Tải âm thanh TTS về objectURL và ghi _ttsCache. Có timeout 7 giây
      phía client (AbortController): trạm đơ thì tự ngắt, không treo cả
