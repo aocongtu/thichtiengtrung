@@ -105,6 +105,23 @@
     access: null /* null = chưa rõ, true = có Premium/Free Trial, false = Free */
   };
 
+  /* Tuỳ chọn nghe (giọng đọc / tốc độ / đọc cả nghĩa) LƯU RIÊNG bằng khoá
+     của module để đổi giọng là NHỚ luôn qua các lần mở trang — trước đây S
+     chỉ nằm trong RAM, mỗi lần tải lại trang giọng quay về mặc định
+     "s:gctts" nên học viên tưởng "đổi giọng không ăn". Khoá này KHÔNG
+     phải khoá tiến độ học, không đụng khoá nào khác của site. */
+  var SETTINGS_KEY = "ttc_htv_settings_v1";
+  (function loadSettings() {
+    var st = lsGet(SETTINGS_KEY);
+    if (!st) return;
+    if (typeof st.voice === "string" && st.voice) S.voice = st.voice;
+    if (typeof st.speed === "string" && st.speed) S.speed = st.speed;
+    if (typeof st.readMeaning === "boolean") S.readMeaning = st.readMeaning;
+  })();
+  function saveSettings() {
+    lsSet(SETTINGS_KEY, { voice: S.voice, speed: S.speed, readMeaning: S.readMeaning });
+  }
+
   /* ---- cổng Premium theo luật chung của web: HSK 1–2 free, HSK 3–9 Premium ----
      Dùng đúng cổng sẵn có window.checkPremiumAccess / window.hasPremiumAccess
      (otter2-premium-gate.js) — cùng luồng đăng nhập/đăng ký như Lộ trình. */
@@ -157,6 +174,19 @@
     if (!isNaN(v) && v > 0) return v;
     return S.speed === "slow" ? 0.5 : (S.speed === "fast" ? 1.5 : 1);
   }
+  /* Dòng trạng thái nhỏ dưới ô chọn giọng: cho học viên BIẾT đang nghe
+     giọng nào, và khi giọng đã chọn tạm thời không phát được phải đọc
+     thay bằng giọng khác thì báo rõ — không fallback im lặng như trước. */
+  function voiceStatus(msg) {
+    var el = byId("htvVoiceStatus");
+    if (el) el.textContent = msg || "";
+  }
+  function voiceLabel() {
+    if (S.voice === "s:gctts") return "⚡ Đọc ngay · Giọng Google (dựng sẵn)";
+    if (S.voice.indexOf("g:") === 0) return "⭐ " + S.voice.slice(2) + " · Gemini AI";
+    if (S.voice.indexOf("d:") === 0) return "🔊 Giọng máy đã chọn";
+    return S.voice;
+  }
   function speakDevice(text, lang) {
     return new Promise(function (resolve) {
       if (!window.speechSynthesis || !text) { resolve(false); return; }
@@ -167,6 +197,7 @@
         if (lang !== "vi" && S.voice.indexOf("d:") === 0) {
           var uri = S.voice.slice(2), vs = deviceVoices();
           for (var vi = 0; vi < vs.length; vi++) if (vs[vi].voiceURI === uri) { v = vs[vi]; break; }
+          if (!v) voiceStatus("⚠️ Chưa thấy giọng máy đã chọn trên thiết bị này — đang dùng giọng máy mặc định.");
         }
         if (!v) v = pickDeviceVoice(u.lang);
         if (v) u.voice = v;
@@ -308,9 +339,11 @@
         return speakGemini(text, "Zephyr", lang).then(function (ok) {
           if (ok) return true;
           _geminiBrokenUntil = Date.now() + 60000;
+          voiceStatus("⚠️ Giọng mạng tạm thời không phát được — đang đọc bằng giọng máy.");
           return speakDevice(text, lang);
         });
       }
+      voiceStatus("⚠️ Giọng mạng đang nghỉ ít phút — đang đọc bằng giọng máy.");
       return speakDevice(text, lang);
     });
   }
@@ -326,6 +359,7 @@
         /* Trạm lỗi: chỉ nghỉ 60 giây rồi tự thử lại giọng mạng, thay
            cho khoá vĩnh viễn cả buổi học như trước. */
         _geminiBrokenUntil = Date.now() + 60000;
+        voiceStatus("⚠️ Giọng " + S.voice.slice(2) + " tạm thời không phát được — đang đọc bằng giọng máy.");
         return speakDevice(text, lang);
       });
     }
@@ -363,6 +397,21 @@
     try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
     if (_audio) { try { _audio.pause(); } catch (e) {} _audio = null; }
     paintPlayButtons();
+  }
+  /* Nghe thử giọng (anh Huy yêu cầu 2026-12-07 "Anh cần nghe thử được
+     luôn!"): phát câu mẫu bằng ĐÚNG giọng đang chọn, qua đúng chuỗi
+     speak() của module (file dựng sẵn -> trạm -> giọng máy). Dùng chung
+     cho nút "🔊 Nghe thử" và cho sự kiện đổi giọng (đổi là nghe luôn). */
+  var PREVIEW_ZH = "你好，我们一起学中文吧！";
+  var PREVIEW_VI = "Xin chào, chúng ta cùng học tiếng Trung nhé!";
+  function previewVoice() {
+    stopSpeak();
+    voiceStatus("🔊 Nghe thử · " + voiceLabel());
+    var chain = speak(PREVIEW_ZH, "zh");
+    if (S.readMeaning) {
+      chain = chain.then(function () { return speak(PREVIEW_VI, "vi"); });
+    }
+    return chain;
   }
 
   /* ---------------- CSS ---------------- */
@@ -435,7 +484,8 @@
       ".htv-hvbtn{margin-top:14px;background:" + BLUE + ";color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15.5px;font-weight:800;cursor:pointer}",
       ".htv-hvbtn.off{background:#eef1f6;color:#5b6a7d;border:1px solid #d8e0ec}",
       ".htv-count{color:#5b6a7d;font-size:15px;margin:16px 2px 4px}",
-      ".htv-wrow{display:flex;gap:10px;padding:13px 6px;border-bottom:1px solid #edf0f5;align-items:flex-start;border-radius:10px;cursor:pointer}",
+      ".htv-wrow{display:flex;gap:10px;padding:13px 6px;border-bottom:1px solid #edf0f5;align-items:flex-start;border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 88px}",
+      ".htv-voicestatus{font-size:13.5px;color:#63738a;margin-top:6px;min-height:18px}",
       ".htv-wrow:hover{background:#f7f9fc}",
       ".htv-wrow.playing{box-shadow:inset 0 0 0 999px rgba(255,255,255,.25)}",
       ".htv-idx{color:#8b98a9;font-size:14px;min-width:26px;text-align:right;padding-top:9px}",
@@ -543,7 +593,9 @@
       '<button type="button" class="htv-mode wide" data-htv-mode="review">⭐ Từ cần ôn <small>· Review</small> (<span id="htvReviewCount">0</span>)</button>' +
       "</div>" +
       '<div class="htv-row"><span class="htv-lab">🔊 Giọng đọc <small>· Voice</small></span>' +
-      '<select id="htvVoice" class="htv-sel">' + voiceOptionsHtml() + "</select></div>" +
+      '<select id="htvVoice" class="htv-sel">' + voiceOptionsHtml() + "</select>" +
+      '<button type="button" class="htv-playbtn" id="htvVoicePreview">🔊 Nghe thử</button></div>' +
+      '<div class="htv-voicestatus" id="htvVoiceStatus"></div>' +
       '<div class="htv-row"><select id="htvSpeed" class="htv-sel">' +
       '<option value="0.25">🐢 0.25× · Rất chậm</option>' +
       '<option value="0.35">0.35×</option>' +
@@ -607,8 +659,13 @@
       if (m === "exam") { gotoExam(); return; }
       setMode(m);
     });
-    byId("htvVoice").addEventListener("change", function () { S.voice = this.value; _geminiBrokenUntil = 0; });
-    byId("htvSpeed").addEventListener("change", function () { S.speed = this.value; });
+    byId("htvVoice").addEventListener("change", function () {
+      S.voice = this.value; _geminiBrokenUntil = 0;
+      saveSettings();      /* nhớ giọng cho lần mở trang sau */
+      previewVoice();      /* đổi giọng là nghe thử luôn bằng giọng mới */
+    });
+    byId("htvVoicePreview").addEventListener("click", function () { previewVoice(); });
+    byId("htvSpeed").addEventListener("change", function () { S.speed = this.value; saveSettings(); });
     byId("htvPlayAll").addEventListener("click", function () {
       if (S.playing) { stopSpeak(); return; }
       startPlayAll(0);
@@ -620,7 +677,7 @@
     });
     byId("htvResume").addEventListener("click", function () { resumePlay(); });
     byId("htvHl").addEventListener("input", function () { S.hl = this.value; });
-    byId("htvReadMeaning").addEventListener("change", function () { S.readMeaning = this.checked; });
+    byId("htvReadMeaning").addEventListener("change", function () { S.readMeaning = this.checked; saveSettings(); });
     byId("htvScript").addEventListener("change", function () {
       S.trad = this.value === "trad";
       renderBody();
@@ -652,6 +709,12 @@
       hv.classList.toggle("off", !S.hvOn);
     }
     var sc = byId("htvScript"); if (sc) sc.value = S.trad ? "trad" : "simp";
+    var vsel = byId("htvVoice");
+    if (vsel) {
+      for (var oi = 0; oi < vsel.options.length; oi++) {
+        if (vsel.options[oi].value === S.voice) { vsel.value = S.voice; break; }
+      }
+    }
     var sp = byId("htvSpeed"); if (sp) sp.value = S.speed;
     var rm = byId("htvReadMeaning"); if (rm) rm.checked = S.readMeaning;
     paintPlayButtons();
@@ -852,7 +915,7 @@
       '<button type="button" class="htv-detailbtn" data-htv-detail="' + idx + '">Chi tiết</button>' +
       '</div><div class="htv-mean">' + esc(w.m) + "</div>" + ex + "</div></div>";
   }
-  var PAGE = 120, _shown = PAGE;
+  var PAGE = 120, _shown = PAGE, _painted = 0;
   function renderBody() {
     var body = byId("htvBody"); if (!body) return;
     var count = byId("htvCount");
@@ -876,34 +939,31 @@
     syncResume();
     syncTtsBar();
   }
-  function paintRows(body, list) {
-    var h = "";
-    for (var i = 0; i < _shown; i++) h += rowHtml(list[i], i);
-    if (_shown < list.length) {
-      h += '<button type="button" class="htv-more" id="htvMore">Xem thêm · More (' + (list.length - _shown) + " từ nữa)</button>";
-    }
-    body.innerHTML = h;
-    body.querySelectorAll("[data-htv-speak]").forEach(function (b) {
+  /* Gắn sự kiện cho các dòng nằm trong `scope`: toàn bộ body khi dựng
+     mới, hoặc chỉ cụm dòng vừa thêm khi nạp thêm — một bộ handler duy
+     nhất cho cả hai đường. */
+  function bindRowEvents(scope, list) {
+    scope.querySelectorAll("[data-htv-speak]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-speak"))];
         if (w) speakWord(w);
       });
     });
-    body.querySelectorAll("[data-htv-speakex]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-speakex]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-speakex"))];
         if (w && w.example) speak(dispH(w.example), "zh");
       });
     });
-    body.querySelectorAll("[data-htv-row]").forEach(function (r) {
+    scope.querySelectorAll("[data-htv-row]").forEach(function (r) {
       r.addEventListener("click", function () {
         var box = r.querySelector(".htv-exbox");
         if (box) { box.hidden = !box.hidden; r.classList.toggle("open", !box.hidden); }
       });
     });
-    body.querySelectorAll("[data-htv-star]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-star]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-star"))];
@@ -915,18 +975,51 @@
         if (S.mode === "review" && !on) renderBody();
       });
     });
-    body.querySelectorAll("[data-htv-detail]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-detail]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-detail"))];
         if (w) openWordDetail(w);
       });
     });
+  }
+  function wireMore(body, list) {
     var more = byId("htvMore");
     if (more) more.addEventListener("click", function () {
       _shown = Math.min(_shown + PAGE, list.length);
-      paintRows(body, list);
+      appendRows(body, list);
     });
+  }
+  function paintRows(body, list) {
+    var h = "";
+    for (var i = 0; i < _shown; i++) h += rowHtml(list[i], i);
+    if (_shown < list.length) {
+      h += '<button type="button" class="htv-more" id="htvMore">Xem thêm · More (' + (list.length - _shown) + " từ nữa)</button>";
+    }
+    body.innerHTML = h;
+    _painted = _shown;
+    bindRowEvents(body, list);
+    wireMore(body, list);
+  }
+  /* Nạp thêm trang: CHỈ dựng + gắn sự kiện cho các dòng MỚI rồi append
+     vào cuối danh sách. Trước đây mỗi lần "Xem thêm" lại gán lại
+     innerHTML của TOÀN BỘ danh sách (vài trăm tới gần 2.000 dòng) và
+     gắn lại mọi listener -> cuộn càng sâu càng khựng (lỗi anh Huy báo
+     2026-12-07). */
+  function appendRows(body, list) {
+    if (!body || _painted >= _shown) return;
+    var old = byId("htvMore"); if (old) old.remove();
+    var h = "";
+    for (var i = _painted; i < _shown; i++) h += rowHtml(list[i], i);
+    if (_shown < list.length) {
+      h += '<button type="button" class="htv-more" id="htvMore">Xem thêm · More (' + (list.length - _shown) + " từ nữa)</button>";
+    }
+    var tmp = document.createElement("div");
+    tmp.innerHTML = h;
+    bindRowEvents(tmp, list);
+    while (tmp.firstChild) body.appendChild(tmp.firstChild);
+    _painted = _shown;
+    wireMore(body, list);
   }
 
   /* ---------------- Đọc cả danh sách ---------------- */
@@ -948,9 +1041,9 @@
       if (i >= list.length) { clearPos(); stopSpeak(); toast("Đã đọc hết danh sách 🎉"); return; }
       var rows = document.querySelectorAll("[data-htv-row]");
       rows.forEach(function (r) { r.classList.remove("playing"); r.style.background = ""; });
-      if (i >= _shown && S.mode === "list" || (S.mode === "review" && i >= _shown)) {
+      if ((S.mode === "list" || S.mode === "review") && i >= _shown) {
         _shown = Math.min(i + PAGE, list.length);
-        paintRows(byId("htvBody"), list);
+        appendRows(byId("htvBody"), list);
         rows = document.querySelectorAll("[data-htv-row]");
       }
       var row = document.querySelector('[data-htv-row="' + i + '"]');
@@ -1675,33 +1768,29 @@
     }
     paintTypeRows(body, pool);
   }
-  function paintTypeRows(body, list) {
-    var h = "", i;
-    var n = Math.min(T.shown, list.length);
-    for (i = 0; i < n; i++) h += rowHtml(list[i], i);
-    if (n < list.length) h += '<button type="button" class="htv-more" id="tyMore">Xem thêm · More (' + (list.length - n) + " từ nữa)</button>";
-    body.innerHTML = h;
-    body.querySelectorAll("[data-htv-speak]").forEach(function (b) {
+  var _tyPainted = 0;
+  function bindTypeRowEvents(scope, list) {
+    scope.querySelectorAll("[data-htv-speak]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-speak"))];
         if (w) speakWord(w);
       });
     });
-    body.querySelectorAll("[data-htv-speakex]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-speakex]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-speakex"))];
         if (w && w.example) speak(dispH(w.example), "zh");
       });
     });
-    body.querySelectorAll("[data-htv-row]").forEach(function (r) {
+    scope.querySelectorAll("[data-htv-row]").forEach(function (r) {
       r.addEventListener("click", function () {
         var box = r.querySelector(".htv-exbox");
         if (box) { box.hidden = !box.hidden; r.classList.toggle("open", !box.hidden); }
       });
     });
-    body.querySelectorAll("[data-htv-star]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-star]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-star"))];
@@ -1712,18 +1801,46 @@
         var rc = byId("htvReviewCount"); if (rc) rc.textContent = reviewCount();
       });
     });
-    body.querySelectorAll("[data-htv-detail]").forEach(function (b) {
+    scope.querySelectorAll("[data-htv-detail]").forEach(function (b) {
       b.addEventListener("click", function (e) {
         e.stopPropagation();
         var w = list[Number(b.getAttribute("data-htv-detail"))];
         if (w) openWordDetail(w);
       });
     });
+  }
+  function wireTyMore(body, list) {
     var more = byId("tyMore");
     if (more) more.addEventListener("click", function () {
       T.shown = Math.min(T.shown + 120, list.length);
-      paintTypeRows(body, list);
+      appendTypeRows(body, list);
     });
+  }
+  function paintTypeRows(body, list) {
+    var h = "", i;
+    var n = Math.min(T.shown, list.length);
+    for (i = 0; i < n; i++) h += rowHtml(list[i], i);
+    if (n < list.length) h += '<button type="button" class="htv-more" id="tyMore">Xem thêm · More (' + (list.length - n) + " từ nữa)</button>";
+    body.innerHTML = h;
+    _tyPainted = n;
+    bindTypeRowEvents(body, list);
+    wireTyMore(body, list);
+  }
+  /* Giống appendRows của danh sách chính: chỉ append phần mới, không
+     dựng lại toàn bộ (chống khựng khi cuộn/nạp thêm). */
+  function appendTypeRows(body, list) {
+    var n = Math.min(T.shown, list.length);
+    if (!body || _tyPainted >= n) return;
+    var old = byId("tyMore"); if (old) old.remove();
+    var h = "", i;
+    for (i = _tyPainted; i < n; i++) h += rowHtml(list[i], i);
+    if (n < list.length) h += '<button type="button" class="htv-more" id="tyMore">Xem thêm · More (' + (list.length - n) + " từ nữa)</button>";
+    var tmp = document.createElement("div");
+    tmp.innerHTML = h;
+    bindTypeRowEvents(tmp, list);
+    while (tmp.firstChild) body.appendChild(tmp.firstChild);
+    _tyPainted = n;
+    wireTyMore(body, list);
   }
   /* flashcard của màn loại từ */
   var _tyFcList = null, _tyFcKey = "";
