@@ -1584,6 +1584,39 @@
     }
     OV.moved = false; OV.home = null; OV.next = null;
   }
+  /* Nút bật/tắt pinyin NGAY TRONG màn Tổng quát (Anh Huy báo 2026-12-07:
+     trước đây nút này chỉ có ở ngoài Phòng từ vựng — "nó đang bị ở bên
+     ngoài"). Trạng thái pinyin là state.pinyinOn của engine lưới thẻ
+     (window.otter2HskVocab / otter2Hsk1, chỉ sống trong RAM, mặc định
+     MỞ, KHÔNG lưu localStorage); thẻ ẩn pinyin bằng class is-pinyin-off
+     (CSS ở otter2-hsk1.css). Nút trong màn uỷ thác cho nút THẬT bên
+     ngoài (#otter2Hsk1PinyinToggle) bấm hộ → 1 nguồn trạng thái duy
+     nhất, nhãn 2 nút luôn khớp, lưới dựng lại tại chỗ kể cả khi node
+     lưới đang nằm trong overlay. */
+  function ovPinyinOn() {
+    var st = window.otter2HskVocab || window.otter2Hsk1;
+    return st ? !!st.pinyinOn : true;
+  }
+  function ovSyncPinyinBtn() {
+    var b = byId("ovPinyinToggle"); if (!b) return;
+    var on = ovPinyinOn();
+    b.textContent = on ? "pinyin：mở" : "pinyin：đóng";
+    b.setAttribute("aria-pressed", on ? "true" : "false");
+  }
+  function ovTogglePinyin() {
+    var real = byId("otter2Hsk1PinyinToggle");
+    if (real) { real.click(); ovSyncPinyinBtn(); return; }
+    /* Dự phòng (nút ngoài chưa được bind): lật state + class tay. */
+    var st = window.otter2HskVocab || window.otter2Hsk1;
+    if (st) {
+      st.pinyinOn = !st.pinyinOn;
+      var box = ovGridBox();
+      if (box) Array.prototype.forEach.call(box.children, function (c) {
+        c.classList.toggle("is-pinyin-off", !st.pinyinOn);
+      });
+    }
+    ovSyncPinyinBtn();
+  }
   function ovPickLevel(lv) {
     var btn = document.querySelector('#otter2HskLevelRow [data-otter2-hsk="' + lv + '"]');
     if (btn) btn.click();
@@ -1602,6 +1635,7 @@
       '<div class="htv-title">📋 Tổng quát từ vựng <small>· lưới thẻ từ của web, full màn hình</small></div>' +
       '<button type="button" class="htv-back" id="ovBack">← Phòng từ vựng</button>' +
       '<div class="htv-chips" id="ovChips"></div>' +
+      '<div class="htv-chips" style="margin-top:8px"><button type="button" class="htv-chip" id="ovPinyinToggle" aria-pressed="true">pinyin：mở</button></div>' +
       '<div class="htv-count" id="ovCount"></div>' +
       '<div id="ovGridSlot"></div>' +
       '<div class="htv-empty" id="ovEmpty" hidden>Chạm 1 cấp ở trên để mở lưới thẻ của cấp đó nha 🦦</div>' +
@@ -1610,6 +1644,7 @@
     ov.addEventListener("scroll", syncTopBtn, { passive: true });
     byId("ovClose").addEventListener("click", closeOvOverlay);
     byId("ovBack").addEventListener("click", closeOvOverlay);
+    byId("ovPinyinToggle").addEventListener("click", ovTogglePinyin);
     byId("ovChips").addEventListener("click", function (e) {
       var b = e.target.closest("[data-ov-level]"); if (!b) return;
       ovPickLevel(Number(b.getAttribute("data-ov-level")));
@@ -1636,6 +1671,7 @@
     if (!box || !box.children.length) ovPickLevel(OV.level || 1);
     OV.paintedLevel = 0;
     ovPaintChips();
+    ovSyncPinyinBtn();
     syncTopBtn();
   }
   function closeOvOverlay() {
