@@ -646,7 +646,198 @@ function testTtsResetIfVoiceChanged(){
       sau có báo nhỏ tiếng là biết ngay đang phát đường nào.
 */
 
-function testTtsFetchUrl(text){
+/*
+   2026-12-07: mở thêm 2 nguồn giọng MẠNG trước đường Gemini cũ.
+   Gemini gói miễn phí hết quota là cầu /api/tts trả 502 cả ngày
+   -> panel rơi về giọng máy (trên máy anh Huy nghe rất nhỏ) và
+   kẹt ở đó. Thứ tự thử mới (trúng nguồn nào phát nguồn đó; cả
+   ba nguồn đều trượt mới trả null để tầng trên tính 1 lỗi mạng
+   cho cơ chế khoá 60 giây như cũ):
+   1) FILE DỰNG SẴN Google Cloud trên R2 (bucket tts-tu-vung,
+      tên file sha256("gctts|<lang>|<text>")) — dò bằng thẻ Audio
+      như module Học Từ Vựng (r2.dev không trả CORS cho fetch).
+   2) Cầu /api/tts provider "gctts" — giọng Wavenet, +3dB; sống
+      khi anh Huy đã dán key GCLOUD_TTS_API_KEY vào Pages. Chưa
+      có key thì cầu 502 nhanh: thử đúng 1 lần, hỏng thì nghỉ 60
+      giây (âm cache) để các cú bấm sau khỏi dội lại vô ích.
+   3) Cầu /api/tts Gemini "Kore" như cũ.
+   Panel này chỉ đọc từ tiếng Trung nên lang mặc định "zh"; các
+   hàm nguồn đều nhận lang để giữ đúng thứ tự theo ngôn ngữ.
+*/
+
+var TEST_TTS_STATIC_BASE =
+  "https://pub-9bc2d79b05424d0eb0fce279b7c78122.r2.dev";
+
+var testTtsStaticMiss =
+  {};
+
+var testTtsGcttsDownUntil =
+  0;
+
+function testTtsSha256Hex(str){
+
+  return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function(buf){
+
+    var b =
+      new Uint8Array(buf);
+
+    var s =
+      "";
+
+    for(var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
+
+    return s;
+
+  });
+
+}
+
+function testTtsProbeStaticUrl(text, lang){
+
+  var key =
+    "gctts|" + lang + "|" + text;
+
+  if(testTtsStaticMiss[key]) return Promise.resolve(null);
+
+  if(!(window.crypto && crypto.subtle && window.TextEncoder)) return Promise.resolve(null);
+
+  return testTtsSha256Hex(key).then(function(hex){
+
+    var url =
+      TEST_TTS_STATIC_BASE + "/" + hex + ".mp3";
+
+    return new Promise(function(resolve){
+
+      var a =
+        new Audio();
+
+      var done =
+        false;
+
+      var timer =
+        setTimeout(function(){ finish(false); }, 5000);
+
+      function finish(ok){
+
+        if(done) return;
+
+        done =
+          true;
+
+        clearTimeout(timer);
+
+        a.onloadeddata =
+          null;
+
+        a.onerror =
+          null;
+
+        try{ a.removeAttribute("src"); a.load(); }catch(e){}
+
+        if(!ok) testTtsStaticMiss[key] = true;
+
+        resolve(ok ? url : null);
+
+      }
+
+      a.onloadeddata =
+        function(){ finish(true); };
+
+      a.onerror =
+        function(){ finish(false); };
+
+      a.preload =
+        "auto";
+
+      a.src =
+        url;
+
+    });
+
+  }).catch(function(){
+
+    testTtsStaticMiss[key] =
+      true;
+
+    return null;
+
+  });
+
+}
+
+function testTtsFetchStationUrl(text, lang, voice, provider){
+
+  var payload =
+    { text: text.slice(0, 300), voice: voice, lang: lang };
+
+  if(provider) payload.provider = provider;
+
+  return fetch("/api/tts", {
+
+    method:
+      "POST",
+
+    headers:
+      { "Content-Type": "application/json" },
+
+    body:
+      JSON.stringify(payload)
+
+  }).then(function(r){
+
+    if(!r.ok) throw new Error("tts " + r.status);
+
+    return r.blob();
+
+  }).then(function(blob){
+
+    return URL.createObjectURL(blob);
+
+  });
+
+}
+
+function testTtsResolveNetUrl(text, lang){
+
+  return testTtsProbeStaticUrl(text, lang).then(function(staticUrl){
+
+    if(staticUrl) return staticUrl;
+
+    var gctts =
+
+      (Date.now() < testTtsGcttsDownUntil)
+
+        ? Promise.resolve(null)
+
+        : testTtsFetchStationUrl(text, lang, lang === "vi" ? "vi-VN-Wavenet-B" : "cmn-CN-Wavenet-B", "gctts").catch(function(){
+
+            testTtsGcttsDownUntil =
+              Date.now() + 60000;
+
+            return null;
+
+          });
+
+    return gctts.then(function(gcttsUrl){
+
+      if(gcttsUrl) return gcttsUrl;
+
+      return testTtsFetchStationUrl(text, lang, "Kore", null).catch(function(){
+
+        return null;
+
+      });
+
+    });
+
+  });
+
+}
+
+function testTtsFetchUrl(text, lang){
+
+  lang =
+    lang || "zh";
 
   if(testTtsCache[text]){
 
@@ -661,32 +852,16 @@ function testTtsFetchUrl(text){
   }
 
   var p =
-    fetch("/api/tts", {
-
-      method:
-        "POST",
-
-      headers:
-        { "Content-Type": "application/json" },
-
-      body:
-        JSON.stringify({ text: text.slice(0, 300), voice: "Kore", lang: "zh" })
-
-    }).then(function(r){
-
-      if(!r.ok) throw new Error("tts " + r.status);
-
-      return r.blob();
-
-    }).then(function(blob){
-
-      var url =
-        URL.createObjectURL(blob);
-
-      testTtsCache[text] =
-        url;
+    testTtsResolveNetUrl(text, lang).then(function(url){
 
       delete testTtsInflight[text];
+
+      if(url){
+
+        testTtsCache[text] =
+          url;
+
+      }
 
       return url;
 
@@ -892,6 +1067,9 @@ function sayTestAnswer(){
      từ 2 lên 4 — trạm chập chờn không còn làm cả buổi kẹt giọng máy.)
      (2026-12-05: khoá chỉ còn 60 giây rồi tự mở lại; đổi giọng trong
      panel Giọng đọc cũng mở khoá ngay — hết cảnh kẹt cả buổi.)
+     (2026-12-07: testTtsFetchUrl nay thử theo thứ tự file dựng sẵn
+     Google Cloud trên R2 -> cầu provider "gctts" -> Gemini "Kore";
+     cả ba nguồn trượt mới tính 1 lỗi mạng như cũ.)
 
      FIX6: âm thanh đã TẢI SẴN từ lúc câu hỏi hiện ra
      (preloadTestTts trong showTestQuestion) nên thường phát ngay
@@ -942,6 +1120,9 @@ function sayTestAnswer(){
 
           testTtsAudio =
             a;
+
+          a.volume =
+            1;
 
           let r =
             parseFloat(localStorage.getItem("ttsRate") || "0.65");
