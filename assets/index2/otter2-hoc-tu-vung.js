@@ -141,7 +141,7 @@
 
   /* ---------------- giọng đọc ---------------- */
   var _ttsCache = {}; /* voice|lang|text -> objectURL */
-  var _geminiBroken = false;
+  var _geminiBrokenUntil = 0; /* cooldown giọng Gemini: trạm lỗi thì nghỉ tới mốc này rồi tự thử lại (không khoá cả buổi) */
   function deviceVoices() {
     try { return window.speechSynthesis ? window.speechSynthesis.getVoices() || [] : []; }
     catch (e) { return []; }
@@ -181,8 +181,37 @@
     });
   }
   var _audio = null;
-  function speakGemini(text, voiceName, lang) {
+  /* Tải âm thanh TTS về objectURL và ghi _ttsCache. Có timeout 7 giây
+     phía client (AbortController): trạm đơ thì tự ngắt, không treo cả
+     buổi. Dùng chung cho phát tiếng lẫn nạp trước (prefetchWord). */
+  function fetchTtsUrl(text, voiceName, lang) {
     var key = voiceName + "|" + lang + "|" + text;
+    if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
+    var ctrl = null, timer = null;
+    try {
+      ctrl = new AbortController();
+      timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 7000);
+    } catch (e) { ctrl = null; timer = null; }
+    var opts = {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text: String(text).slice(0, 300), voice: voiceName, lang: lang })
+    };
+    if (ctrl) opts.signal = ctrl.signal;
+    return fetch("/api/tts", opts).then(function (r) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      if (!r.ok) throw new Error("tts " + r.status);
+      return r.blob();
+    }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      _ttsCache[key] = url;
+      return url;
+    }).catch(function (err) {
+      if (timer) { clearTimeout(timer); timer = null; }
+      throw err;
+    });
+  }
+  function speakGemini(text, voiceName, lang) {
     var play = function (url) {
       return new Promise(function (resolve) {
         try {
@@ -196,27 +225,19 @@
         } catch (e) { resolve(false); }
       });
     };
-    if (_ttsCache[key]) return play(_ttsCache[key]);
-    return fetch("/api/tts", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: String(text).slice(0, 300), voice: voiceName, lang: lang })
-    }).then(function (r) {
-      if (!r.ok) throw new Error("tts " + r.status);
-      return r.blob();
-    }).then(function (blob) {
-      var url = URL.createObjectURL(blob);
-      _ttsCache[key] = url;
+    return fetchTtsUrl(text, voiceName, lang).then(function (url) {
       return play(url);
     }).catch(function () { return false; });
   }
   function speak(text, lang) {
     text = String(text || "").trim();
     if (!text) return Promise.resolve(false);
-    if (S.voice.indexOf("g:") === 0 && !_geminiBroken) {
+    if (S.voice.indexOf("g:") === 0 && Date.now() > _geminiBrokenUntil) {
       return speakGemini(text, S.voice.slice(2), lang).then(function (ok) {
         if (ok) return true;
-        _geminiBroken = true; /* rớt xuống giọng máy cho cả buổi */
+        /* Trạm lỗi: chỉ nghỉ 60 giây rồi tự thử lại giọng mạng, thay
+           cho khoá vĩnh viễn cả buổi học như trước. */
+        _geminiBrokenUntil = Date.now() + 60000;
         return speakDevice(text, lang);
       });
     }
@@ -228,6 +249,17 @@
       chain = chain.then(function () { return speak(w.m, "vi"); });
     }
     return chain;
+  }
+  /* Nạp trước âm thanh của từ sắp đọc (chỉ khi đang dùng giọng Gemini
+     và không trong cooldown) để vòng đọc danh sách khỏi phải chờ tải
+     3-6 giây giữa các từ. Lỗi thì nuốt lặng, không phát tiếng. */
+  function prefetchWord(w) {
+    if (!w) return;
+    if (S.voice.indexOf("g:") !== 0) return;
+    if (Date.now() <= _geminiBrokenUntil) return;
+    var vn = S.voice.slice(2);
+    if (w.h) fetchTtsUrl(w.h, vn, "zh").catch(function () {});
+    if (S.readMeaning && w.m) fetchTtsUrl(w.m, vn, "vi").catch(function () {});
   }
   function stopSpeak() {
     S.playToken++;
@@ -477,7 +509,7 @@
       if (m === "exam") { gotoExam(); return; }
       setMode(m);
     });
-    byId("htvVoice").addEventListener("change", function () { S.voice = this.value; _geminiBroken = false; });
+    byId("htvVoice").addEventListener("change", function () { S.voice = this.value; _geminiBrokenUntil = 0; });
     byId("htvSpeed").addEventListener("change", function () { S.speed = this.value; });
     byId("htvPlayAll").addEventListener("click", function () {
       if (S.playing) { stopSpeak(); return; }
@@ -832,6 +864,8 @@
       if (S.mode === "list") savePos(i);
       var w = list[i];
       i++;
+      prefetchWord(list[i]);     /* nạp trước từ kế tiếp */
+      prefetchWord(list[i + 1]); /* nạp trước từ kế nữa */
       speakWord(w).then(function () {
         if (token !== S.playToken) return;
         /* Đang tạm dừng thì giữ nguyên từ đang đọc, không bước tiếp —
