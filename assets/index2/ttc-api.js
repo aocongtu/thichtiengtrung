@@ -256,6 +256,45 @@
     });
   }
 
+  /* Chat Online (2026-12-07): lớp dữ liệu mới trên ttc-api + D1/R2,
+     thay toàn bộ backend Supabase cũ của otter2-chat.js. chatRequest là
+     request() thô (hỗ trợ query string + GET) dành riêng cho /api/chat/*;
+     chatUpload gửi multipart (request() thường ép JSON nên không dùng
+     chung được). Cả hai đều tự gắn JWT như request(). */
+  async function chatRequest(path, options) {
+    return request(path, options || {});
+  }
+
+  async function chatUpload(file, roomSlug) {
+    var headers = {};
+    var token = getToken();
+    if (token) headers["Authorization"] = "Bearer " + token;
+    var form = new FormData();
+    form.append("file", file, file && file.name ? file.name : "file");
+    if (roomSlug) form.append("room", roomSlug);
+    var res;
+    try {
+      res = await fetch(TTC_API_BASE + "/api/chat/upload", {
+        method: "POST",
+        headers: headers,
+        body: form
+      });
+    } catch (networkErr) {
+      throw apiError(0, "Không kết nối được máy chủ. Kiểm tra mạng rồi thử lại.");
+    }
+    var payload = null;
+    try {
+      payload = await res.json();
+    } catch (e) {}
+    if (!res.ok) {
+      var message =
+        (payload && payload.error && payload.error.message) ||
+        "Máy chủ trả lỗi " + res.status;
+      throw apiError(res.status, message);
+    }
+    return payload ? payload.data : null;
+  }
+
   async function query(q) {
     q = q || {};
     var body = { table: q.table, op: q.op || "select" };
@@ -288,6 +327,8 @@
     wordCommentCreate: wordCommentCreate,
     wordCommentReact: wordCommentReact,
     wordCommentReport: wordCommentReport,
+    chatRequest: chatRequest,
+    chatUpload: chatUpload,
     query: query
   };
 })();
