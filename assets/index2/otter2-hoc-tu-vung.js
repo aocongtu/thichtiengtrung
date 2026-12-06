@@ -1701,14 +1701,20 @@
       if (window.__ovDiag.length > 60) window.__ovDiag.splice(0, window.__ovDiag.length - 60);
     } catch (e) {}
   }
-  var _ovFlashTimer = 0, _ovFlashCard = null;
+  var _ovFlashCard = null;
+  /* Viền .ov-flash BỀN (bản trước tự tắt sau 2,5 giây nên dễ lỡ nhịp
+     nhìn trên lưới cuộn dài — đo thật: cơ chế gắn class chạy đúng hết
+     mà mắt vẫn không kịp thấy viền). Class giữ nguyên cho tới khi:
+     nhảy lần mới (gỡ ở thẻ cũ), đổi cấp (ovPickLevel) hoặc đóng
+     overlay (closeOvOverlay) — hai điểm sau gọi ovClearFlash(). */
   function ovFlash(card) {
     ovDiagLog("flash ADD idx=" + (card ? card.getAttribute("data-otter2-idx") : "?"));
     if (_ovFlashCard && _ovFlashCard !== card) _ovFlashCard.classList.remove("ov-flash");
     _ovFlashCard = card;
     card.classList.add("ov-flash");
-    clearTimeout(_ovFlashTimer);
-    _ovFlashTimer = setTimeout(function () { card.classList.remove("ov-flash"); if (_ovFlashCard === card) _ovFlashCard = null; }, 2500);
+  }
+  function ovClearFlash() {
+    if (_ovFlashCard) { _ovFlashCard.classList.remove("ov-flash"); _ovFlashCard = null; }
   }
   /* SỬA LẦN 2 (bản poll scrollTop trượt trên trang thật 5/5 lần):
      cuộn mượt tới thẻ xa chưa kịp đổi scrollTop trong 200–300ms đầu
@@ -1820,6 +1826,7 @@
     else ovJumpTo(1, "HSK " + lv + " chưa học từ nào — đang ở từ số 1");
   }
   function ovPickLevel(lv) {
+    ovClearFlash();
     var btn = document.querySelector('#otter2HskLevelRow [data-otter2-hsk="' + lv + '"]');
     if (btn) btn.click();
     var ov = byId("ttcOvOverlay"); if (ov) ov.scrollTop = 0;
@@ -1892,6 +1899,7 @@
     syncTopBtn();
   }
   function closeOvOverlay() {
+    ovClearFlash();
     ovMoveBack();
     var ov = byId("ttcOvOverlay");
     if (ov) ov.hidden = true;
