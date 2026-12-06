@@ -39,9 +39,11 @@ const TTC_CHAT = {
 
   reactionCache: {},
 
-  realtimeChannel: null,
+  pollTimer: null,
 
-  presenceChannel: null,
+  presenceTimer: null,
+
+  lastPollStamp: "",
 
   presenceUsers: {},
 
@@ -55,43 +57,53 @@ const TTC_CHAT = {
 
   unread: 0,
 
-  initialized: false,
-
-  client: null
+  initialized: false
 
 };
 
 
 /* ============================================================
-   SUPABASE CLIENT DETECTION
+   DATA LAYER — ttc-api (Workers + D1/R2 của chính website)
+   Chat Online từng chạy trên một dịch vụ cơ sở dữ liệu bên
+   ngoài; từ 2026-12-07 toàn bộ phòng / tin nhắn / reaction /
+   presence / tệp đính kèm đi qua worker ttc-api của trang
+   (window.ttcApi trong ttc-api.js). Realtime cũ được thay
+   bằng polling 4 giây; presence bằng heartbeat 30 giây.
    ============================================================ */
 
-function findSupabaseClient() {
+const TTC_API = window.ttcApi;
 
-  const candidates = [
-    window.supabase,
-    window.supabaseClient,
-    window.sb,
-    window.supabaseDb,
-    window.ttcSupabase,
-    window.ttcSupabaseClient
-  ];
+async function apiGetUser(){
 
-  for (const client of candidates) {
+  if(!TTC_API || !TTC_API.getToken || !TTC_API.getToken()){
+    return null;
+  }
 
-    if (
-      client &&
-      typeof client.from === "function" &&
-      client.auth &&
-      typeof client.auth.getUser === "function"
-    ) {
-      return client;
-    }
+  try{
+
+    return await TTC_API.me();
+
+  }catch(e){
+
+    return null;
 
   }
 
-  return null;
 }
+
+async function apiFetchNames(ids){
+
+  const data =
+    await TTC_API.chatRequest(
+      "/api/chat/names?ids=" +
+        ids.map(encodeURIComponent).join(","),
+      {method:"GET"}
+    );
+
+  return data?.names || {};
+
+}
+
 
 /* ============================================================
    ELEMENTS
@@ -173,19 +185,18 @@ function formatTime(date){
 
 async function getDisplayName(uid){
 
+  if(!uid) return "Thành viên";
+
+  uid = String(uid);
+
   if(TTC_CHAT.nameCache[uid]){
     return TTC_CHAT.nameCache[uid];
   }
 
-  if(uid === TTC_CHAT.user?.id){
-
-    const metadata =
-      TTC_CHAT.user.user_metadata || {};
+  if(TTC_CHAT.user && uid === String(TTC_CHAT.user.id)){
 
     const name =
-      metadata.display_name ||
-      metadata.full_name ||
-      metadata.name ||
+      TTC_CHAT.user.name ||
       (TTC_CHAT.user.email
         ? TTC_CHAT.user.email.split("@")[0]
         : "Thành viên");
@@ -195,20 +206,32 @@ async function getDisplayName(uid){
     return name;
   }
 
+  /* Tin nhắn từ worker đã kèm sẵn user_name phía server */
+  const known =
+    TTC_CHAT.messages.find(
+      m => String(m.user_id) === uid && m.user_name
+    );
+
+  if(known){
+
+    TTC_CHAT.nameCache[uid] =
+      String(known.user_name);
+
+    return String(known.user_name);
+
+  }
+
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client.rpc(
-        "get_chat_display_name",
-        {uid}
-      );
+    const names =
+      await apiFetchNames([uid]);
 
-    if(!error && data){
+    if(names && names[uid]){
 
       TTC_CHAT.nameCache[uid] =
-        String(data);
+        String(names[uid]);
 
-      return String(data);
+      return String(names[uid]);
 
     }
 
@@ -259,46 +282,25 @@ async function openChat(){
 
 hideChatNotification();
 
-  TTC_CHAT.client = findSupabaseClient();
-
-  if(!TTC_CHAT.client){
-
-    closeChat();
-
-    alert(
-      "Chat V1 chưa tìm thấy kết nối Supabase hiện tại của website."
-    );
-
-    return;
-
-  }
+  let me = null;
 
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client.auth.getUser();
+    me = await apiGetUser();
 
-    if(error || !data?.user){
+  }catch(e){}
 
-      closeChat();
-
-      alert("Anh cần đăng nhập trước khi vào Chat Online nhé 🥰");
-
-      return;
-
-    }
-
-    TTC_CHAT.user = data.user;
-
-  }catch(e){
+  if(!me){
 
     closeChat();
 
-    alert("Không thể kiểm tra tài khoản đăng nhập.");
+    alert("Anh cần đăng nhập trước khi vào Chat Online nhé 🥰");
 
     return;
 
   }
+
+  TTC_CHAT.user = me;
 
   await initializeChat();
   scrollToBottom();
@@ -338,16 +340,13 @@ async function initializeChat(){
 
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client
-        .from("community_rooms")
-        .select("*")
-        .eq("active",true)
-        .order("room_order",{ascending:true});
+    const data =
+      await TTC_API.chatRequest(
+        "/api/chat/rooms",
+        {method:"GET"}
+      );
 
-    if(error) throw error;
-
-    TTC_CHAT.rooms = data || [];
+    TTC_CHAT.rooms = data?.rooms || [];
 
     renderRooms();
 
@@ -366,7 +365,7 @@ async function initializeChat(){
 
     await selectRoom(room);
 
-    setStatus("Đã kết nối realtime.", "ok");
+    setStatus("Đã kết nối.", "ok");
 
   }catch(error){
 
@@ -461,20 +460,18 @@ async function loadMessages(){
 
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client
-        .from("community_messages")
-        .select("*")
-        .eq("room_id",TTC_CHAT.currentRoom.id)
-        .order("created_at",{ascending:false})
-        .limit(40);
-
-    if(error) throw error;
+    const data =
+      await TTC_API.chatRequest(
+        "/api/chat/messages?room_id=" +
+          encodeURIComponent(TTC_CHAT.currentRoom.id) +
+          "&limit=40",
+        {method:"GET"}
+      );
 
     TTC_CHAT.messages =
-      (data || []).reverse();
+      data?.messages || [];
 
-    TTC_CHAT.noMoreOlder = (data || []).length < 40;
+    TTC_CHAT.noMoreOlder = !data?.has_more;
 
     await loadReactions();
 
@@ -516,20 +513,19 @@ async function loadOlderMessages(){
 
   try{
 
-    const {data, error} =
-      await TTC_CHAT.client
-        .from("community_messages")
-        .select("*")
-        .eq("room_id", TTC_CHAT.currentRoom.id)
-        .lt("created_at", oldest.created_at)
-        .order("created_at", {ascending:false})
-        .limit(40);
+    const data =
+      await TTC_API.chatRequest(
+        "/api/chat/messages?room_id=" +
+          encodeURIComponent(TTC_CHAT.currentRoom.id) +
+          "&before=" +
+          encodeURIComponent(oldest.created_at) +
+          "&limit=40",
+        {method:"GET"}
+      );
 
-    if(error) throw error;
+    const older = data?.messages || [];
 
-    const older = (data || []).reverse();
-
-    if(older.length < 40) TTC_CHAT.noMoreOlder = true;
+    if(!data?.has_more) TTC_CHAT.noMoreOlder = true;
 
     if(older.length){
 
@@ -579,15 +575,14 @@ async function loadReactions(){
 
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client
-        .from("community_message_reactions")
-        .select("message_id,user_id,reaction")
-        .in("message_id",ids);
+    const data =
+      await TTC_API.chatRequest(
+        "/api/chat/reactions?ids=" +
+          ids.map(encodeURIComponent).join(","),
+        {method:"GET"}
+      );
 
-    if(error) throw error;
-
-    (data || []).forEach(row => {
+    (data?.reactions || []).forEach(row => {
 
       if(!TTC_CHAT.reactionCache[row.message_id]){
         TTC_CHAT.reactionCache[row.message_id] = [];
@@ -1246,23 +1241,8 @@ async function renderFile(message){
 
   try{
 
-    if(/^https?:\/\//i.test(String(message.file_url || ""))){
-      url = String(message.file_url);
-    }else{
-
-    const {data,error} =
-      await TTC_CHAT.client.storage
-        .from("community-chat")
-        .createSignedUrl(
-          message.file_url,
-          3600
-        );
-
-    if(error) throw error;
-
-    url = data?.signedUrl || "";
-
-    }
+    /* File chat lưu ở R2 công khai: file_url đã là URL đầy đủ */
+    url = String(message.file_url || "");
 
   }catch(e){
 
@@ -1456,30 +1436,27 @@ async function sendText(){
        Máy chủ chỉ xác nhận đúng tin đó, không dựng lại cả khung.
     */
     const result =
-      await TTC_CHAT.client
-        .from("community_messages")
-        .insert({
+      await TTC_API.chatRequest(
+        "/api/chat/messages",
+        {
+          method:"POST",
+          body:{
 
-          room_id:
-            TTC_CHAT.currentRoom.id,
+            room_id:
+              TTC_CHAT.currentRoom.id,
 
-          user_id:
-            TTC_CHAT.user.id,
+            content:text,
 
-          content:text,
+            message_type:"text",
 
-          message_type:"text",
+            reply_to_id: replyId
 
-          reply_to_id: replyId
-
-        })
-        .select("*")
-        .single();
-
-    if(result.error) throw result.error;
+          }
+        }
+      );
 
     const inserted =
-      result.data;
+      result?.message;
 
     if(inserted){
 
@@ -1565,28 +1542,16 @@ async function uploadFile(file, caption){
         ? "." + file.name.split(".").pop()
         : "";
 
+    const uploaded =
+      await TTC_API.chatUpload(
+        file,
+        TTC_CHAT.currentRoom.slug
+      );
+
     const path =
-      TTC_CHAT.user.id +
-      "/" +
-      TTC_CHAT.currentRoom.slug +
-      "/" +
-      crypto.randomUUID() +
-      extension;
+      uploaded?.url || "";
 
-    const {error:uploadError} =
-      await TTC_CHAT.client.storage
-        .from("community-chat")
-        .upload(
-          path,
-          file,
-          {
-            cacheControl:"3600",
-            upsert:false,
-            contentType:file.type || undefined
-          }
-        );
-
-    if(uploadError) throw uploadError;
+    if(!path) throw new Error("Tải tệp thất bại.");
 
     let type = "file";
 
@@ -1594,45 +1559,45 @@ async function uploadFile(file, caption){
       type = "image";
     }
 
-    const saved = await TTC_CHAT.client
-        .from("community_messages")
-        .insert({
+    const saved =
+      await TTC_API.chatRequest(
+        "/api/chat/messages",
+        {
+          method:"POST",
+          body:{
 
-          room_id:
-            TTC_CHAT.currentRoom.id,
+            room_id:
+              TTC_CHAT.currentRoom.id,
 
-          user_id:
-            TTC_CHAT.user.id,
+            content:
+              caption ||
+              (type === "image"
+                ? ""
+                : file.name),
 
-          content:
-            caption ||
-            (type === "image"
-              ? ""
-              : file.name),
+            message_type:type,
 
-          message_type:type,
+            file_url:path,
 
-          file_url:path,
+            file_name:file.name,
 
-          file_name:file.name,
+            file_type:file.type || null,
 
-          file_type:file.type || null,
+            reply_to_id:
+              TTC_CHAT.replyTo?.id || null
 
-          reply_to_id:
-            TTC_CHAT.replyTo?.id || null
+          }
+        }
+      );
 
-        })
-        .select("*")
-        .single();
+    const savedMsg = saved?.message;
 
-    if(saved.error) throw saved.error;
-
-    if(saved.data && !TTC_CHAT.messages.some(function(m){ return m.id === saved.data.id; })){
-      TTC_CHAT.messages.push(saved.data);
+    if(savedMsg && !TTC_CHAT.messages.some(function(m){ return m.id === savedMsg.id; })){
+      TTC_CHAT.messages.push(savedMsg);
       const emptyNote = messagesBox.querySelector(".ttc-chat-empty");
       if(emptyNote) emptyNote.remove();
-      const name = await getDisplayName(saved.data.user_id);
-      messagesBox.appendChild(await createMessageElement(saved.data, name));
+      const name = await getDisplayName(savedMsg.user_id);
+      messagesBox.appendChild(await createMessageElement(savedMsg, name));
       scrollToBottom();
     }
 
@@ -1814,39 +1779,32 @@ async function uploadAudio(blob){
         ? ".mp4"
         : ".webm";
 
+    const audioFile =
+      new File(
+        [blob],
+        "voice" + extension,
+        {type: blob.type || "audio/webm"}
+      );
+
+    const uploaded =
+      await TTC_API.chatUpload(
+        audioFile,
+        TTC_CHAT.currentRoom.slug
+      );
+
     const path =
-      TTC_CHAT.user.id +
-      "/" +
-      TTC_CHAT.currentRoom.slug +
-      "/" +
-      crypto.randomUUID() +
-      extension;
+      uploaded?.url || "";
 
-    const {error:uploadError} =
-      await TTC_CHAT.client.storage
-        .from("community-chat")
-        .upload(
-          path,
-          blob,
-          {
-            cacheControl:"3600",
-            upsert:false,
-            contentType:blob.type
-          }
-        );
+    if(!path) throw new Error("Tải voice thất bại.");
 
-    if(uploadError) throw uploadError;
-
-    const {error:messageError} =
-      await TTC_CHAT.client
-        .from("community_messages")
-        .insert({
+    await TTC_API.chatRequest(
+      "/api/chat/messages",
+      {
+        method:"POST",
+        body:{
 
           room_id:
             TTC_CHAT.currentRoom.id,
-
-          user_id:
-            TTC_CHAT.user.id,
 
           content:"🎙️ Voice",
 
@@ -1858,9 +1816,9 @@ async function uploadAudio(blob){
 
           file_type:blob.type
 
-        });
-
-    if(messageError) throw messageError;
+        }
+      }
+    );
 
     setStatus(
       "Đã gửi voice 🎙️",
@@ -1921,60 +1879,18 @@ async function toggleReaction(messageId,reaction){
 
   try{
 
-    const {data,error} =
-      await TTC_CHAT.client
-        .from("community_message_reactions")
-        .select("id,reaction")
-        .eq("message_id",messageId)
-        .eq("user_id",TTC_CHAT.user.id)
-        .maybeSingle();
-
-    if(error) throw error;
-
-    if(data){
-
-      if(data.reaction === reaction){
-
-        const {error:deleteError} =
-          await TTC_CHAT.client
-            .from("community_message_reactions")
-            .delete()
-            .eq("id",data.id);
-
-        if(deleteError) throw deleteError;
-
-      }else{
-
-        const {error:updateError} =
-          await TTC_CHAT.client
-            .from("community_message_reactions")
-            .update({
-              reaction
-            })
-            .eq("id",data.id);
-
-        if(updateError) throw updateError;
-
+    /* Server tự toggle: bấm lại reaction đang có = bỏ,
+       chọn reaction khác = đổi, chưa có = thêm mới */
+    await TTC_API.chatRequest(
+      "/api/chat/react",
+      {
+        method:"POST",
+        body:{
+          message_id: messageId,
+          reaction
+        }
       }
-
-    }else{
-
-      const {error:insertError} =
-        await TTC_CHAT.client
-          .from("community_message_reactions")
-          .insert({
-
-            message_id:messageId,
-
-            user_id:TTC_CHAT.user.id,
-
-            reaction
-
-          });
-
-      if(insertError) throw insertError;
-
-    }
+    );
 
     await loadReactions();
 
@@ -2333,14 +2249,23 @@ async function deleteMessage(message){
 
   try{
 
-    const {error} =
-      await TTC_CHAT.client
-        .from("community_messages")
-        .delete()
-        .eq("id",message.id)
-        .eq("user_id",TTC_CHAT.user.id);
+    await TTC_API.chatRequest(
+      "/api/chat/delete",
+      {
+        method:"POST",
+        body:{id: message.id}
+      }
+    );
 
-    if(error) throw error;
+    TTC_CHAT.messages =
+      TTC_CHAT.messages.filter(
+        m => String(m.id) !== String(message.id)
+      );
+
+    const goneEl = messagesBox.querySelector(
+      '[data-ttc-message-id="' + message.id + '"]'
+    );
+    if(goneEl) goneEl.remove();
 
   }catch(error){
 
@@ -2399,87 +2324,104 @@ async function subscribeRealtime(){
 
   if(!TTC_CHAT.currentRoom) return;
 
-  if(TTC_CHAT.realtimeChannel){
+  if(TTC_CHAT.pollTimer){
 
-    try{
+    clearInterval(TTC_CHAT.pollTimer);
 
-      await TTC_CHAT.client.removeChannel(
-        TTC_CHAT.realtimeChannel
-      );
-
-    }catch(e){}
-
-    TTC_CHAT.realtimeChannel = null;
+    TTC_CHAT.pollTimer = null;
 
   }
+
+  /* Mốc polling = created_at của tin mới nhất đã có */
+  const stocked =
+    TTC_CHAT.messages.filter(
+      m => m && !m.pending && m.created_at
+    );
+
+  TTC_CHAT.lastPollStamp =
+    stocked.length
+      ? stocked[stocked.length - 1].created_at
+      : new Date().toISOString();
 
   const roomId =
     TTC_CHAT.currentRoom.id;
 
-  TTC_CHAT.realtimeChannel =
-    TTC_CHAT.client
-      .channel(
-        "ttc-chat-room-" + roomId
-      )
+  TTC_CHAT.pollTimer =
+    setInterval(
+      async () => {
 
-      .on(
+        if(
+          !TTC_CHAT.currentRoom ||
+          String(TTC_CHAT.currentRoom.id) !== String(roomId) ||
+          !chat.classList.contains("ttc-chat-open")
+        ){
+          return;
+        }
 
-        "postgres_changes",
+        try{
 
-        {
-          event:"*",
-          schema:"public",
-          table:"community_messages",
-          filter:"room_id=eq." + roomId
-        },
+          const data =
+            await TTC_API.chatRequest(
+              "/api/chat/messages?room_id=" +
+                encodeURIComponent(roomId) +
+                "&after=" +
+                encodeURIComponent(TTC_CHAT.lastPollStamp),
+              {method:"GET"}
+            );
 
-        async payload => {
+          const all =
+            data?.messages || [];
 
-          if(payload.eventType === "INSERT"){
+          if(all.length){
 
-            const exists =
-              TTC_CHAT.messages.some(
-                m => m.id === payload.new.id
-              );
+            TTC_CHAT.lastPollStamp =
+              all[all.length - 1].created_at;
 
-            if(!exists){
+          }
+
+          const fresh =
+            all.filter(
+              m =>
+                !TTC_CHAT.messages.some(
+                  x => String(x.id) === String(m.id)
+                )
+            );
+
+          if(fresh.length){
+
+            await loadReactions();
+
+            for(const message of fresh){
 
               const own =
                 TTC_CHAT.user &&
-                String(payload.new.user_id) ===
+                String(message.user_id) ===
                 String(TTC_CHAT.user.id);
 
               const pendingIndex = own
                 ? TTC_CHAT.messages.findIndex(function(m){
-                    return m.pending && m.content === payload.new.content;
+                    return m.pending && m.content === message.content;
                   })
                 : -1;
 
               if(pendingIndex >= 0){
                 const oldId = TTC_CHAT.messages[pendingIndex].id;
-                TTC_CHAT.messages[pendingIndex] = payload.new;
+                TTC_CHAT.messages[pendingIndex] = message;
                 const node = messagesBox.querySelector('[data-ttc-message-id="' + oldId + '"]');
                 if(node){
-                  node.dataset.ttcMessageId = String(payload.new.id);
+                  node.dataset.ttcMessageId = String(message.id);
                   node.classList.remove("pending");
                 }
-                return;
+                continue;
               }
 
-              TTC_CHAT.messages.push(
-                payload.new
-              );
+              TTC_CHAT.messages.push(message);
 
               const name =
-                await getDisplayName(
-                  payload.new.user_id
-                );
+                await getDisplayName(message.user_id);
 
               const element =
-                await createMessageElement(
-                  payload.new,
-                  name
-                );
+                await createMessageElement(message, name);
 
               const emptyNote = messagesBox.querySelector(".ttc-chat-empty");
               if(emptyNote) emptyNote.remove();
@@ -2487,106 +2429,139 @@ async function subscribeRealtime(){
 
               if(own || isNearBottom()){
                 scrollToBottom();
-                return;
-              }
+              }else{
 
-              TTC_CHAT.unread++;
+                TTC_CHAT.unread++;
 
-              newMessagesBtn.textContent =
-                "↓ " +
-                TTC_CHAT.unread +
-                " tin nhắn mới";
+                newMessagesBtn.textContent =
+                  "↓ " +
+                  TTC_CHAT.unread +
+                  " tin nhắn mới";
 
-              newMessagesBtn.classList.add("show");
-              showChatNotification();
+                newMessagesBtn.classList.add("show");
+                showChatNotification();
 
-              return;
-
-            }
-
-          }
-
-
-          if(payload.eventType === "DELETE"){
-
-            TTC_CHAT.messages =
-              TTC_CHAT.messages.filter(
-                m => m.id !== payload.old.id
-              );
-
-            const gone = messagesBox.querySelector(
-              '[data-ttc-message-id="' + payload.old.id + '"]'
-            );
-            if(gone) gone.remove();
-
-          }
-
-
-          if(payload.eventType === "UPDATE"){
-
-            const index =
-              TTC_CHAT.messages.findIndex(
-                m => m.id === payload.new.id
-              );
-
-            if(index >= 0){
-
-              TTC_CHAT.messages[index] =
-                payload.new;
-
-              const oldNode = messagesBox.querySelector(
-                '[data-ttc-message-id="' + payload.new.id + '"]'
-              );
-              const updatedName = await getDisplayName(payload.new.user_id);
-              const updated = await createMessageElement(payload.new, updatedName);
-              if(oldNode && oldNode.parentNode){
-                oldNode.parentNode.replaceChild(updated, oldNode);
               }
 
             }
 
           }
 
-        }
+          /* Reaction thay đổi ở nơi khác → đồng bộ nhẹ */
+          await syncVisibleReactions();
 
-      )
+          /* Mỗi 3 lượt: đối chiếu trang mới nhất để nhận biết
+             tin đã bị xoá ở nơi khác */
+          TTC_CHAT._pollTick =
+            (TTC_CHAT._pollTick || 0) + 1;
 
-      .on(
-
-        "postgres_changes",
-
-        {
-          event:"*",
-          schema:"public",
-          table:"community_message_reactions"
-        },
-
-        async payload => {
-
-          const affectedId =
-            payload.new?.message_id ||
-            payload.old?.message_id;
-
-          if(
-            affectedId &&
-            TTC_CHAT.messages.some(
-              m => m.id === affectedId
-            )
-          ){
-
-            await loadReactions();
-
-            /* Chỉ cập nhật message bị reaction, không reload toàn bộ chat */
-            await refreshSingleReactionMessage(affectedId);
-
+          if(TTC_CHAT._pollTick % 3 === 0){
+            await reconcileDeletions(roomId);
           }
 
-        }
+        }catch(e){}
 
+      },
+      4000
+    );
+
+}
+
+
+/* Đồng bộ reaction của các tin đang hiển thị:
+   chỉ vẽ lại đúng tin nào có reaction thay đổi */
+async function syncVisibleReactions(){
+
+  const before =
+    JSON.stringify(TTC_CHAT.reactionCache || {});
+
+  await loadReactions();
+
+  const after =
+    JSON.stringify(TTC_CHAT.reactionCache || {});
+
+  if(before === after) return;
+
+  const known =
+    new Set(
+      TTC_CHAT.messages.map(
+        m => String(m.id)
       )
+    );
 
-      .subscribe();
+  const ids =
+    Array.from(
+      new Set(
+        Object.keys(JSON.parse(before || "{}"))
+          .concat(Object.keys(JSON.parse(after || "{}")))
+      )
+    ).filter(
+      id => known.has(id)
+    );
 
+  for(const id of ids){
+
+    await refreshSingleReactionMessage(id);
+
+  }
+
+}
+
+
+/* Đối chiếu trang tin mới nhất với danh sách đang có:
+   tin nào nằm trong khoảng trang mà không còn trên server
+   = đã bị xoá → gỡ khỏi khung chat */
+async function reconcileDeletions(roomId){
+
+  try{
+
+    const data =
+      await TTC_API.chatRequest(
+        "/api/chat/messages?room_id=" +
+          encodeURIComponent(roomId) +
+          "&limit=40",
+        {method:"GET"}
+      );
+
+    const page =
+      data?.messages || [];
+
+    if(!page.length) return;
+
+    const pageIds =
+      new Set(
+        page.map(
+          m => String(m.id)
+        )
+      );
+
+    const oldestOnPage =
+      page[0].created_at;
+
+    const removed =
+      TTC_CHAT.messages.filter(
+        m =>
+          m &&
+          !m.pending &&
+          m.created_at >= oldestOnPage &&
+          !pageIds.has(String(m.id))
+      );
+
+    for(const message of removed){
+
+      TTC_CHAT.messages =
+        TTC_CHAT.messages.filter(
+          m => String(m.id) !== String(message.id)
+        );
+
+      const gone = messagesBox.querySelector(
+        '[data-ttc-message-id="' + message.id + '"]'
+      );
+      if(gone) gone.remove();
+
+    }
+
+  }catch(e){}
 
 }
 
@@ -2599,15 +2574,11 @@ async function subscribePresence(){
 
   if(!TTC_CHAT.currentRoom) return;
 
-  if(TTC_CHAT.presenceChannel){
+  if(TTC_CHAT.presenceTimer){
 
-    try{
+    clearInterval(TTC_CHAT.presenceTimer);
 
-      await TTC_CHAT.client.removeChannel(
-        TTC_CHAT.presenceChannel
-      );
-
-    }catch(e){}
+    TTC_CHAT.presenceTimer = null;
 
   }
 
@@ -2616,64 +2587,55 @@ async function subscribePresence(){
   const roomId =
     TTC_CHAT.currentRoom.id;
 
-  TTC_CHAT.presenceChannel =
-    TTC_CHAT.client.channel(
-      "ttc-presence-" + roomId,
-      {
-        config:{
-          presence:{
-            key:TTC_CHAT.user.id
-          }
-        }
+  const beat =
+    async () => {
+
+      if(
+        !TTC_CHAT.currentRoom ||
+        String(TTC_CHAT.currentRoom.id) !== String(roomId)
+      ){
+        return;
       }
-    );
 
+      try{
 
-  TTC_CHAT.presenceChannel
+        await TTC_API.chatRequest(
+          "/api/chat/presence",
+          {
+            method:"POST",
+            body:{room_id: roomId}
+          }
+        );
 
-    .on(
-      "presence",
-      {
-        event:"sync"
-      },
-      () => {
-
-        const state =
-          TTC_CHAT.presenceChannel.presenceState();
+        const data =
+          await TTC_API.chatRequest(
+            "/api/chat/presence?room_id=" +
+              encodeURIComponent(roomId),
+            {method:"GET"}
+          );
 
         const users = {};
 
-        Object.keys(state).forEach(key => {
+        (data?.user_ids || []).forEach(
+          id => {
 
-          users[key] = true;
+            users[String(id)] = true;
 
-        });
+          }
+        );
 
         TTC_CHAT.presenceUsers = users;
 
         updateOnlineCount();
 
-      }
-    )
+      }catch(e){}
 
-    .subscribe(
-      async status => {
+    };
 
-        if(status === "SUBSCRIBED"){
+  await beat();
 
-          await TTC_CHAT.presenceChannel.track({
-
-            user_id:TTC_CHAT.user.id,
-
-            online_at:
-              new Date().toISOString()
-
-          });
-
-        }
-
-      }
-    );
+  TTC_CHAT.presenceTimer =
+    setInterval(beat, 30000);
 
 }
 
@@ -2702,33 +2664,23 @@ function updateOnlineCount(){
 
 async function cleanupRoomChannels(){
 
-  if(TTC_CHAT.realtimeChannel){
+  if(TTC_CHAT.pollTimer){
 
-    try{
+    clearInterval(TTC_CHAT.pollTimer);
 
-      await TTC_CHAT.client.removeChannel(
-        TTC_CHAT.realtimeChannel
-      );
-
-    }catch(e){}
-
-    TTC_CHAT.realtimeChannel = null;
+    TTC_CHAT.pollTimer = null;
 
   }
 
-  if(TTC_CHAT.presenceChannel){
+  if(TTC_CHAT.presenceTimer){
 
-    try{
+    clearInterval(TTC_CHAT.presenceTimer);
 
-      await TTC_CHAT.client.removeChannel(
-        TTC_CHAT.presenceChannel
-      );
-
-    }catch(e){}
-
-    TTC_CHAT.presenceChannel = null;
+    TTC_CHAT.presenceTimer = null;
 
   }
+
+  TTC_CHAT.presenceUsers = {};
 
 }
 
@@ -3213,27 +3165,28 @@ async function searchChatGifs(query, page){
 }
 
 async function sendGifLink(gif, caption){
-  const saved = await TTC_CHAT.client
-    .from("community_messages")
-    .insert({
-      room_id: TTC_CHAT.currentRoom.id,
-      user_id: TTC_CHAT.user.id,
-      content: caption || "",
-      message_type: "image",
-      file_url: gif.url,
-      file_name: gif.name || "gif",
-      file_type: "image/gif",
-      reply_to_id: TTC_CHAT.replyTo?.id || null
-    })
-    .select("*")
-    .single();
-  if(saved.error) throw saved.error;
-  if(saved.data && !TTC_CHAT.messages.some(function(m){ return m.id === saved.data.id; })){
-    TTC_CHAT.messages.push(saved.data);
+  const saved = await TTC_API.chatRequest(
+    "/api/chat/messages",
+    {
+      method:"POST",
+      body:{
+        room_id: TTC_CHAT.currentRoom.id,
+        content: caption || "",
+        message_type: "image",
+        file_url: gif.url,
+        file_name: gif.name || "gif",
+        file_type: "image/gif",
+        reply_to_id: TTC_CHAT.replyTo?.id || null
+      }
+    }
+  );
+  const savedMsg = saved?.message;
+  if(savedMsg && !TTC_CHAT.messages.some(function(m){ return m.id === savedMsg.id; })){
+    TTC_CHAT.messages.push(savedMsg);
     const emptyNote = messagesBox.querySelector(".ttc-chat-empty");
     if(emptyNote) emptyNote.remove();
-    const name = await getDisplayName(saved.data.user_id);
-    messagesBox.appendChild(await createMessageElement(saved.data, name));
+    const name = await getDisplayName(savedMsg.user_id);
+    messagesBox.appendChild(await createMessageElement(savedMsg, name));
     scrollToBottom();
   }
 }
@@ -3558,21 +3511,14 @@ async function startChatNotificationWatcher(){
 
   try{
 
-    const client =
-      findSupabaseClient();
+    if(!TTC_API || !TTC_API.getToken || !TTC_API.getToken()){
+      return;
+    }
 
-    if(!client) return;
+    const user =
+      await TTC_API.me();
 
-    const {
-      data:userData,
-      error:userError
-    } =
-      await client.auth.getUser();
-
-    if(
-      userError ||
-      !userData?.user
-    ){
+    if(!user){
 
       return;
 
@@ -3581,30 +3527,18 @@ async function startChatNotificationWatcher(){
 
     /* Lấy toàn bộ phòng Chat đang hoạt động */
 
-    const {
-      data:rooms,
-      error:roomError
-    } =
-      await client
-        .from("community_rooms")
-        .select("id,slug")
-        .eq("active",true);
-
-    if(roomError){
-
-      console.error(
-        "[TTC CHAT NOTIFY]",
-        roomError
+    const roomData =
+      await TTC_API.chatRequest(
+        "/api/chat/rooms",
+        {method:"GET"}
       );
 
-      return;
-
-    }
-
+    const rooms =
+      roomData?.rooms || [];
 
     ttcChatNotificationRooms =
       new Set(
-        (rooms || []).map(
+        rooms.map(
           room => String(room.id)
         )
       );
@@ -3616,97 +3550,95 @@ async function startChatNotificationWatcher(){
 
     }
 
-
-    /* Nếu watcher cũ tồn tại thì tháo ra */
-
-    if(ttcChatNotificationChannel){
-
-      try{
-
-        await client.removeChannel(
-          ttcChatNotificationChannel
-        );
-
-      }catch(e){}
-
-      ttcChatNotificationChannel =
-        null;
-
-    }
-
-
     /*
-     * Theo dõi community_messages
-     * KHÔNG filter room_id ở Supabase,
-     * vì cần nghe CHUNG + HSK1 → HSK9.
+     * Theo dõi tin mới ở MỌI phòng bằng polling 20 giây
+     * (thay realtime cũ): chỉ báo tin đến sau mốc khởi động
+     * và không báo tin của chính mình.
      */
 
-    ttcChatNotificationChannel =
-      client
-        .channel(
-          "ttc-chat-outside-notification"
-        )
+    const stamps = {};
 
-        .on(
-          "postgres_changes",
-          {
-            event:"INSERT",
-            schema:"public",
-            table:"community_messages"
-          },
-          payload => {
+    const tick =
+      async () => {
 
-            const message =
-              payload.new;
+        /* Chat đang mở: room handler lo unread trong khung */
+        if(chat.classList.contains("ttc-chat-open")){
+          return;
+        }
 
-            if(!message) return;
+        for(const room of rooms){
 
+          try{
 
-            /*
-             * Chỉ nhận các phòng Chat
-             * hiện đang active.
-             */
+            const roomId =
+              String(room.id);
 
-            if(
-              !ttcChatNotificationRooms.has(
-                String(message.room_id)
-              )
-            ){
+            if(!stamps[roomId]){
 
-              return;
+              const latest =
+                await TTC_API.chatRequest(
+                  "/api/chat/messages?room_id=" +
+                    encodeURIComponent(roomId) +
+                    "&limit=1",
+                  {method:"GET"}
+                );
 
-            }
+              const msgs =
+                latest?.messages || [];
 
+              stamps[roomId] =
+                msgs.length
+                  ? msgs[msgs.length - 1].created_at
+                  : new Date().toISOString();
 
-            /*
-             * Không báo notification
-             * cho chính tin nhắn mình gửi.
-             */
-
-            if(
-              TTC_CHAT.user?.id &&
-              String(message.user_id) ===
-              String(TTC_CHAT.user.id)
-            ){
-
-              return;
+              continue;
 
             }
 
-            /* Chat đang mở: room handler lo unread trong khung */
-            if(chat.classList.contains("ttc-chat-open")){
-              return;
+            const data =
+              await TTC_API.chatRequest(
+                "/api/chat/messages?room_id=" +
+                  encodeURIComponent(roomId) +
+                  "&after=" +
+                  encodeURIComponent(stamps[roomId]),
+                {method:"GET"}
+              );
+
+            const fresh =
+              data?.messages || [];
+
+            if(fresh.length){
+
+              stamps[roomId] =
+                fresh[fresh.length - 1].created_at;
+
             }
 
-            TTC_CHAT.unread =
-              Number(TTC_CHAT.unread || 0) + 1;
+            const fromOthers =
+              fresh.filter(
+                m =>
+                  String(m.user_id) !== String(user.id)
+              );
 
-            showChatNotification();
+            if(fromOthers.length){
 
-          }
-        )
+              TTC_CHAT.unread =
+                Number(TTC_CHAT.unread || 0) +
+                fromOthers.length;
 
-        .subscribe();
+              showChatNotification();
+
+            }
+
+          }catch(e){}
+
+        }
+
+      };
+
+    setInterval(tick, 20000);
+
+    tick();
 
   }catch(error){
 
@@ -3718,6 +3650,7 @@ async function startChatNotificationWatcher(){
   }
 
 }
+
 
 /* ============================================================
    START
