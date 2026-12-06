@@ -99,7 +99,7 @@
   var S = {
     open: false, level: 1, mode: "list", query: "",
     hvOn: true, trad: false,
-    voice: "g:Kore", speed: "1", readMeaning: false, hl: "#ffe066",
+    voice: "s:gctts", speed: "1", readMeaning: false, hl: "#ffe066",
     fcIndex: 0, fcFlip: false,
     playing: false, paused: false, playToken: 0,
     access: null /* null = chưa rõ, true = có Premium/Free Trial, false = Free */
@@ -181,10 +181,11 @@
     });
   }
   var _audio = null;
-  /* File tiếng DỰNG SẴN (giọng Zephyr) trên R2: tên file =
-     sha256("Zephyr|<lang>|<text>") + ".mp3" — khớp pipeline
-     ~/workspace/tts_prerender. Từ nào đã dựng sẵn thì bấm đọc là
-     phát ngay, khỏi chờ trạm sinh tiếng ~3 giây. */
+  /* File tiếng DỰNG SẴN trên R2 (bucket tts-tu-vung): hai namespace —
+     sha256("Zephyr|<lang>|<text>") + ".mp3" (Gemini Zephyr, đợt 1) và
+     sha256("gctts|<lang>|<text>") + ".mp3" (Google Cloud TTS giọng
+     Wavenet, đợt 2) — khớp pipeline ~/workspace/tts_prerender. Từ nào
+     đã dựng sẵn thì bấm đọc là phát ngay, khỏi chờ trạm sinh tiếng. */
   var TTS_STATIC_BASE = "https://pub-9bc2d79b05424d0eb0fce279b7c78122.r2.dev";
   var _ttsStaticMiss = {}; /* key -> true: file tĩnh chưa có, khỏi thử lại trong buổi */
   function sha256Hex(str) {
@@ -265,27 +266,60 @@
       throw err;
     });
   }
+  function playTtsUrl(url) {
+    return new Promise(function (resolve) {
+      try {
+        if (_audio) { try { _audio.pause(); } catch (e) {} }
+        _audio = new Audio(url);
+        _audio.playbackRate = speedRate();
+        _audio.onended = function () { resolve(true); };
+        _audio.onerror = function () { resolve(false); };
+        var p = _audio.play();
+        if (p && p.catch) p.catch(function () { resolve(false); });
+      } catch (e) { resolve(false); }
+    });
+  }
   function speakGemini(text, voiceName, lang) {
-    var play = function (url) {
-      return new Promise(function (resolve) {
-        try {
-          if (_audio) { try { _audio.pause(); } catch (e) {} }
-          _audio = new Audio(url);
-          _audio.playbackRate = speedRate();
-          _audio.onended = function () { resolve(true); };
-          _audio.onerror = function () { resolve(false); };
-          var p = _audio.play();
-          if (p && p.catch) p.catch(function () { resolve(false); });
-        } catch (e) { resolve(false); }
-      });
-    };
     return fetchTtsUrl(text, voiceName, lang).then(function (url) {
-      return play(url);
+      return playTtsUrl(url);
     }).catch(function () { return false; });
+  }
+  /* Giọng "Đọc ngay" (s:gctts): thử file tĩnh Google Cloud TTS dựng
+     sẵn (key "gctts|<lang>|<text>") trước; chưa có file -> rơi xuống
+     trạm /api/tts với voice Zephyr như cũ; trạm lỗi -> giọng máy. */
+  function fetchGcttsUrl(text, lang) {
+    var key = "gctts|" + lang + "|" + text;
+    if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
+    if (_ttsStaticMiss[key] || !(window.crypto && crypto.subtle && window.TextEncoder)) {
+      return Promise.reject(new Error("static unavailable"));
+    }
+    return sha256Hex(key).then(function (hex) {
+      return probeStaticUrl(TTS_STATIC_BASE + "/" + hex + ".mp3", key);
+    }).catch(function () {
+      _ttsStaticMiss[key] = true;
+      throw new Error("static miss");
+    });
+  }
+  function speakStatic(text, lang) {
+    return fetchGcttsUrl(text, lang).then(function (url) {
+      return playTtsUrl(url);
+    }).catch(function () {
+      if (Date.now() > _geminiBrokenUntil) {
+        return speakGemini(text, "Zephyr", lang).then(function (ok) {
+          if (ok) return true;
+          _geminiBrokenUntil = Date.now() + 60000;
+          return speakDevice(text, lang);
+        });
+      }
+      return speakDevice(text, lang);
+    });
   }
   function speak(text, lang) {
     text = String(text || "").trim();
     if (!text) return Promise.resolve(false);
+    if (S.voice === "s:gctts") {
+      return speakStatic(text, lang);
+    }
     if (S.voice.indexOf("g:") === 0 && Date.now() > _geminiBrokenUntil) {
       return speakGemini(text, S.voice.slice(2), lang).then(function (ok) {
         if (ok) return true;
@@ -309,6 +343,13 @@
      3-6 giây giữa các từ. Lỗi thì nuốt lặng, không phát tiếng. */
   function prefetchWord(w) {
     if (!w) return;
+    if (S.voice === "s:gctts") {
+      /* Giọng Đọc ngay: nạp trước file tĩnh của từ kế tiếp để vòng
+         đọc danh sách phát ngay không chờ tải. */
+      if (w.h) fetchGcttsUrl(w.h, "zh").catch(function () {});
+      if (S.readMeaning && w.m) fetchGcttsUrl(w.m, "vi").catch(function () {});
+      return;
+    }
     if (S.voice.indexOf("g:") !== 0) return;
     if (Date.now() <= _geminiBrokenUntil) return;
     var vn = S.voice.slice(2);
@@ -458,7 +499,10 @@
 
   /* ---------------- khung XuCup ---------------- */
   function voiceOptionsHtml() {
-    var h = '<optgroup label="⭐ Gemini AI">';
+    var h = '<optgroup label="⚡ Đọc ngay · Dựng sẵn">' +
+      '<option value="s:gctts"' + (S.voice === "s:gctts" ? " selected" : "") + ">⚡ Đọc ngay · Giọng Google (dựng sẵn)</option>" +
+      "</optgroup>";
+    h += '<optgroup label="⭐ Gemini AI">';
     GEMINI_VOICES.forEach(function (v) {
       h += '<option value="g:' + v.n + '"' + (S.voice === "g:" + v.n ? " selected" : "") + ">⭐ " + v.n + " · Gemini AI (" + v.g + ")</option>";
     });
