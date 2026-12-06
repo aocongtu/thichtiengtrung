@@ -1689,11 +1689,32 @@
     var count = byId("ovCount");
     if (count && text) count.textContent = count.textContent + " — " + text;
   }
-  var _ovFlashTimer = 0;
+  var _ovFlashTimer = 0, _ovFlashCard = null;
   function ovFlash(card) {
+    if (_ovFlashCard && _ovFlashCard !== card) _ovFlashCard.classList.remove("ov-flash");
+    _ovFlashCard = card;
     card.classList.add("ov-flash");
     clearTimeout(_ovFlashTimer);
-    _ovFlashTimer = setTimeout(function () { card.classList.remove("ov-flash"); }, 2500);
+    _ovFlashTimer = setTimeout(function () { card.classList.remove("ov-flash"); if (_ovFlashCard === card) _ovFlashCard = null; }, 2500);
+  }
+  /* Chờ overlay cuộn dừng hẳn mới gọi cb: cuộn mượt tới thẻ ở xa có
+     thể lâu hơn 2,5 giây của viền — tô ngay lúc bấm thì viền tắt trước
+     khi thẻ kịp tới (lỗi "Tới từ này" không thấy viền, còn "Từ đang
+     học" ở gần nên vẫn thấy). Poll scrollTop: đứng yên 2 nhịp liên
+     tiếp là coi như đã dừng; tối đa chờ 4 giây. */
+  var _ovJumpSeq = 0;
+  function ovAfterScrollSettles(seq, cb) {
+    var ov = byId("ttcOvOverlay");
+    if (!ov) { cb(); return; }
+    var lastTop = ov.scrollTop, still = 0, waited = 0;
+    var tick = function () {
+      if (seq !== _ovJumpSeq) return;
+      waited += 100;
+      if (ov.scrollTop === lastTop) { still++; } else { still = 0; lastTop = ov.scrollTop; }
+      if (still >= 2 || waited >= 4000) { cb(); return; }
+      setTimeout(tick, 100);
+    };
+    setTimeout(tick, 100);
   }
   function ovJumpTo(n, noteText) {
     var total = ovTotal();
@@ -1701,14 +1722,20 @@
     var target = Math.max(1, Math.min(total, Math.floor(n) || 1));
     var clamped = target !== n;
     var tries = 0;
+    var seq = ++_ovJumpSeq;
     var attempt = function () {
       var card = ovFindCard(target - 1);
       if (card) {
         try { card.scrollIntoView({ block: "center", behavior: "smooth" }); }
         catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
-        ovFlash(card);
         ovNote(noteText || ("Đã tới từ số " + target + " · HSK " + OV.level +
           (clamped ? " (số nhập ngoài phạm vi — đã kẹp về từ " + target + ")" : "")));
+        /* Tô viền SAU khi cuộn dừng, và tra lại node theo idx tại thời
+           điểm tô (lưới có render lại thì node cũ đã bị thay). */
+        ovAfterScrollSettles(seq, function () {
+          var fresh = ovFindCard(target - 1);
+          if (fresh) ovFlash(fresh);
+        });
         return;
       }
       tries++;
