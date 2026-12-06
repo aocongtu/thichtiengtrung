@@ -1697,24 +1697,47 @@
     clearTimeout(_ovFlashTimer);
     _ovFlashTimer = setTimeout(function () { card.classList.remove("ov-flash"); if (_ovFlashCard === card) _ovFlashCard = null; }, 2500);
   }
-  /* Chờ overlay cuộn dừng hẳn mới gọi cb: cuộn mượt tới thẻ ở xa có
-     thể lâu hơn 2,5 giây của viền — tô ngay lúc bấm thì viền tắt trước
-     khi thẻ kịp tới (lỗi "Tới từ này" không thấy viền, còn "Từ đang
-     học" ở gần nên vẫn thấy). Poll scrollTop: đứng yên 2 nhịp liên
-     tiếp là coi như đã dừng; tối đa chờ 4 giây. */
+  /* SỬA LẦN 2 (bản poll scrollTop trượt trên trang thật 5/5 lần):
+     cuộn mượt tới thẻ xa chưa kịp đổi scrollTop trong 200–300ms đầu
+     nên "đứng yên 2 nhịp" là DƯƠNG TÍNH GIẢ — viền tô ngay khi cuộn
+     chưa chạy rồi cháy hết 2,5 giây giữa đường cuộn dài. Cách mới
+     không phụ thuộc phần tử cuộn nào: ovJumpTo tô viền NGAY khi bấm,
+     vòng poll này tra lại node theo idx mỗi 120ms, hễ thẻ đã vào
+     khung nhìn thì bảo đảm class đang gắn (mất thì gắn lại + chạy
+     lại giờ), và khi rect của thẻ đứng yên 3 nhịp liên tiếp trong
+     khung nhìn thì ovFlash() lần cuối (khởi động lại 2,5 giây) rồi
+     dừng. Poll tối đa 8 giây; _ovJumpSeq huỷ vòng chờ của lần bấm
+     trước khi có lần bấm mới. */
   var _ovJumpSeq = 0;
-  function ovAfterScrollSettles(seq, cb) {
+  function ovFlashUntilSettled(seq, idx) {
     var ov = byId("ttcOvOverlay");
-    if (!ov) { cb(); return; }
-    var lastTop = ov.scrollTop, still = 0, waited = 0;
+    var lastTop = null, lastLeft = null, stable = 0, waited = 0;
     var tick = function () {
       if (seq !== _ovJumpSeq) return;
-      waited += 100;
-      if (ov.scrollTop === lastTop) { still++; } else { still = 0; lastTop = ov.scrollTop; }
-      if (still >= 2 || waited >= 4000) { cb(); return; }
-      setTimeout(tick, 100);
+      waited += 120;
+      var card = ovFindCard(idx);
+      if (card) {
+        var r = card.getBoundingClientRect();
+        var vr = ov ? ov.getBoundingClientRect()
+          : { top: 0, left: 0, bottom: window.innerHeight, right: window.innerWidth };
+        var inView = r.bottom > vr.top && r.top < vr.bottom &&
+          r.right > vr.left && r.left < vr.right;
+        if (inView) {
+          if (!card.classList.contains("ov-flash")) ovFlash(card);
+          if (lastTop !== null && Math.abs(r.top - lastTop) < 1 && Math.abs(r.left - lastLeft) < 1) stable++;
+          else stable = 0;
+          lastTop = r.top; lastLeft = r.left;
+          if (stable >= 3) { ovFlash(card); return; }
+        } else { stable = 0; lastTop = null; lastLeft = null; }
+      }
+      if (waited >= 8000) {
+        var c2 = ovFindCard(idx);
+        if (c2) ovFlash(c2);
+        return;
+      }
+      setTimeout(tick, 120);
     };
-    setTimeout(tick, 100);
+    setTimeout(tick, 120);
   }
   function ovJumpTo(n, noteText) {
     var total = ovTotal();
@@ -1730,12 +1753,11 @@
         catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
         ovNote(noteText || ("Đã tới từ số " + target + " · HSK " + OV.level +
           (clamped ? " (số nhập ngoài phạm vi — đã kẹp về từ " + target + ")" : "")));
-        /* Tô viền SAU khi cuộn dừng, và tra lại node theo idx tại thời
-           điểm tô (lưới có render lại thì node cũ đã bị thay). */
-        ovAfterScrollSettles(seq, function () {
-          var fresh = ovFindCard(target - 1);
-          if (fresh) ovFlash(fresh);
-        });
+        /* Tô viền NGAY khi bấm (như bản gốc) + vòng poll giữ/tô lại
+           viền cho tới khi thẻ thật sự vào khung nhìn và đứng yên —
+           xem ovFlashUntilSettled. */
+        ovFlash(card);
+        ovFlashUntilSettled(seq, target - 1);
         return;
       }
       tries++;
