@@ -1689,8 +1689,21 @@
     var count = byId("ovCount");
     if (count && text) count.textContent = count.textContent + " — " + text;
   }
+  /* THIẾT BỊ ĐO chẩn đoán lỗi viền .ov-flash (chỉ ghi log vào
+     window.__ovDiag + hiện ở <pre id="ovDiag"> cuối panel Tổng quát;
+     TUYỆT ĐỐI không đổi hành vi nhảy/tô viền hiện tại). */
+  window.__ovDiag = [];
+  var _ovDiagT0 = 0, _ovDiagNode = null;
+  function ovDiagLog(msg) {
+    try {
+      var ms = _ovDiagT0 ? Math.round(performance.now() - _ovDiagT0) : 0;
+      window.__ovDiag.push("[" + ms + "] " + msg);
+      if (window.__ovDiag.length > 60) window.__ovDiag.splice(0, window.__ovDiag.length - 60);
+    } catch (e) {}
+  }
   var _ovFlashTimer = 0, _ovFlashCard = null;
   function ovFlash(card) {
+    ovDiagLog("flash ADD idx=" + (card ? card.getAttribute("data-otter2-idx") : "?"));
     if (_ovFlashCard && _ovFlashCard !== card) _ovFlashCard.classList.remove("ov-flash");
     _ovFlashCard = card;
     card.classList.add("ov-flash");
@@ -1712,9 +1725,17 @@
   function ovFlashUntilSettled(seq, idx) {
     var ov = byId("ttcOvOverlay");
     var lastTop = null, lastLeft = null, stable = 0, waited = 0;
+    var _diagTicks = 0, _diagFirst = true, _diagInViewLogged = false;
+    var _diagState = function (c) {
+      return "ticks=" + _diagTicks +
+        " hasClass=" + (c ? String(c.classList.contains("ov-flash")) : "?") +
+        " sameNode=" + (c ? String(c === _ovDiagNode) : "?");
+    };
     var tick = function () {
-      if (seq !== _ovJumpSeq) return;
+      if (seq !== _ovJumpSeq) { ovDiagLog("poll cancelled idx=" + idx + " " + _diagState(ovFindCard(idx))); return; }
       waited += 120;
+      _diagTicks++;
+      if (_diagFirst) { _diagFirst = false; ovDiagLog("poll start idx=" + idx); }
       var card = ovFindCard(idx);
       if (card) {
         var r = card.getBoundingClientRect();
@@ -1723,15 +1744,17 @@
         var inView = r.bottom > vr.top && r.top < vr.bottom &&
           r.right > vr.left && r.left < vr.right;
         if (inView) {
+          if (!_diagInViewLogged) { _diagInViewLogged = true; ovDiagLog("poll inView first at waited=" + waited + " " + _diagState(card)); }
           if (!card.classList.contains("ov-flash")) ovFlash(card);
           if (lastTop !== null && Math.abs(r.top - lastTop) < 1 && Math.abs(r.left - lastLeft) < 1) stable++;
           else stable = 0;
           lastTop = r.top; lastLeft = r.left;
-          if (stable >= 3) { ovFlash(card); return; }
+          if (stable >= 3) { ovDiagLog("poll stable-done waited=" + waited + " " + _diagState(card)); ovFlash(card); return; }
         } else { stable = 0; lastTop = null; lastLeft = null; }
       }
       if (waited >= 8000) {
         var c2 = ovFindCard(idx);
+        ovDiagLog("poll timeout " + _diagState(c2));
         if (c2) ovFlash(c2);
         return;
       }
@@ -1746,9 +1769,12 @@
     var clamped = target !== n;
     var tries = 0;
     var seq = ++_ovJumpSeq;
+    ovDiagLog("jumpTo n=" + n + " target=" + target + " seq=" + seq);
     var attempt = function () {
       var card = ovFindCard(target - 1);
       if (card) {
+        _ovDiagNode = card;
+        ovDiagLog("found idx=" + (target - 1) + " node=" + card.tagName + " class=" + card.className);
         try { card.scrollIntoView({ block: "center", behavior: "smooth" }); }
         catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
         ovNote(noteText || ("Đã tới từ số " + target + " · HSK " + OV.level +
@@ -1761,7 +1787,7 @@
         return;
       }
       tries++;
-      if (tries > 24) { ovNote("Chưa thấy thẻ số " + target + " — kéo xuống thêm rồi thử lại nhé"); return; }
+      if (tries > 24) { ovDiagLog("NOT FOUND after retries target=" + target); ovNote("Chưa thấy thẻ số " + target + " — kéo xuống thêm rồi thử lại nhé"); return; }
       if (tries % 3 === 0) { var ov = byId("ttcOvOverlay"); if (ov) ov.scrollTop = ov.scrollHeight; }
       setTimeout(attempt, 250);
     };
@@ -1776,6 +1802,7 @@
       if (inp) { try { inp.focus(); } catch (e) {} }
       return;
     }
+    window.__ovDiag = []; _ovDiagT0 = performance.now();
     ovJumpTo(n);
   }
   /* Vị trí đang học của HTV lưu ở khoá "ttc_htv_pos_" + cấp (xem
@@ -1786,6 +1813,7 @@
     try { return Number(localStorage.getItem("ttc_htv_pos_" + lv) || 0) || 0; } catch (e) { return 0; }
   }
   function ovJumpToCurrent() {
+    window.__ovDiag = []; _ovDiagT0 = performance.now();
     var lv = OV.level || ovTitleLevel() || 1;
     var pos = ovSavedPosFor(lv);
     if (pos > 0) ovJumpTo(pos + 1, "📍 Từ đang học của HSK " + lv + ": số " + (pos + 1));
@@ -1816,6 +1844,7 @@
       '<div class="htv-count" id="ovCount"></div>' +
       '<div id="ovGridSlot"></div>' +
       '<div class="htv-empty" id="ovEmpty" hidden>Chạm 1 cấp ở trên để mở lưới thẻ của cấp đó nha 🦦</div>' +
+      '<pre id="ovDiag" style="white-space:pre-wrap;font-size:11px;color:#334;background:#f1f5f9;padding:8px;border-radius:8px;max-height:220px;overflow:auto"></pre>' +
       "</div></div>";
     document.body.appendChild(ov);
     ov.addEventListener("scroll", syncTopBtn, { passive: true });
@@ -1831,6 +1860,12 @@
       var b = e.target.closest("[data-ov-level]"); if (!b) return;
       ovPickLevel(Number(b.getAttribute("data-ov-level")));
     });
+    /* Đổ log đo vào <pre id="ovDiag"> mỗi 500ms khi overlay đang mở. */
+    setInterval(function () {
+      if (!OV.open) return;
+      var pre = byId("ovDiag");
+      if (pre) pre.textContent = (window.__ovDiag || []).join("\n");
+    }, 500);
   }
   function openOvOverlay() {
     if (!window.currentUser) {
