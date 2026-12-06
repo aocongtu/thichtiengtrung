@@ -181,11 +181,52 @@
     });
   }
   var _audio = null;
+  /* File tiếng DỰNG SẴN (giọng Zephyr) trên R2: tên file =
+     sha256("Zephyr|<lang>|<text>") + ".mp3" — khớp pipeline
+     ~/workspace/tts_prerender. Từ nào đã dựng sẵn thì bấm đọc là
+     phát ngay, khỏi chờ trạm sinh tiếng ~3 giây. */
+  var TTS_STATIC_BASE = "https://pub-9bc2d79b05424d0eb0fce279b7c78122.r2.dev";
+  var _ttsStaticMiss = {}; /* key -> true: file tĩnh chưa có, khỏi thử lại trong buổi */
+  function sha256Hex(str) {
+    return crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function (buf) {
+      var b = new Uint8Array(buf), s = "";
+      for (var i = 0; i < b.length; i++) s += ("0" + b[i].toString(16)).slice(-2);
+      return s;
+    });
+  }
+  function fetchTtsUrl(text, voiceName, lang) {
+    var key = voiceName + "|" + lang + "|" + text;
+    if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
+    if (voiceName === "Zephyr" && !_ttsStaticMiss[key] &&
+        window.crypto && crypto.subtle && window.TextEncoder) {
+      return sha256Hex(key).then(function (hex) {
+        var ctrl = null, timer = null;
+        try {
+          ctrl = new AbortController();
+          timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 5000);
+        } catch (e) { ctrl = null; timer = null; }
+        var opts = {};
+        if (ctrl) opts.signal = ctrl.signal;
+        return fetch(TTS_STATIC_BASE + "/" + hex + ".mp3", opts).then(function (r) {
+          if (timer) { clearTimeout(timer); timer = null; }
+          if (!r.ok) throw new Error("static " + r.status);
+          return r.blob();
+        });
+      }).then(function (blob) {
+        var url = URL.createObjectURL(blob);
+        _ttsCache[key] = url;
+        return url;
+      }).catch(function () {
+        _ttsStaticMiss[key] = true;
+        return fetchTtsViaStation(text, voiceName, lang, key);
+      });
+    }
+    return fetchTtsViaStation(text, voiceName, lang, key);
+  }
   /* Tải âm thanh TTS về objectURL và ghi _ttsCache. Có timeout 7 giây
      phía client (AbortController): trạm đơ thì tự ngắt, không treo cả
      buổi. Dùng chung cho phát tiếng lẫn nạp trước (prefetchWord). */
-  function fetchTtsUrl(text, voiceName, lang) {
-    var key = voiceName + "|" + lang + "|" + text;
+  function fetchTtsViaStation(text, voiceName, lang, key) {
     if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
     var ctrl = null, timer = null;
     try {
