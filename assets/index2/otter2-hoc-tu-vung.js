@@ -484,6 +484,9 @@
       ".htv-hvbtn{margin-top:14px;background:" + BLUE + ";color:#fff;border:0;border-radius:12px;padding:12px 18px;font-size:15.5px;font-weight:800;cursor:pointer}",
       ".htv-hvbtn.off{background:#eef1f6;color:#5b6a7d;border:1px solid #d8e0ec}",
       ".htv-count{color:#5b6a7d;font-size:15px;margin:16px 2px 4px}",
+      "/* Nhảy tới từ trong màn Tổng quát (anh Huy báo 2026-12-07: lưới HSK 5 có 1600 thẻ mà không có cách tìm từ đang học) */",
+      ".ov-jump-num{width:110px;color:" + NAVY + "}",
+      ".otter2-hsk1-card.ov-flash{outline:3px solid " + BLUE + ";outline-offset:2px;box-shadow:0 0 0 7px rgba(27,127,224,.20),0 10px 22px rgba(15,23,42,.10)}",
       ".htv-wrow{display:flex;gap:10px;padding:13px 6px;border-bottom:1px solid #edf0f5;align-items:flex-start;border-radius:10px;cursor:pointer;content-visibility:auto;contain-intrinsic-size:auto 88px}",
       ".htv-voicestatus{font-size:13.5px;color:#63738a;margin-top:6px;min-height:18px}",
       ".htv-wrow:hover{background:#f7f9fc}",
@@ -1617,6 +1620,85 @@
     }
     ovSyncPinyinBtn();
   }
+  /* ---- Tìm / nhảy tới từ NGAY TRONG màn Tổng quát (anh Huy báo
+     2026-12-07: panel học chính có ô "Số · No" + "▶️ Từ số này" mà màn
+     Tổng quát không có gì để tìm — xem lưới HSK 5 · 1600 thẻ không nhảy
+     tới từ đang học được).
+     Thẻ của lưới web: <article class="otter2-hsk1-card"
+     data-otter2-idx="i">, nhãn "HSK L · i+1" — số thứ tự = idx + 1.
+     Engine lưới (inline index2.html) render TOÀN BỘ thẻ của cấp trong 1
+     lần render(); vòng chờ dưới đây vẫn thử lại + thỉnh thoảng cuộn
+     xuống đáy overlay để dự phòng mọi cơ chế render thêm khi cuộn. */
+  function ovGridState() { return window.otter2HskVocab || window.otter2Hsk1; }
+  function ovTotal() {
+    var st = ovGridState();
+    if (st && Array.isArray(st.currentList) && st.currentList.length) return st.currentList.length;
+    var box = ovGridBox();
+    if (box && box.children.length) return box.children.length;
+    return levelCount(OV.level) || 0;
+  }
+  function ovFindCard(idx) {
+    var box = ovGridBox(); if (!box) return null;
+    return box.querySelector('[data-otter2-idx="' + idx + '"]') || box.children[idx] || null;
+  }
+  function ovNote(text) {
+    ovPaintCount();
+    var count = byId("ovCount");
+    if (count && text) count.textContent = count.textContent + " — " + text;
+  }
+  var _ovFlashTimer = 0;
+  function ovFlash(card) {
+    card.classList.add("ov-flash");
+    clearTimeout(_ovFlashTimer);
+    _ovFlashTimer = setTimeout(function () { card.classList.remove("ov-flash"); }, 2500);
+  }
+  function ovJumpTo(n, noteText) {
+    var total = ovTotal();
+    if (!total) { ovNote("Cấp này chưa có thẻ nào để nhảy tới"); return; }
+    var target = Math.max(1, Math.min(total, Math.floor(n) || 1));
+    var clamped = target !== n;
+    var tries = 0;
+    var attempt = function () {
+      var card = ovFindCard(target - 1);
+      if (card) {
+        try { card.scrollIntoView({ block: "center", behavior: "smooth" }); }
+        catch (e) { try { card.scrollIntoView(); } catch (e2) {} }
+        ovFlash(card);
+        ovNote(noteText || ("Đã tới từ số " + target + " · HSK " + OV.level +
+          (clamped ? " (số nhập ngoài phạm vi — đã kẹp về từ " + target + ")" : "")));
+        return;
+      }
+      tries++;
+      if (tries > 24) { ovNote("Chưa thấy thẻ số " + target + " — kéo xuống thêm rồi thử lại nhé"); return; }
+      if (tries % 3 === 0) { var ov = byId("ttcOvOverlay"); if (ov) ov.scrollTop = ov.scrollHeight; }
+      setTimeout(attempt, 250);
+    };
+    attempt();
+  }
+  function ovJumpFromInput() {
+    var inp = byId("ovJumpNum");
+    var raw = inp ? String(inp.value || "") : "";
+    var n = parseInt(raw, 10);
+    if (raw === "" || isNaN(n)) {
+      ovNote("Nhập số thứ tự của từ muốn tới vào ô Số nhé");
+      if (inp) { try { inp.focus(); } catch (e) {} }
+      return;
+    }
+    ovJumpTo(n);
+  }
+  /* Vị trí đang học của HTV lưu ở khoá "ttc_htv_pos_" + cấp (xem
+     posKey()/savePos() của panel chính: chỉ số 0-based của từ đang
+     đọc). Ở đây chỉ ĐỌC khoá của đúng cấp overlay đang xem — tuyệt
+     đối không ghi/xoá khoá tiến độ. */
+  function ovSavedPosFor(lv) {
+    try { return Number(localStorage.getItem("ttc_htv_pos_" + lv) || 0) || 0; } catch (e) { return 0; }
+  }
+  function ovJumpToCurrent() {
+    var lv = OV.level || ovTitleLevel() || 1;
+    var pos = ovSavedPosFor(lv);
+    if (pos > 0) ovJumpTo(pos + 1, "📍 Từ đang học của HSK " + lv + ": số " + (pos + 1));
+    else ovJumpTo(1, "HSK " + lv + " chưa học từ nào — đang ở từ số 1");
+  }
   function ovPickLevel(lv) {
     var btn = document.querySelector('#otter2HskLevelRow [data-otter2-hsk="' + lv + '"]');
     if (btn) btn.click();
@@ -1636,6 +1718,9 @@
       '<button type="button" class="htv-back" id="ovBack">← Phòng từ vựng</button>' +
       '<div class="htv-chips" id="ovChips"></div>' +
       '<div class="htv-chips" style="margin-top:8px"><button type="button" class="htv-chip" id="ovPinyinToggle" aria-pressed="true">pinyin：mở</button></div>' +
+      '<div class="htv-chips" style="margin-top:8px"><input id="ovJumpNum" class="htv-num ov-jump-num" type="number" min="1" placeholder="Số · No">' +
+      '<button type="button" class="htv-chip" id="ovJumpGo">Tới từ này</button>' +
+      '<button type="button" class="htv-chip" id="ovJumpPos">📍 Từ đang học</button></div>' +
       '<div class="htv-count" id="ovCount"></div>' +
       '<div id="ovGridSlot"></div>' +
       '<div class="htv-empty" id="ovEmpty" hidden>Chạm 1 cấp ở trên để mở lưới thẻ của cấp đó nha 🦦</div>' +
@@ -1645,6 +1730,11 @@
     byId("ovClose").addEventListener("click", closeOvOverlay);
     byId("ovBack").addEventListener("click", closeOvOverlay);
     byId("ovPinyinToggle").addEventListener("click", ovTogglePinyin);
+    byId("ovJumpGo").addEventListener("click", ovJumpFromInput);
+    byId("ovJumpPos").addEventListener("click", ovJumpToCurrent);
+    byId("ovJumpNum").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") { e.preventDefault(); ovJumpFromInput(); }
+    });
     byId("ovChips").addEventListener("click", function (e) {
       var b = e.target.closest("[data-ov-level]"); if (!b) return;
       ovPickLevel(Number(b.getAttribute("data-ov-level")));
