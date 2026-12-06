@@ -726,12 +726,16 @@ function preloadTestTts(){
       var txt0 =
         String(cur.h);
 
-      /* Tải sẵn hỏng (trạm chập chờn theo quãng): thử lại thầm lặng
-         sau 4 giây rồi 10 giây nữa cho chính câu đang hiện, để lúc
-         bấm Nghe thường đã có sẵn giọng mạng mà phát ngay. */
+      /* Tải sẵn hỏng (trạm chập chờn theo quãng, đo 6/12: chỉ ~1/6
+         lần thử lọt): thử lại thầm lặng theo thang 4s → 10s → 20s
+         → 40s cho chính câu đang hiện, để lúc bấm Nghe thường đã
+         có sẵn giọng mạng mà phát ngay. Dừng ngay khi có giọng,
+         đổi câu, hoặc khoá 60 giây bật. */
+
+      var PREFETCH_LADDER = [4000, 10000, 20000, 40000];
 
       var tryPrefetchAgain =
-        function(delay, left){
+        function(step){
 
           setTimeout(function(){
 
@@ -745,11 +749,11 @@ function preloadTestTts(){
 
               if(u2) return;
 
-              if(left > 1) tryPrefetchAgain(10000, left - 1);
+              if(step + 1 < PREFETCH_LADDER.length) tryPrefetchAgain(step + 1);
 
             });
 
-          }, delay);
+          }, PREFETCH_LADDER[step]);
 
         };
 
@@ -757,7 +761,7 @@ function preloadTestTts(){
 
         if(u) return;
 
-        tryPrefetchAgain(4000, 2);
+        tryPrefetchAgain(0);
 
       });
 
