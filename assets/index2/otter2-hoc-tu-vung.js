@@ -183,6 +183,10 @@
   }
   function voiceLabel() {
     if (S.voice === "s:gctts") return "⚡ Đọc ngay · Giọng Google (dựng sẵn)";
+    if (S.voice.indexOf("c:") === 0) {
+      var gcNames = { A: "Nữ 1", B: "Nam 1", C: "Nữ 2", D: "Nam 2" };
+      return "☁️ Google Cloud · " + (gcNames[S.voice.slice(2)] || S.voice.slice(2));
+    }
     if (S.voice.indexOf("g:") === 0) return "⭐ " + S.voice.slice(2) + " · Gemini AI";
     if (S.voice.indexOf("d:") === 0) return "🔊 Giọng máy đã chọn";
     return S.voice;
@@ -271,17 +275,19 @@
   /* Tải âm thanh TTS về objectURL và ghi _ttsCache. Có timeout 7 giây
      phía client (AbortController): trạm đơ thì tự ngắt, không treo cả
      buổi. Dùng chung cho phát tiếng lẫn nạp trước (prefetchWord). */
-  function fetchTtsViaStation(text, voiceName, lang, key) {
+  function fetchTtsViaStation(text, voiceName, lang, key, provider) {
     if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
     var ctrl = null, timer = null;
     try {
       ctrl = new AbortController();
       timer = setTimeout(function () { try { ctrl.abort(); } catch (e) {} }, 7000);
     } catch (e) { ctrl = null; timer = null; }
+    var payload = { text: String(text).slice(0, 300), voice: voiceName, lang: lang };
+    if (provider) payload.provider = provider;
     var opts = {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ text: String(text).slice(0, 300), voice: voiceName, lang: lang })
+      body: JSON.stringify(payload)
     };
     if (ctrl) opts.signal = ctrl.signal;
     return fetch("/api/tts", opts).then(function (r) {
@@ -312,6 +318,23 @@
   }
   function speakGemini(text, voiceName, lang) {
     return fetchTtsUrl(text, voiceName, lang).then(function (url) {
+      return playTtsUrl(url);
+    }).catch(function () { return false; });
+  }
+  /* Giọng Google Cloud (c:<chữ cái A-D>): dàn Wavenet THẬT qua trạm
+     /api/tts provider "gctts" (anh Huy duyệt 2026-12-07) — nhiều
+     giọng nam/nữ khác hẳn nhau, không bị trần 10 lượt/ngày như
+     Gemini. Tên giọng đầy đủ theo ngôn ngữ đang đọc: zh ->
+     cmn-CN-Wavenet-X, vi -> vi-VN-Wavenet-X. Cache key mang cả
+     provider + tên giọng đầy đủ nên không lẫn với các họ giọng khác. */
+  function gcloudVoiceName(letter, lang) {
+    return (lang === "vi" ? "vi-VN-Wavenet-" : "cmn-CN-Wavenet-") + letter;
+  }
+  function gcloudKey(letter, lang, text) {
+    return "gctts:" + gcloudVoiceName(letter, lang) + "|" + lang + "|" + text;
+  }
+  function speakGcloud(text, letter, lang) {
+    return fetchTtsViaStation(text, gcloudVoiceName(letter, lang), lang, gcloudKey(letter, lang, text), "gctts").then(function (url) {
       return playTtsUrl(url);
     }).catch(function () { return false; });
   }
@@ -353,6 +376,13 @@
     if (S.voice === "s:gctts") {
       return speakStatic(text, lang);
     }
+    if (S.voice.indexOf("c:") === 0) {
+      return speakGcloud(text, S.voice.slice(2), lang).then(function (ok) {
+        if (ok) return true;
+        voiceStatus("⚠️ Giọng Google Cloud tạm lỗi — đang đọc thay bằng giọng máy.");
+        return speakDevice(text, lang);
+      });
+    }
     if (S.voice.indexOf("g:") === 0 && Date.now() > _geminiBrokenUntil) {
       return speakGemini(text, S.voice.slice(2), lang).then(function (ok) {
         if (ok) return true;
@@ -382,6 +412,14 @@
          đọc danh sách phát ngay không chờ tải. */
       if (w.h) fetchGcttsUrl(w.h, "zh").catch(function () {});
       if (S.readMeaning && w.m) fetchGcttsUrl(w.m, "vi").catch(function () {});
+      return;
+    }
+    if (S.voice.indexOf("c:") === 0) {
+      /* Giọng Google Cloud: nạp trước qua trạm để vòng đọc danh sách
+         khỏi chờ tải giữa các từ. Lỗi thì nuốt lặng. */
+      var cl = S.voice.slice(2);
+      if (w.h) fetchTtsViaStation(w.h, gcloudVoiceName(cl, "zh"), "zh", gcloudKey(cl, "zh", w.h), "gctts").catch(function () {});
+      if (S.readMeaning && w.m) fetchTtsViaStation(w.m, gcloudVoiceName(cl, "vi"), "vi", gcloudKey(cl, "vi", w.m), "gctts").catch(function () {});
       return;
     }
     if (S.voice.indexOf("g:") !== 0) return;
@@ -555,6 +593,11 @@
     var h = '<optgroup label="⚡ Đọc ngay · Dựng sẵn">' +
       '<option value="s:gctts"' + (S.voice === "s:gctts" ? " selected" : "") + ">⚡ Đọc ngay · Giọng Google (dựng sẵn)</option>" +
       "</optgroup>";
+    h += '<optgroup label="☁️ Google Cloud · giọng thật">';
+    [["A", "Nữ 1"], ["B", "Nam 1"], ["C", "Nữ 2"], ["D", "Nam 2"]].forEach(function (p) {
+      h += '<option value="c:' + p[0] + '"' + (S.voice === "c:" + p[0] ? " selected" : "") + ">☁️ Google Cloud · " + p[1] + "</option>";
+    });
+    h += "</optgroup>";
     h += '<optgroup label="⭐ Gemini AI">';
     GEMINI_VOICES.forEach(function (v) {
       h += '<option value="g:' + v.n + '"' + (S.voice === "g:" + v.n ? " selected" : "") + ">⭐ " + v.n + " · Gemini AI (" + v.g + ")</option>";
