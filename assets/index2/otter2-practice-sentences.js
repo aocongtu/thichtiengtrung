@@ -16,6 +16,8 @@
 
   let whiteHatMode = "";
 
+  let whiteHatCurrentLevel = 0;
+
 /* =====================================================
    💾 WHITE HAT — LƯU TIẾN ĐỘ LUYỆN CÂU
    -----------------------------------------------------
@@ -788,6 +790,9 @@ if(number){
         card.style.borderColor = selected ? "#F97316" : "";
       });
 
+
+    whiteHatSyncFsButton();
+
   }
 
 
@@ -802,6 +807,9 @@ if(number){
     );
 
 
+    whiteHatExitFullpage();
+
+
     whiteHatSentenceList =
       whiteHatShuffle(
         whiteHatBuildBasic()
@@ -812,17 +820,15 @@ if(number){
       0;
 
 
-    const hskPanel =
+    const hskChooser =
       document.getElementById(
-        "whiteHatHSKPanel"
+        "whiteHatHSKChooser"
       );
 
 
-    if(hskPanel){
+    if(hskChooser){
 
-      hskPanel.classList.remove(
-        "show"
-      );
+      hskChooser.remove();
 
     }
 
@@ -863,6 +869,13 @@ if(number){
     }
 
     whiteHatSetMode("hsk");
+
+
+    whiteHatCurrentLevel = level;
+
+
+    whiteHatEnterFullpage();
+
 
     document
       .querySelectorAll("#whiteHatHSKButtons button")
@@ -1239,6 +1252,10 @@ if(number){
         sentence.style.display !== "none" &&
         btn.classList.contains("active")
       ){
+        whiteHatExitFullpage();
+        const hskChooser =
+          document.getElementById("whiteHatHSKChooser");
+        if(hskChooser) hskChooser.remove();
         sentence.classList.add("hidden");
         btn.classList.remove("active");
         return;
@@ -1360,6 +1377,325 @@ if(number){
       }
 
     };
+
+
+  /* =====================================================
+     🎯 CHỌN CẤP + TOÀN MÀN HÌNH TRANG (mode HSK)
+     Làm GIỐNG HỆT panel Test từ vựng theo yêu cầu anh Huy:
+     - Chọn cấp: overlay dialog giữa màn hình (dùng chung
+       class ttc-vocab-test-* với bộ chọn của Test từ
+       vựng): nền mờ, hộp thoại bo góc, nút ×, lưới 3×3
+       nút HSK 1–9, cấp đang chọn viền vàng nổi bật.
+     - Toàn màn hình trang: portal panel ra body +
+       class phủ fixed inset:0 (đúng cơ chế ttc-test-
+       fullpage của Test từ vựng), nút ⛶ ở hàng tiêu đề
+       đổi nhãn Toàn màn hình/Thu nhỏ, Esc để thoát.
+       KHÔNG dùng Fullscreen API của hệ điều hành.
+  ===================================================== */
+
+  function whiteHatOpenHSKChooser(){
+
+    const old =
+      document.getElementById(
+        "whiteHatHSKChooser"
+      );
+
+
+    if(old){
+
+      old.remove();
+
+    }
+
+
+    const overlay =
+      document.createElement(
+        "div"
+      );
+
+
+    overlay.id =
+      "whiteHatHSKChooser";
+
+
+    overlay.setAttribute(
+      "role",
+      "dialog"
+    );
+
+
+    overlay.setAttribute(
+      "aria-modal",
+      "true"
+    );
+
+
+    let levelsHtml =
+      "";
+
+
+    for(let lv = 1; lv <= 9; lv++){
+
+      levelsHtml +=
+        '<button type="button" class="ttc-vocab-test-level' +
+        (
+          lv === whiteHatCurrentLevel
+            ? " whitehat-current"
+            : ""
+        ) +
+        '" data-level="' +
+        lv +
+        '">HSK ' +
+        lv +
+        "</button>";
+
+    }
+
+
+    overlay.innerHTML =
+      '<div class="ttc-vocab-test-dialog">' +
+        '<button type="button" class="ttc-vocab-test-close" aria-label="Đóng">×</button>' +
+        '<div class="ttc-vocab-test-title">✍️ LUYỆN CÂU THEO CẤP ĐỘ</div>' +
+        '<div class="ttc-vocab-test-subtitle">Chọn cấp độ HSK muốn luyện câu</div>' +
+        '<div class="ttc-vocab-test-levels">' +
+          levelsHtml +
+        "</div>" +
+        '<div class="ttc-vocab-test-note">Câu lấy trực tiếp từ kho câu HSK 1–9 đang có trong web.</div>' +
+      "</div>";
+
+
+    document.body.appendChild(
+      overlay
+    );
+
+
+    function close(){
+
+      overlay.remove();
+
+    }
+
+
+    overlay
+      .querySelector(
+        ".ttc-vocab-test-close"
+      )
+      .addEventListener(
+        "click",
+        close
+      );
+
+
+    overlay.addEventListener(
+      "click",
+      function(event){
+
+        if(event.target === overlay){
+
+          close();
+
+        }
+
+      }
+    );
+
+
+    overlay
+      .querySelectorAll(
+        ".ttc-vocab-test-level"
+      )
+      .forEach(function(levelButton){
+
+        levelButton.addEventListener(
+          "click",
+          function(){
+
+            const level =
+              Number(
+                levelButton.dataset.level
+              );
+
+
+            if(!level){
+
+              return;
+
+            }
+
+
+            close();
+
+
+            whiteHatLoadHSK(
+              level
+            );
+
+          }
+        );
+
+      });
+
+  }
+
+
+  function whiteHatSyncFsButton(){
+
+    const btn =
+      document.getElementById(
+        "whiteHatSentenceFullscreenButton"
+      );
+
+
+    if(!btn){
+
+      return;
+
+    }
+
+
+    const section =
+      document.getElementById(
+        "sentenceSection"
+      );
+
+
+    const on =
+      !!(
+        section &&
+        section.classList.contains(
+          "whitehat-hsk-fullpage"
+        )
+      );
+
+
+    btn.setAttribute(
+      "aria-pressed",
+      on ? "true" : "false"
+    );
+
+
+    btn.textContent =
+      on ? "⛶ Thu nhỏ" : "⛶ Toàn màn hình";
+
+
+    btn.style.display =
+      whiteHatMode === "hsk" ? "" : "none";
+
+  }
+
+
+  let whiteHatFullpageHome = null;
+
+
+  function whiteHatEnterFullpage(){
+
+    const section =
+      document.getElementById(
+        "sentenceSection"
+      );
+
+
+    if(
+      !section ||
+      whiteHatMode !== "hsk" ||
+      section.classList.contains(
+        "whitehat-hsk-fullpage"
+      )
+    ){
+
+      return;
+
+    }
+
+
+    if(!whiteHatFullpageHome){
+
+      whiteHatFullpageHome = {
+        parent: section.parentNode,
+        next: section.nextSibling
+      };
+
+    }
+
+
+    document.body.appendChild(
+      section
+    );
+
+
+    section.classList.add(
+      "whitehat-hsk-fullpage"
+    );
+
+
+    document.body.style.overflow =
+      "hidden";
+
+
+    whiteHatSyncFsButton();
+
+  }
+
+
+  function whiteHatExitFullpage(){
+
+    const section =
+      document.getElementById(
+        "sentenceSection"
+      );
+
+
+    if(
+      !section ||
+      !section.classList.contains(
+        "whitehat-hsk-fullpage"
+      )
+    ){
+
+      return;
+
+    }
+
+
+    section.classList.remove(
+      "whitehat-hsk-fullpage"
+    );
+
+
+    if(
+      whiteHatFullpageHome &&
+      whiteHatFullpageHome.parent
+    ){
+
+      if(
+        whiteHatFullpageHome.next &&
+        whiteHatFullpageHome.next.parentNode ===
+          whiteHatFullpageHome.parent
+      ){
+
+        whiteHatFullpageHome.parent.insertBefore(
+          section,
+          whiteHatFullpageHome.next
+        );
+
+      }else{
+
+        whiteHatFullpageHome.parent.appendChild(
+          section
+        );
+
+      }
+
+    }
+
+
+    document.body.style.overflow =
+      "";
+
+
+    whiteHatSyncFsButton();
+
+  }
 
 
   /* =====================================================
@@ -1500,23 +1836,7 @@ if(number){
       "click",
       function(){
 
-        whiteHatSetMode(
-          "hsk"
-        );
-
-
-        const panel =
-          document.getElementById(
-            "whiteHatHSKPanel"
-          );
-
-
-        if(panel){
-
-          panel.classList.add("show");
-          panel.classList.remove("levels-open");
-
-        }
+        whiteHatOpenHSKChooser();
 
       }
     );
@@ -1559,154 +1879,103 @@ if(number){
 
 
     /* =============================================
-       HSK PANEL
+       NÚT TOÀN MÀN HÌNH TRANG — đặt ngay dưới tiêu đề H2,
+       cùng vị trí + phong cách nút ⛶ của Test từ vựng.
+       Chỉ hiện khi đang ở mode Luyện câu theo cấp độ.
     ============================================= */
 
-    const hskPanel =
+    const fsBtn =
       document.createElement(
-        "div"
+        "button"
       );
 
 
-    hskPanel.id =
-      "whiteHatHSKPanel";
+    fsBtn.type =
+      "button";
 
 
-    hskPanel.innerHTML = `
-
-      <button
-        type="button"
-        id="whiteHatHSKToggle"
-        aria-expanded="false"
-        aria-controls="whiteHatHSKButtons"
-      >
-        🇨🇳 Chọn cấp HSK <span aria-hidden="true">▾</span>
-      </button>
-
-      <div
-        id="whiteHatHSKButtons"
-      >
-
-        <button
-          type="button"
-          data-level="1"
-        >
-          HSK 1
-        </button>
-
-        <button
-          type="button"
-          data-level="2"
-        >
-          HSK 2
-        </button>
-
-        <button
-          type="button"
-          data-level="3"
-        >
-          HSK 3
-        </button>
-
-        <button
-          type="button"
-          data-level="4"
-        >
-          HSK 4
-        </button>
-
-        <button
-          type="button"
-          data-level="5"
-        >
-          HSK 5
-        </button>
-
-        <button
-          type="button"
-          data-level="6"
-        >
-          HSK 6
-        </button>
-
-              <button
-  type="button"
-  data-level="7"
->
-  HSK 7
-</button>
-
-<button
-  type="button"
-  data-level="8"
->
-  HSK 8
-</button>
-
-<button
-  type="button"
-  data-level="9"
->
-  HSK 9
-</button>
-
-      </div>
-
-    `;
+    fsBtn.id =
+      "whiteHatSentenceFullscreenButton";
 
 
-    modes.insertAdjacentElement(
-      "afterend",
-      hskPanel
+    fsBtn.setAttribute(
+      "aria-pressed",
+      "false"
     );
 
 
-    /*
-      HSK selector: compact by default; expand only on tap.
-    */
-    const hskToggle = hskPanel.querySelector("#whiteHatHSKToggle");
-    if(hskToggle){
-      hskToggle.addEventListener("click", function(event){
-        event.stopPropagation();
-        const expanded = hskPanel.classList.toggle("levels-open");
-        hskToggle.setAttribute("aria-expanded", expanded ? "true" : "false");
-        hskToggle.innerHTML = '🇨🇳 Chọn cấp HSK <span aria-hidden="true">' + (expanded ? '▴' : '▾') + '</span>';
-      });
+    fsBtn.textContent =
+      "⛶ Toàn màn hình";
+
+
+    fsBtn.style.display =
+      "none";
+
+
+    fsBtn.addEventListener(
+      "click",
+      function(){
+
+        const sectionNow =
+          document.getElementById(
+            "sentenceSection"
+          );
+
+
+        if(
+          sectionNow &&
+          sectionNow.classList.contains(
+            "whitehat-hsk-fullpage"
+          )
+        ){
+
+          whiteHatExitFullpage();
+
+        }else{
+
+          whiteHatEnterFullpage();
+
+        }
+
+      }
+    );
+
+
+    if(title){
+
+      title.insertAdjacentElement(
+        "afterend",
+        fsBtn
+      );
+
+    }else{
+
+      section.prepend(
+        fsBtn
+      );
+
     }
 
+
     /*
-      HSK click — only level buttons load a level.
+      Esc thoát toàn màn hình trang — giống Test từ vựng.
     */
 
-    hskPanel
-      .querySelectorAll(
-        "button[data-level]"
-      )
-      .forEach(function(button){
+    document.addEventListener(
+      "keydown",
+      function(event){
 
-        button.addEventListener(
-          "click",
-          function(event){
+        if(event.key !== "Escape"){
 
-            event.stopPropagation();
+          return;
+
+        }
 
 
-            hskPanel.classList.remove("levels-open");
-            const toggle = hskPanel.querySelector("#whiteHatHSKToggle");
-            if(toggle){
-              toggle.setAttribute("aria-expanded", "false");
-              toggle.innerHTML = '🇨🇳 Chọn cấp HSK <span aria-hidden="true">▾</span>';
-            }
-            whiteHatLoadHSK(
-              Number(
-                button.dataset.level
-              )
-            );
+        whiteHatExitFullpage();
 
-          }
-        );
-
-      });
+      }
+    );
 
 
     /*
