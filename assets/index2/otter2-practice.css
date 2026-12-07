@@ -581,7 +581,7 @@
 /* =========================================================
    📝 TEST TỪ VỰNG — BỘ CHỌN HSK ĐỘC LẬP
 ========================================================= */
-#ttcVocabularyTestChooser{
+#ttcVocabularyTestChooser,#whiteHatHSKChooser{
   position:fixed !important;
   inset:0 !important;
   z-index:100500 !important;
@@ -591,7 +591,7 @@
   padding:18px !important;
   background:rgba(0,0,0,.42) !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-dialog{
+#ttcVocabularyTestChooser .ttc-vocab-test-dialog,#whiteHatHSKChooser .ttc-vocab-test-dialog{
   position:relative !important;
   width:min(560px,94vw) !important;
   padding:24px !important;
@@ -600,7 +600,7 @@
   box-shadow:0 24px 70px rgba(0,0,0,.25) !important;
   text-align:center !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-close{
+#ttcVocabularyTestChooser .ttc-vocab-test-close,#whiteHatHSKChooser .ttc-vocab-test-close{
   position:absolute !important;
   top:9px !important;
   right:12px !important;
@@ -613,22 +613,22 @@
   font-size:25px !important;
   cursor:pointer !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-title{
+#ttcVocabularyTestChooser .ttc-vocab-test-title,#whiteHatHSKChooser .ttc-vocab-test-title{
   font-size:24px !important;
   font-weight:700 !important;
   color:#222 !important;
   margin:2px 30px 7px !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-subtitle{
+#ttcVocabularyTestChooser .ttc-vocab-test-subtitle,#whiteHatHSKChooser .ttc-vocab-test-subtitle{
   color:#666 !important;
   margin-bottom:18px !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-levels{
+#ttcVocabularyTestChooser .ttc-vocab-test-levels,#whiteHatHSKChooser .ttc-vocab-test-levels{
   display:grid !important;
   grid-template-columns:repeat(3,1fr) !important;
   gap:10px !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-level{
+#ttcVocabularyTestChooser .ttc-vocab-test-level,#whiteHatHSKChooser .ttc-vocab-test-level{
   min-height:54px !important;
   border:2px solid #e3e3e3 !important;
   border-radius:13px !important;
@@ -638,20 +638,20 @@
   cursor:pointer !important;
   box-shadow:0 2px 7px rgba(0,0,0,.07) !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-level:hover{
+#ttcVocabularyTestChooser .ttc-vocab-test-level:hover,#whiteHatHSKChooser .ttc-vocab-test-level:hover{
   border-color:#ffb300 !important;
   color:#b06f00 !important;
   transform:translateY(-1px) !important;
 }
-#ttcVocabularyTestChooser .ttc-vocab-test-note{
+#ttcVocabularyTestChooser .ttc-vocab-test-note,#whiteHatHSKChooser .ttc-vocab-test-note{
   margin-top:16px !important;
   color:#777 !important;
   font-size:12px !important;
 }
 @media(max-width:600px){
-  #ttcVocabularyTestChooser .ttc-vocab-test-dialog{padding:21px 15px !important}
-  #ttcVocabularyTestChooser .ttc-vocab-test-levels{grid-template-columns:repeat(3,1fr) !important;gap:8px !important}
-  #ttcVocabularyTestChooser .ttc-vocab-test-level{min-height:50px !important;font-size:14px !important}
+  #ttcVocabularyTestChooser .ttc-vocab-test-dialog,#whiteHatHSKChooser .ttc-vocab-test-dialog{padding:21px 15px !important}
+  #ttcVocabularyTestChooser .ttc-vocab-test-levels,#whiteHatHSKChooser .ttc-vocab-test-levels{grid-template-columns:repeat(3,1fr) !important;gap:8px !important}
+  #ttcVocabularyTestChooser .ttc-vocab-test-level,#whiteHatHSKChooser .ttc-vocab-test-level{min-height:50px !important;font-size:14px !important}
 }
 
 
@@ -3685,6 +3685,32 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 }
 
 #testSection.ttc-test-fullpage{
+  position:fixed;
+  inset:0;
+  z-index:300000;
+  margin:0;
+  border-radius:0;
+  overflow:auto;
+  padding:28px 20px;
+  background:#fff;
+}
+
+/* ============================================================
+   Luyện câu theo cấp độ — GIỐNG HỆT Test từ vựng:
+   - Bộ chọn cấp dùng chung class + rule với
+     #ttcVocabularyTestChooser (đã mở rộng selector ở trên);
+     cấp đang chọn trong chooser viền vàng như trạng thái
+     hover của Test từ vựng.
+   - Toàn màn hình trang dùng đúng bộ giá trị của
+     #testSection.ttc-test-fullpage (portal ra body do JS lo).
+   ============================================================ */
+#whiteHatHSKChooser{z-index:300500 !important}
+#whiteHatHSKChooser .ttc-vocab-test-level.whitehat-current{
+  border-color:#ffb300 !important;
+  color:#b06f00 !important;
+  background:#fff8e1 !important;
+}
+#sentenceSection.whitehat-hsk-fullpage{
   position:fixed;
   inset:0;
   z-index:300000;
