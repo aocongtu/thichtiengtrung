@@ -268,8 +268,8 @@ function checkTest(){
   if(testFinished) return;
 
 
-  /* 🔲 Giữ hàng ô mờ khớp trạng thái ô nhập sau khi chấm */
-  updateTestSlots();
+  /* 🔢 Giữ dòng giải thích số chữ khớp trạng thái ô nhập sau khi chấm */
+  updateTestCountHint();
 
 
   const inputElement =
@@ -1955,8 +1955,8 @@ if(progress.completed){
     saveLocalTestProgress();
   }
 
-  /* 🔲 Đồng bộ hàng ô mờ với nội dung đang khôi phục dở */
-  updateTestSlots();
+  /* 🔢 Đồng bộ dòng giải thích số chữ với nội dung đang khôi phục dở */
+  updateTestCountHint();
 
   createTestButtons();
 
@@ -1968,71 +1968,54 @@ if(progress.completed){
 }
 
 /* =========================================================
-   🔲 Ô MỜ THEO SỐ CHỮ — NẰM NGAY TRONG DÒNG NHẬP
-   (anh Huy chốt 2026-12-07: ô mờ phải ở BÊN TRONG ô nhập,
-   không phải dải ô ở dưới — gõ thiếu/thừa chữ là biết ngay)
+   🔢 DÒNG GIẢI THÍCH SỐ CHỮ — NGAY DƯỚI Ô NHẬP
+   (anh Huy chốt lại 2026-12-07 sau khi thử bản ô mờ trong
+   dòng nhập: ô mờ nhìn không rõ, làm mất trải nghiệm →
+   TRẢ Ô NHẬP VỀ NGUYÊN BẢN, chỉ giữ 1 dòng chữ dưới ô nhập
+   cho biết từ đích có mấy chữ, đang thiếu/thừa bao nhiêu.)
 
-   Cách làm: bọc #testInput trong 1 wrapper mang khung viền
-   của ô nhập như cũ; bên trong wrapper có lớp phủ (overlay,
-   pointer-events:none) vẽ N ô mờ đúng số chữ của từ đích.
-   Input thật nằm TRÊN lớp phủ, nền trong suốt, letter-spacing
-   + padding-left được tính để mỗi ký tự gõ vào rơi đúng giữa
-   1 ô. GIỮ NGUYÊN 1 input thật duy nhất → IME tiếng Trung
-   chạy nguyên vẹn; KHÔNG maxlength, KHÔNG chặn gõ thừa —
-   gõ thừa thì hàng ô tự nối thêm ô cam cảnh báo.
+   Ô nhập giữ nguyên 100% như trước (viền trên chính input,
+   nền trắng, placeholder "请输入汉字...", 1 input thật duy
+   nhất → IME tiếng Trung chạy nguyên vẹn; KHÔNG maxlength,
+   KHÔNG chặn gõ thừa — chỉ đếm ký tự và báo bằng dòng chữ).
 ========================================================= */
 
-const PT_SLOT_W = 40;     /* bề ngang 1 ô (px) */
-const PT_SLOT_GAP = 6;    /* khoảng cách giữa 2 ô (px) */
-const PT_SLOT_FONT = 28;  /* cỡ chữ Hán của ô nhập (px) — pitch = W + GAP, letter-spacing = pitch − font */
-
-function ptSlotAnswerChars(){
+function ptAnswerCharCount(){
 
   const w =
     testQuestions[testIndex];
 
 
-  if(!w || !w.h) return [];
+  if(!w || !w.h) return 0;
 
 
-  return [...String(w.h).replace(/\s+/g,"")];
+  return [...String(w.h).replace(/\s+/g,"")].length;
 
 }
 
-function ensureTestSlotsStyle(){
+function ensureTestCountHintStyle(){
 
-  if(document.getElementById("ptSlotsStyle")) return;
+  if(document.getElementById("ptCountHintStyle")) return;
 
 
   const st =
     document.createElement("style");
 
 
-  st.id = "ptSlotsStyle";
+  st.id = "ptCountHintStyle";
 
 
   st.textContent =
-    ".pt-input-wrap{position:relative;width:min(600px,100%);margin:0 auto;" +
-    "border:2px solid #b7d3e5;border-radius:12px;background:#fff;box-sizing:border-box}" +
-    ".pt-input-wrap:focus-within{border-color:#4aa3df;box-shadow:0 0 0 3px rgba(74,163,223,.18)}" +
-    ".pt-input-wrap .test-input{width:100%;border:0;background:transparent;box-shadow:none;" +
-    "position:relative;z-index:2;box-sizing:border-box;text-align:left}" +
-    ".pt-slots-overlay{position:absolute;inset:0;z-index:1;display:flex;align-items:center;" +
-    "gap:" + PT_SLOT_GAP + "px;pointer-events:none;box-sizing:border-box}" +
-    ".pt-slot{flex:0 0 auto;width:" + PT_SLOT_W + "px;height:44px;border-radius:9px;" +
-    "border:2px dashed #c3d9e8;background:rgba(179,205,226,.16)}" +
-    ".pt-slot.on{border-style:solid;border-color:#7fb2d9;background:#fff}" +
-    ".pt-slot.extra{border-style:solid;border-color:#e8a13a;background:rgba(232,161,58,.16)}" +
-    ".pt-slots-hint{margin-top:8px;font-size:14px;font-weight:600;color:#678;" +
-    "text-align:center;min-height:18px}" +
-    ".pt-slots-hint.warn{color:#d08a00}";
+    ".pt-count-hint{margin-top:8px;font-size:15px;font-weight:600;color:#678;" +
+    "text-align:center;min-height:20px}" +
+    ".pt-count-hint.warn{color:#d08a00}";
 
 
   document.head.appendChild(st);
 
 }
 
-function ensureTestSlots(){
+function ensureTestCountHint(){
 
   const input =
     document.getElementById("testInput");
@@ -2041,189 +2024,81 @@ function ensureTestSlots(){
   if(!input) return null;
 
 
-  ensureTestSlotsStyle();
+  ensureTestCountHintStyle();
 
 
-  let wrap =
-    document.getElementById("ptInputWrap");
+  let hint =
+    document.getElementById("ptCountHint");
 
 
-  if(!wrap){
+  if(!hint){
 
-    wrap =
+    hint =
       document.createElement("div");
 
 
-    wrap.className = "pt-input-wrap";
-    wrap.id = "ptInputWrap";
+    hint.className = "pt-count-hint";
+    hint.id = "ptCountHint";
 
 
-    const overlay =
-      document.createElement("div");
+    input.parentNode.insertBefore(hint, input.nextSibling);
 
 
-    overlay.className = "pt-slots-overlay";
-    overlay.id = "ptSlotsOverlay";
-    overlay.setAttribute("aria-hidden","true");
+    if(!input.dataset.ptCountBound){
 
-
-    input.parentNode.insertBefore(wrap, input);
-    wrap.appendChild(overlay);
-    wrap.appendChild(input);
-
-
-    const hint =
-      document.createElement("div");
-
-
-    hint.className = "pt-slots-hint";
-    hint.id = "ptSlotsHint";
-
-
-    wrap.parentNode.insertBefore(hint, wrap.nextSibling);
-
-
-    /* Các ô mờ đã là gợi ý — bỏ placeholder để khỏi chồng chữ lên ô. */
-    input.placeholder = "";
-
-
-    if(!input.dataset.ptSlotsBound){
-
-      input.dataset.ptSlotsBound = "1";
+      input.dataset.ptCountBound = "1";
 
 
       input.addEventListener("input", function(e){
 
-        /* Đang gõ IME (chưa chốt chữ Hán) thì chưa cập nhật ô. */
+        /* Đang gõ IME (chưa chốt chữ Hán) thì chưa cập nhật dòng chữ. */
         if(e && e.isComposing) return;
 
 
-        updateTestSlots();
+        updateTestCountHint();
 
       });
 
 
-      input.addEventListener("compositionend", updateTestSlots);
+      input.addEventListener("compositionend", updateTestCountHint);
 
     }
-
-
-    window.addEventListener("resize", updateTestSlots);
 
   }
 
 
-  return wrap;
+  return hint;
 
 }
 
-function updateTestSlots(){
-
-  const wrap =
-    ensureTestSlots();
-
+function updateTestCountHint(){
 
   const input =
     document.getElementById("testInput");
 
 
-  const overlay =
-    document.getElementById("ptSlotsOverlay");
-
-
   const hint =
-    document.getElementById("ptSlotsHint");
+    ensureTestCountHint();
 
 
-  if(!wrap || !input || !overlay || !hint) return;
+  if(!input || !hint) return;
 
 
   const N =
-    ptSlotAnswerChars().length;
+    ptAnswerCharCount();
 
 
   if(!N){
 
-    overlay.innerHTML = "";
     hint.textContent = "";
+    hint.classList.remove("warn");
     return;
 
   }
 
 
-  const typed =
-    [...String(input.value || "").replace(/\s+/g,"")];
-
-
   const n =
-    typed.length;
-
-
-  const total =
-    Math.max(N, n);
-
-
-  /* Dựng lại hàng ô khi tổng số ô thay đổi. */
-  if(overlay.children.length !== total){
-
-    overlay.innerHTML = "";
-
-
-    for(let i = 0; i < total; i++){
-
-      const s =
-        document.createElement("div");
-
-
-      s.className = "pt-slot";
-      overlay.appendChild(s);
-
-    }
-
-  }
-
-
-  for(let i = 0; i < total; i++){
-
-    overlay.children[i].className =
-      "pt-slot" +
-      (i < N ? (i < n ? " on" : "") : " extra");
-
-  }
-
-
-  /*
-     Hiệu chỉnh vị trí: hàng ô canh giữa trong wrapper;
-     padding-left của input lệch thêm (W − font)/2 để TÂM
-     ký tự trùng đúng TÂM ô.
-  */
-
-  const P =
-    PT_SLOT_W + PT_SLOT_GAP;
-
-
-  const rowW =
-    total * PT_SLOT_W + (total - 1) * PT_SLOT_GAP;
-
-
-  const x =
-    Math.max(0, (wrap.clientWidth - rowW) / 2);
-
-
-  overlay.style.paddingLeft =
-    x + "px";
-
-
-  input.style.paddingLeft =
-    (x + (PT_SLOT_W - PT_SLOT_FONT) / 2) + "px";
-
-
-  input.style.paddingRight =
-    x + "px";
-
-
-  input.style.letterSpacing =
-    (P - PT_SLOT_FONT) + "px";
+    [...String(input.value || "").replace(/\s+/g,"")].length;
 
 
   if(n === 0){
@@ -2238,7 +2113,7 @@ function updateTestSlots(){
   else if(n < N){
 
     hint.textContent =
-      `Còn thiếu ${N - n} chữ`;
+      `Từ này có ${N} chữ — còn thiếu ${N - n} chữ`;
 
 
     hint.classList.remove("warn");
@@ -2247,7 +2122,7 @@ function updateTestSlots(){
   else if(n === N){
 
     hint.textContent =
-      `Đủ ${N} chữ ✓`;
+      `Từ này có ${N} chữ — đủ rồi ✓`;
 
 
     hint.classList.remove("warn");
@@ -2256,7 +2131,7 @@ function updateTestSlots(){
   else{
 
     hint.textContent =
-      `Đang thừa ${n - N} chữ`;
+      `Từ này có ${N} chữ — đang thừa ${n - N} chữ`;
 
 
     hint.classList.add("warn");
@@ -2312,8 +2187,8 @@ function showTestQuestion(){
     .value = "";
 
 
-  /* 🔲 Vẽ lại hàng ô mờ theo số chữ của câu mới */
-  updateTestSlots();
+  /* 🔢 Cập nhật dòng giải thích số chữ cho câu mới */
+  updateTestCountHint();
 
 
   document
