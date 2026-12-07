@@ -797,6 +797,103 @@ if(number){
 
 
   /* =====================================================
+     📥 NẠP LƯỜI DỮ LIỆU 3000 CÂU
+     Bank câu nằm ở file riêng
+     assets/index2/otter2-sentences-data.js (~380KB) —
+     không nạp sẵn ở trang chủ cho nhẹ trang,
+     chỉ nạp khi học viên mở mode 3000 câu lần đầu.
+  ===================================================== */
+
+  let whiteHatBasicDataState =
+    "idle";
+
+
+  function whiteHatInjectBasicData(){
+
+    if(
+      whiteHatBasicDataState ===
+      "loading"
+    ){
+
+      return;
+
+    }
+
+
+    whiteHatBasicDataState =
+      "loading";
+
+
+    const script =
+      document.createElement(
+        "script"
+      );
+
+
+    script.src =
+      "assets/index2/otter2-sentences-data.js?v=1";
+
+
+    script.onload =
+      function(){
+
+        if(
+          typeof sentences !==
+            "undefined" &&
+          Array.isArray(sentences)
+        ){
+
+          whiteHatBasicDataState =
+            "idle";
+
+        }
+        else {
+
+          whiteHatBasicDataState =
+            "error";
+
+        }
+
+
+        if(
+          whiteHatMode ===
+          "basic"
+        ){
+
+          whiteHatLoadBasic();
+
+        }
+
+      };
+
+
+    script.onerror =
+      function(){
+
+        whiteHatBasicDataState =
+          "error";
+
+
+        if(
+          whiteHatMode ===
+          "basic"
+        ){
+
+          whiteHatLoadBasic();
+
+        }
+
+      };
+
+
+    document.head.appendChild(
+      script
+    );
+
+  }
+
+
+  /* =====================================================
      🔀 3000 CÂU
   ===================================================== */
 
@@ -810,16 +907,6 @@ if(number){
     whiteHatExitFullpage();
 
 
-    whiteHatSentenceList =
-      whiteHatShuffle(
-        whiteHatBuildBasic()
-      );
-
-
-    whiteHatSentenceIndex =
-      0;
-
-
     const hskChooser =
       document.getElementById(
         "whiteHatHSKChooser"
@@ -831,6 +918,79 @@ if(number){
       hskChooser.remove();
 
     }
+
+
+    /* 📥 Chưa có bank câu → nạp lười file dữ liệu trước,
+       trong lúc chờ hiện trạng thái đang tải. */
+    if(
+      typeof sentences ===
+        "undefined" ||
+      !Array.isArray(sentences)
+    ){
+
+      whiteHatSentenceList =
+        [];
+
+
+      whiteHatSentenceIndex =
+        0;
+
+
+      whiteHatRender();
+
+
+      const number =
+        document.getElementById(
+          "sentenceNumber"
+        );
+
+
+      if(
+        whiteHatBasicDataState ===
+        "error"
+      ){
+
+        if(number){
+
+          number.textContent =
+            "⚠️ Không tải được dữ liệu câu. Kiểm tra kết nối mạng rồi bấm lại thẻ \"3000 câu giao tiếp\" để thử lại nhé.";
+
+        }
+
+
+        /* Cho phép lần bấm sau thử nạp lại. */
+        whiteHatBasicDataState =
+          "idle";
+
+      }
+      else {
+
+        if(number){
+
+          number.textContent =
+            "⏳ Đang tải dữ liệu câu…";
+
+        }
+
+
+        whiteHatInjectBasicData();
+
+      }
+
+
+      return;
+
+    }
+
+
+    whiteHatSentenceList =
+      whiteHatShuffle(
+        whiteHatBuildBasic()
+      );
+
+
+    whiteHatSentenceIndex =
+      0;
 
 
     whiteHatRender();
