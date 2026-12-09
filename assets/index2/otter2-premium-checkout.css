@@ -109,6 +109,29 @@
 }
 .otter2-reselect-btn:hover{background:#FFF7ED;border-color:#EA580C}
 .otter2-bank-box{padding:12px;background:#fff;border-radius:8px;line-height:1.8}
+.otter2-vietqr-card{
+  margin-top:12px;padding:16px 14px 14px;background:#fff;border:1.5px solid #E3E8EF;
+  border-radius:14px;text-align:center;box-shadow:0 2px 10px rgba(22,40,63,.06);
+}
+.otter2-vietqr-head{display:flex;align-items:center;justify-content:space-between;padding:0 2px 8px;border-bottom:2px solid #EE0033}
+.otter2-vietqr-logo{font-size:22px;font-weight:900;font-style:italic;color:#EE0033;letter-spacing:-.5px}
+.otter2-vietqr-logo em{font-style:italic;color:#16283F}
+.otter2-vietqr-napas{font-size:13px;font-weight:700;color:#16283F;letter-spacing:1px}
+.otter2-vietqr-napas strong{color:#EE0033}
+.otter2-vietqr-bank{margin-top:10px;font-size:16px;font-weight:800;color:#16283F;letter-spacing:.5px}
+.otter2-vietqr-frame{display:inline-block;margin-top:8px;padding:10px;background:#fff;border:1px solid #E3E8EF;border-radius:12px;line-height:0}
+.otter2-vietqr-frame canvas{width:232px;height:232px;max-width:70vw;max-height:70vw}
+.otter2-vietqr-name{margin-top:10px;font-size:15px;font-weight:800;color:#16283F}
+.otter2-vietqr-acct{font-size:14px;color:#3C4756;letter-spacing:1px}
+.otter2-vietqr-amount{margin-top:4px;font-size:20px;font-weight:900;color:#EE0033}
+.otter2-vietqr-info{margin-top:2px;font-size:13px;color:#3C4756}
+.otter2-vietqr-hint{margin:10px 4px 0;font-size:13px;line-height:1.5;color:#3C4756;text-align:left}
+.otter2-vietqr-save{
+  margin-top:12px;min-height:44px;padding:10px 18px;border:none;border-radius:12px;cursor:pointer;
+  background:#F97316;color:#fff;font-size:14px;font-weight:800;
+  -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+.otter2-vietqr-save:hover{background:#EA580C}
 .otter2-transfer-box{margin-top:12px;padding:12px;background:#fff;border-radius:8px}
 .otter2-transfer-row{display:flex;gap:8px;align-items:center;margin-top:8px}
 .otter2-transfer-row input{
