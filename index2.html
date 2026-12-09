@@ -2493,6 +2493,23 @@ html[data-theme="night"] .otter2-header-search{background:#1E293B;border-color:#
             💳 Số tài khoản: <strong>2310236222236</strong><br>
             💰 Số tiền: <strong id="otter2PaymentAmount"></strong>
           </div>
+          <div class="otter2-vietqr-card" id="otter2VietQrCard" hidden>
+            <div class="otter2-vietqr-head">
+              <span class="otter2-vietqr-logo">Viet<em>QR</em></span>
+              <span class="otter2-vietqr-napas">NAPAS <strong>247</strong></span>
+            </div>
+            <div class="otter2-vietqr-bank">AGRIBANK</div>
+            <div class="otter2-vietqr-frame">
+              <canvas id="otter2VietQrCanvas" width="264" height="264" role="img" aria-label="Mã VietQR chuyển khoản"></canvas>
+            </div>
+            <div class="otter2-vietqr-name">TRAN DINH HUY</div>
+            <div class="otter2-vietqr-acct">2310236222236</div>
+            <div class="otter2-vietqr-amount" id="otter2VietQrAmount"></div>
+            <div class="otter2-vietqr-info">Nội dung: <strong id="otter2VietQrInfo"></strong></div>
+            <p class="otter2-vietqr-hint">📷 Mở app ngân hàng của bạn → chọn <strong>Quét QR</strong>: số tài khoản, số tiền và nội dung tự điền sẵn — bạn chỉ cần bấm xác nhận, không phải chép gì cả.</p>
+            <p class="otter2-vietqr-hint">📱 Đang xem bằng chính điện thoại này? Bấm <strong>Lưu ảnh QR</strong>, rồi vào app ngân hàng chọn quét từ ảnh.</p>
+            <button type="button" id="otter2VietQrSaveBtn" class="otter2-vietqr-save">⬇ Lưu ảnh QR</button>
+          </div>
           <div class="otter2-transfer-box">
             🔑 Nội dung chuyển khoản:
             <div class="otter2-transfer-row">
@@ -4547,6 +4564,8 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/ttc-api.js?v=3"></script>
   <script defer src="assets/index2/otter2-premium-gate.js"></script>
   <script defer src="assets/index2/otter2-account.js"></script>
+  <script defer src="assets/index2/otter2-qrcode.js"></script>
+  <script defer src="assets/index2/otter2-vietqr.js"></script>
   <script defer src="assets/index2/otter2-premium-checkout.js"></script>
   <script defer src="assets/index2/otter2-admin.js"></script>
   <script defer src="assets/index2/otter2-vocab-memory.js"></script>
