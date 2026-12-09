@@ -212,6 +212,7 @@
     if (planText) planText.textContent = "";
     var amount = $("otter2PaymentAmount");
     if (amount) amount.textContent = "";
+    if (window.ttcVietQr) window.ttcVietQr.clear();
     var status = $("otter2PaymentStatus");
     if (status) status.textContent = "";
     var sticky = $("otter2PaymentResultSticky");
@@ -249,6 +250,9 @@
     if (amount) amount.textContent = data.amount.toLocaleString("vi-VN") + " VNĐ";
     var codeInput = $("otter2TransferCode");
     if (codeInput) codeInput.value = generateTransferCode();
+    if (window.ttcVietQr && codeInput) {
+      window.ttcVietQr.update(data.amount, codeInput.value);
+    }
     ensureTransferTimeDefault();
     var sendBtn = $("otter2SendPaymentBtn");
     if (sendBtn) {
