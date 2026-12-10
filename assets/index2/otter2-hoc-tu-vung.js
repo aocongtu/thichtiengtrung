@@ -99,7 +99,7 @@
   var S = {
     open: false, level: 1, mode: "list", query: "",
     hvOn: true, trad: false,
-    voice: "s:gctts", speed: "1", readMeaning: false, hl: "#ffe066",
+    voice: "s:gctts", speed: "1", readMeaning: false, hl: "#ffe066", gapSec: 0,
     fcIndex: 0, fcFlip: false,
     playing: false, paused: false, playToken: 0,
     access: null /* null = chưa rõ, true = có Premium/Free Trial, false = Free */
@@ -117,9 +117,10 @@
     if (typeof st.voice === "string" && st.voice) S.voice = st.voice;
     if (typeof st.speed === "string" && st.speed) S.speed = st.speed;
     if (typeof st.readMeaning === "boolean") S.readMeaning = st.readMeaning;
+    if (typeof st.gapSec === "number" && st.gapSec >= 0 && st.gapSec <= 20) S.gapSec = Math.round(st.gapSec);
   })();
   function saveSettings() {
-    lsSet(SETTINGS_KEY, { voice: S.voice, speed: S.speed, readMeaning: S.readMeaning });
+    lsSet(SETTINGS_KEY, { voice: S.voice, speed: S.speed, readMeaning: S.readMeaning, gapSec: S.gapSec });
   }
 
   /* ---- cổng Premium theo luật chung của web: HSK 1–2 free, HSK 3–9 Premium ----
@@ -589,6 +590,14 @@
   }
 
   /* ---------------- khung XuCup ---------------- */
+  /* Quãng chờ giữa 2 từ khi đọc cả danh sách (anh Huy 2026-12-11):
+     đọc xong từ A, nghỉ đúng số giây đã chọn rồi mới qua từ B.
+     0 = không chờ (như cũ), chọn được 1–20 giây, nhớ qua các lần mở. */
+  function gapOptionsHtml() {
+    var h = '<option value="0">0 giây · Không chờ</option>';
+    for (var g = 1; g <= 20; g++) h += '<option value="' + g + '">' + g + ' giây</option>';
+    return h;
+  }
   function voiceOptionsHtml() {
     var h = '<optgroup label="⚡ Đọc ngay · Dựng sẵn">' +
       '<option value="s:gctts"' + (S.voice === "s:gctts" ? " selected" : "") + ">⚡ Đọc ngay · Giọng Google (dựng sẵn)</option>" +
@@ -651,6 +660,8 @@
       '<option value="1.5">1.5×</option>' +
       '<option value="2">2.0× · Nhanh</option>' +
       '<option value="3">🏃 3.0× · Rất nhanh</option></select></div>' +
+      '<div class="htv-row"><span class="htv-lab">⏳ Quãng chờ giữa 2 từ <small>· Pause</small></span>' +
+      '<select id="htvGap" class="htv-sel">' + gapOptionsHtml() + "</select></div>" +
       '<div class="htv-row"><button type="button" class="htv-playbtn" id="htvPlayAll">▶️ Đọc cả danh sách <small>· Play all</small></button></div>' +
       '<div class="htv-row"><input id="htvFromNum" class="htv-num" type="number" min="1" placeholder="Số · No">' +
       '<button type="button" class="htv-playbtn" id="htvPlayFrom">▶️ Từ số này <small>· Play from #</small></button></div>' +
@@ -712,6 +723,7 @@
     });
     byId("htvVoicePreview").addEventListener("click", function () { previewVoice(); });
     byId("htvSpeed").addEventListener("change", function () { S.speed = this.value; saveSettings(); });
+    byId("htvGap").addEventListener("change", function () { S.gapSec = parseInt(this.value, 10) || 0; saveSettings(); });
     byId("htvPlayAll").addEventListener("click", function () {
       if (S.playing) { stopSpeak(); return; }
       startPlayAll(0);
@@ -762,6 +774,7 @@
       }
     }
     var sp = byId("htvSpeed"); if (sp) sp.value = S.speed;
+    var gp = byId("htvGap"); if (gp) gp.value = String(S.gapSec);
     var rm = byId("htvReadMeaning"); if (rm) rm.checked = S.readMeaning;
     paintPlayButtons();
   }
@@ -1110,7 +1123,17 @@
         var afterSpeak = function () {
           if (token !== S.playToken) return;
           if (S.paused) { setTimeout(afterSpeak, 200); return; }
-          setTimeout(step, 260);
+          /* Quãng chờ giữa 2 từ: nghỉ đủ S.gapSec giây rồi mới qua từ
+             kế; đang tạm dừng thì đồng hồ chờ đứng yên, dừng hẳn thì
+             token đổi và vòng chờ tự huỷ. 0 giây = nhịp cũ 260ms. */
+          var remain = S.gapSec > 0 ? S.gapSec * 1000 : 260;
+          var tickWait = function () {
+            if (token !== S.playToken || !S.playing) return;
+            if (!S.paused) remain -= 200;
+            if (remain <= 0) { step(); return; }
+            setTimeout(tickWait, 200);
+          };
+          setTimeout(tickWait, 200);
         };
         afterSpeak();
       });
