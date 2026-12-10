@@ -387,14 +387,29 @@ html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-stats{
     font-size:13.5px; white-space:nowrap;
   }
 }
-/* Dải 900–1199px: thanh trên nén lại cho vừa */
+/* Dải 900–1199px (anh Huy chốt 2026-12-11): thanh điều hướng TỰ CO
+   THÀNH 2 HÀNG khi thu nhỏ — hàng 1: logo + tìm kiếm/menu/tài khoản;
+   hàng 2: trọn thanh viên thuốc 6 nút trải đều, không cuộn ngang ẩn
+   nữa (khách nhắn không tìm thấy nút vì bị cắt khuất). */
 @media (min-width:900px) and (max-width:1199px){
-  html:not([data-theme="night"]) #ttcShellSidebar{ gap:6px; padding:0 10px; }
-  /* Thanh viên thuốc hẹp: căn trái để cuộn ngang được từ đầu,
-     tránh mục đầu bị cắt khuất sau logo khi căn giữa tràn hai phía */
-  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-nav{ justify-content:flex-start; }
+  html:not([data-theme="night"]) body.otter2-body{ padding-top:142px; }
+  html:not([data-theme="night"]) #ttcShellSidebar{
+    height:auto; flex-wrap:wrap; gap:8px 6px; padding:10px 12px;
+  }
+  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-brand{ order:1; }
+  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-search{ order:2; margin-left:auto; }
+  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-util{ order:3; }
+  html:not([data-theme="night"]) #ttcShellSidebar > div:last-child{ order:4; }
+  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-nav{
+    order:5; flex:1 1 100%; width:100%;
+    flex-wrap:wrap; justify-content:center;
+    overflow:visible;
+  }
+  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-item{
+    flex:1 1 auto; justify-content:center; text-align:center;
+    padding:8px 10px; font-size:14px; white-space:nowrap;
+  }
   html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-brand-name{ font-size:15px; }
-  html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-item{ padding:7px 9px; font-size:13.5px; }
   html:not([data-theme="night"]) #ttcShellSidebar .ttc-shell-pbtn{ padding:8px 12px; font-size:12.5px; }
 }
 
