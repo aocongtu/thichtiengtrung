@@ -783,6 +783,11 @@
     var logoutBtn = $("otter2LogoutBtn");
     var pwBtn = $("otter2ChangePwBtn");
     var premiumBtn = $("otter2AccountPremiumBtn");
+    var adminBtn = $("otter2AdminBtn");
+    if (adminBtn && !adminBtn.dataset.otter2Bound) {
+      adminBtn.dataset.otter2Bound = "1";
+      adminBtn.addEventListener("click", function () { window.location.href = "admin.html"; });
+    }
 
     if (!user) {
       if (avatar) {
@@ -796,6 +801,7 @@
       if (logoutBtn) logoutBtn.hidden = true;
       if (pwBtn) pwBtn.hidden = true;
       if (premiumBtn) premiumBtn.hidden = true;
+      if (adminBtn) adminBtn.hidden = true;
       clearLoggedInPanels();
       return;
     }
@@ -812,6 +818,9 @@
     if (logoutBtn) logoutBtn.hidden = false;
     if (pwBtn) pwBtn.hidden = false;
     if (premiumBtn) premiumBtn.hidden = false;
+    /* Nút Admin chỉ hiện với tài khoản admin (2026-12-11: để anh Huy vào
+       admin.html ngay trong app Màn hình chính mà bật chuông Premium). */
+    if (adminBtn) adminBtn.hidden = !(user.is_admin === 1 || user.is_admin === true);
     refreshAccountPanels(user);
   }
 
