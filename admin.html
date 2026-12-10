@@ -176,6 +176,9 @@
 
   <button class="refresh-btn" onclick="loadPaymentRequests()">🔄 TẢI LẠI</button>
   <button class="refresh-btn logout-btn" id="logoutBtn" style="display:none" onclick="logoutAdmin()">🚪 ĐĂNG XUẤT</button>
+  <button class="refresh-btn" id="adminBellBtn" onclick="enableAdminBell()">🔔 BẬT CHUÔNG PREMIUM</button>
+  <button class="refresh-btn" id="adminBellTestBtn" onclick="testAdminBell()">📩 GỬI THỬ CHUÔNG</button>
+  <p id="adminBellStatus" style="display:none;margin:10px 0 0;line-height:1.6"></p>
 
   <div id="paymentList">
     ⏳ Đang tải...
@@ -1008,6 +1011,72 @@ async function rejectPayment(
 
   }
 
+}
+
+
+/* =========================================================
+   CHUÔNG PREMIUM (Web Push, 2026-12-11)
+   Khách gửi đăng ký Premium -> máy chủ đẩy thông báo thẳng
+   lên máy đã bật chuông ở đây. Trên iPhone phải mở trang từ
+   biểu tượng Màn hình chính thì Apple mới cho gửi thông báo.
+   ========================================================= */
+
+var ADMIN_BELL_VAPID = "BJT8nqWVU60NT8lSSPEqaRIkvtlEAxV65ccdnnJT5W-YPlvzttLFR0mu3MO72rwADS9V8FfMPiklzBVCL9i6lq4";
+
+function bellSay(msg){
+  var el = document.getElementById("adminBellStatus");
+  if(el){ el.style.display = "block"; el.textContent = msg; }
+}
+
+function bellUrlB64ToUint8Array(base64String){
+  var padding = "=".repeat((4 - (base64String.length % 4)) % 4);
+  var base64 = (base64String + padding).replace(/-/g, "+").replace(/_/g, "/");
+  var raw = atob(base64);
+  var arr = new Uint8Array(raw.length);
+  for(var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+  return arr;
+}
+
+async function enableAdminBell(){
+  if(!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)){
+    bellSay("📱 Máy/trình duyệt này chưa hỗ trợ thông báo web. Trên iPhone: mở web từ biểu tượng ở Màn hình chính (Safari → Chia sẻ → Thêm vào Màn hình chính), đăng nhập admin rồi bấm BẬT CHUÔNG lại nhé anh.");
+    return;
+  }
+  try{
+    bellSay("Đang xin quyền thông báo…");
+    var perm = await Notification.requestPermission();
+    if(perm !== "granted"){
+      bellSay("Anh chưa cho phép thông báo. Vào Cài đặt của máy/trình duyệt cho phép thông báo của trang này rồi bấm BẬT CHUÔNG lại nhé.");
+      return;
+    }
+    await navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" });
+    var reg = await navigator.serviceWorker.ready;
+    var sub = await reg.pushManager.subscribe({
+      userVisibleOnly: true,
+      applicationServerKey: bellUrlB64ToUint8Array(ADMIN_BELL_VAPID)
+    });
+    var json = sub.toJSON();
+    await apiPost("/api/push/admin-subscribe", { endpoint: json.endpoint, keys: json.keys });
+    bellSay("✅ Đã bật chuông Premium trên máy này! Bấm 📩 GỬI THỬ CHUÔNG để nghe thử một tiếng nhé anh.");
+  }catch(e){
+    bellSay("Chưa bật được chuông: " + (e && e.message ? e.message : e) + ". Trên iPhone nhớ mở từ biểu tượng Màn hình chính nhé anh.");
+  }
+}
+
+async function testAdminBell(){
+  try{
+    bellSay("Đang gửi thử…");
+    var data = await apiPost("/api/push/admin-test", {});
+    if(data && data.sent > 0){
+      bellSay("📩 Đã gửi thử tới " + data.sent + "/" + data.devices + " máy đã bật chuông. Anh nhìn thanh thông báo nhé!");
+    }else if(data && data.devices === 0){
+      bellSay("Chưa có máy nào bật chuông. Anh bấm 🔔 BẬT CHUÔNG PREMIUM trên máy muốn nhận báo trước nhé.");
+    }else{
+      bellSay("Máy chủ chưa gửi được tới máy nào. Anh bấm BẬT CHUÔNG lại trên máy này rồi thử lại nhé.");
+    }
+  }catch(e){
+    bellSay("Lỗi gửi thử: " + (e && e.message ? e.message : e));
+  }
 }
 
 
