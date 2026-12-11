@@ -852,6 +852,74 @@
     }
   }
 
+
+  /* ---------------- bảng xếp hạng game từng cột mốc ----------------
+     Anh Huy 2026-12-12: mỗi cột mốc một bảng riêng (điểm trận,
+     thời gian, EXP, sao) kiểu game show, bục KING/2/3 — tách hẳn
+     bảng thành tích học tập. Server giữ thành tích tốt nhất mỗi
+     người ở mỗi mốc; khách xem được, đăng nhập mới ghi kết quả. */
+  function fmtBattleTime(ms) {
+    var sec = Math.max(0, Math.round(Number(ms) / 1000));
+    var m = Math.floor(sec / 60), r = sec % 60;
+    return m > 0 ? m + ":" + (r < 10 ? "0" : "") + r : r + " giây";
+  }
+  function boardRowHtml(row) {
+    var medals = ["🥇", "🥈", "🥉"];
+    return '<div class="ttg-board-row' + (row.is_me ? " ttg-board-me" : "") + '">' +
+      '<span class="ttg-board-rank">' + (medals[row.rank - 1] || row.rank) + "</span>" +
+      '<span class="ttg-board-name">' + esc(row.nickname || "Bạn học") + (row.is_me ? " (bạn)" : "") +
+      "<small>⭐ " + row.stars + " · 🎯 " + row.correct_count + "/" + row.total_count +
+      " · ✨ " + (row.exp_gained > 0 ? "+" : "") + row.exp_gained + " EXP</small></span>" +
+      '<span class="ttg-board-nums">' + Number(row.score).toLocaleString("vi-VN") + " điểm" +
+      "<small>⏱️ " + fmtBattleTime(row.time_ms) + "</small></span></div>";
+  }
+  function podiumHtml(rows) {
+    if (!rows || !rows.length) return "";
+    var slots = [rows[1], rows[0], rows[2]];
+    var crowns = ["🥈", "👑", "🥉"];
+    var labels = ["Hạng 2", "KING", "Hạng 3"];
+    return '<div class="ttg-podium">' + slots.map(function (row, i) {
+      if (!row) return '<div class="ttg-podium-slot ttg-podium-empty"><div class="ttg-podium-crown">' + crowns[i] +
+        '</div><div class="ttg-podium-name">—</div><div class="ttg-podium-bar ttg-podium-bar-' + i + '">' + labels[i] + "</div></div>";
+      return '<div class="ttg-podium-slot' + (i === 1 ? " ttg-podium-king" : "") + (row.is_me ? " ttg-board-me" : "") + '">' +
+        '<div class="ttg-podium-crown">' + crowns[i] + "</div>" +
+        '<div class="ttg-podium-name">' + esc(row.nickname || "Bạn học") + (row.is_me ? " (bạn)" : "") + "</div>" +
+        '<div class="ttg-podium-score">' + Number(row.score).toLocaleString("vi-VN") + " điểm</div>" +
+        '<div class="ttg-podium-time">⏱️ ' + fmtBattleTime(row.time_ms) + " · ⭐ " + row.stars + "</div>" +
+        '<div class="ttg-podium-bar ttg-podium-bar-' + i + '">' + labels[i] + "</div></div>";
+    }).join("") + "</div>";
+  }
+  function nodeBoardHtml(data, limit) {
+    var rows = (data && data.rows) || [];
+    if (!rows.length) {
+      return '<div class="ttg-board-empty">🏅 Chưa có nhà chinh phục nào ở cột mốc này.<br>Hãy là người đầu tiên ghi tên lên bảng vàng!</div>';
+    }
+    var html = podiumHtml(rows);
+    var rest = rows.slice(3, limit || 20);
+    if (rest.length) html += '<div class="ttg-board-list">' + rest.map(boardRowHtml).join("") + "</div>";
+    if (data.me) {
+      html += '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + data.total_players +
+        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) + "</div>";
+    }
+    return html;
+  }
+  function loadNodeBoard(el, level, kind, nodeIndex, limit) {
+    if (!el) return;
+    if (!window.ttcApi || typeof window.ttcApi.gameNodeBoard !== "function") {
+      el.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này.</div>';
+      return;
+    }
+    window.ttcApi.gameNodeBoard(level, kind, nodeIndex).then(function (data) {
+      el.innerHTML = nodeBoardHtml(data, limit);
+    }).catch(function () {
+      el.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này, bạn thử lại sau nhé.</div>';
+    });
+  }
+  function sheetBoardHtml() {
+    return '<div class="ttg-sheet-board"><h4>🏆 Bảng vàng cột mốc này</h4>' +
+      '<div id="ttgSheetBoard"><div class="ttg-board-empty">Đang tải bảng xếp hạng…</div></div></div>';
+  }
+
   /* ---------------- hộp thoại cột mốc / boss ---------------- */
   function closeSheet() {
     var back = $(".ttg-sheet-back");
@@ -895,8 +963,10 @@
       '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-learn>📖 Học bài</button>' +
       '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-battle>⚔️ ' + (st.passed ? "Đấu lại nâng sao" : "Đấu quái") + "</button>" +
       "</div>" +
+      sheetBoardHtml() +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
     bindSheetClose();
+    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "node", k, 8);
     $("[data-ttg-learn]").addEventListener("click", function () { closeSheet(); startLearn(k); });
     $("[data-ttg-battle]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "node", node: k }); });
   }
@@ -920,8 +990,10 @@
       "<p>“" + esc(theme.taunt) + "”<br>Trận ôn trộn <b>" + BOSS_QUESTIONS + " câu</b> từ khắp vùng đất, đồng hồ nhanh hơn, chỉ có 3 tim. Thắng boss để mở vùng đất tiếp theo!" +
       (boss.rec && boss.rec.best ? "<br>Điểm cao nhất: <b>" + Number(boss.rec.best).toLocaleString("vi-VN") + "</b>" : "") + "</p>" +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-battle" data-ttg-bossfight>⚔️ Thách đấu Boss</button></div>' +
+      sheetBoardHtml() +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
     bindSheetClose();
+    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "boss", r, 8);
     $("[data-ttg-bossfight]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "boss", region: r }); });
   }
   function bindSheetClose() {
@@ -1076,7 +1148,7 @@
       kind: kind, node: opts.node, region: opts.region, theme: theme, title: title,
       queue: words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); }),
       total: words.length, hp: words.length, hearts: 3,
-      firstTryRight: 0, answeredCount: 0, speedBonus: 0,
+      firstTryRight: 0, answeredCount: 0, speedBonus: 0, expGained: 0,
       firstPass: firstPass, recKey: recKey, startedAt: Date.now(),
       perQuestionSec: kind === "boss" ? 15 : 20, locked: false, done: false
     };
@@ -1354,7 +1426,7 @@
       else if (i === optIdx) btn.classList.add("ttg-wrong");
     });
     var expDelta = 0;
-    if (isFirstTry) expDelta = applyExpAndSrs(q.word, correct);
+    if (isFirstTry) { expDelta = applyExpAndSrs(q.word, correct); B.expGained += expDelta; }
     if (correct) {
       B.hp -= 1;
       if (isFirstTry) {
@@ -1445,9 +1517,9 @@
     pushPathEntry(level);
     paintHud();
     updateHomeTiles();
-    renderResult(won, stars, score, advanced);
+    renderResult(won, stars, score, advanced, Date.now() - B.startedAt);
   }
-  function renderResult(won, stars, score, advanced) {
+  function renderResult(won, stars, score, advanced, timeMs) {
     var B = S.battle;
     S.view = "result";
     var scroll = document.getElementById("ttgScroll");
@@ -1496,7 +1568,11 @@
       (won ? "<div><span>⚡ Thưởng tốc độ</span><b>+" + B.speedBonus + " điểm</b></div>" : "") +
       (advanced ? "<div><span>📚 Từ mới đã chinh phục</span><b>+" + advanced + " từ</b></div>" : "") +
       (won ? '<div class="ttg-total"><span>🏅 Điểm trận này</span><b>' + score.toLocaleString("vi-VN") + " điểm</b></div>" : "") +
+      (won ? "<div><span>⏱️ Thời gian đấu</span><b>" + fmtBattleTime(timeMs) + "</b></div>" : "") +
       "</div>" +
+      (won ? '<div class="ttg-result-board"><h3>🏆 Bảng vàng ' +
+        (B.kind === "boss" ? "Cổng Boss" : "cột mốc " + (B.node + 1)) + " · HSK " + S.level + "</h3>" +
+        '<div id="ttgResultBoard"><div class="ttg-board-empty">Đang ghi thành tích lên bảng vàng…</div></div></div>' : "") +
       '<div class="ttg-btnrow">' + nextBtn +
       (won ? "" : '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-relearn>📖 Học lại bài</button>') +
       '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-retry>' + (won ? "⚔️ Đấu lại nâng sao" : "🔁 Đấu lại") + "</button>" +
@@ -1504,6 +1580,29 @@
       "</div></div></div>";
     scroll.scrollTop = 0;
     if (won) { confetti(); sfxWin(); }
+    if (won) {
+      var boardEl = document.getElementById("ttgResultBoard");
+      var kind = B.kind, nodeIndex = B.kind === "boss" ? B.region : B.node, lvl = S.level;
+      var loggedIn = !!(window.ttcApi && typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken());
+      if (loggedIn && typeof window.ttcApi.gameResultSubmit === "function") {
+        window.ttcApi.gameResultSubmit({
+          level: lvl, kind: kind, node_index: nodeIndex,
+          score: score, time_ms: Math.round(timeMs),
+          exp_gained: B.expGained || 0, stars: stars,
+          correct_count: B.firstTryRight, total_count: B.total
+        }).then(function (data) {
+          if (boardEl) boardEl.innerHTML = nodeBoardHtml(data, 10);
+        }).catch(function () { loadNodeBoard(boardEl, lvl, kind, nodeIndex, 10); });
+      } else {
+        loadNodeBoard(boardEl, lvl, kind, nodeIndex, 10);
+        if (boardEl && !loggedIn) {
+          var note = document.createElement("div");
+          note.className = "ttg-my-rank";
+          note.textContent = "🔐 Đăng nhập để ghi tên mình lên bảng vàng nhé!";
+          boardEl.parentNode.appendChild(note);
+        }
+      }
+    }
     var bind = function (sel, fn) { var el = $(sel, scroll); if (el) el.addEventListener("click", fn); };
     bind("[data-ttg-backmap]", function () { renderMap(true); });
     bind("[data-ttg-retry]", function () {
@@ -1645,7 +1744,10 @@
     $("[data-ttg-backmap]", scroll).addEventListener("click", function () { renderMap(true); });
   }
 
-  /* ---------------- bảng xếp hạng ---------------- */
+  /* ---------------- bảng xếp hạng game show ----------------
+     Nút 🏆 trong game = bảng GAME từng cột mốc (Anh Huy 2026-12-12),
+     không còn dùng bảng thành tích học tập. Chọn cấp + cột mốc để
+     xem bảng vàng của mốc đó, kèm các mốc đang nóng nhất. */
   function renderBoard() {
     S.view = "board";
     clearTimers();
@@ -1654,44 +1756,95 @@
     var entry = pathEntry(level);
     var g = gameLevel(level);
     var nodesDone = Object.keys(g.nodes).filter(function (k) { return Number(g.nodes[k].stars) > 0; }).length;
+    var cur = Math.min(currentNode(level), nodeCount(level) - 1);
     var scroll = document.getElementById("ttgScroll");
+    var levelOpts = "";
+    for (var lv = 1; lv <= 9; lv++) {
+      levelOpts += '<option value="' + lv + '"' + (lv === level ? " selected" : "") + ">HSK " + lv + "</option>";
+    }
     scroll.innerHTML =
       '<div class="ttg-view ttg-view-plain">' +
-      '<h2 class="ttg-view-title">🏆 Bảng xếp hạng HSK ' + level + "</h2>" +
-      '<p class="ttg-view-sub">Xếp theo số từ đã thuộc, rồi tới EXP cần cù — chinh phục càng nhiều cột mốc, hạng càng cao!</p>' +
+      '<h2 class="ttg-view-title">🏆 Bảng vàng chinh phục</h2>' +
+      '<p class="ttg-view-sub">Mỗi cột mốc là một bảng xếp hạng riêng: điểm trận đấu, thời gian và EXP. Ai điểm cao hơn, nhanh hơn sẽ đội vương miện KING 👑!</p>' +
       '<div class="ttg-my-stats">' +
-      '<div class="ttg-my-stat"><b>⭐ ' + totalStars(level) + "</b><small>Tổng sao</small></div>" +
+      '<div class="ttg-my-stat"><b>⭐ ' + totalStars(level) + "</b><small>Tổng sao HSK " + level + "</small></div>" +
       '<div class="ttg-my-stat"><b>' + nodesDone + "/" + nodeCount(level) + "</b><small>Cột mốc đã thắng</small></div>" +
       '<div class="ttg-my-stat"><b>' + totalBestScore(level).toLocaleString("vi-VN") + "</b><small>Điểm chinh phục</small></div>" +
       '<div class="ttg-my-stat"><b>' + entry.xp.toLocaleString("vi-VN") + "</b><small>EXP cần cù</small></div>" +
       "</div>" +
-      '<div class="ttg-board-list" id="ttgBoardList"><div class="ttg-board-empty">Đang tải bảng xếp hạng…</div></div>' +
+      '<div class="ttg-board-picker">' +
+      '<label>Cấp <select id="ttgBoardLevel">' + levelOpts + "</select></label>" +
+      '<label>Cột mốc <select id="ttgBoardNode"></select></label>' +
+      "</div>" +
+      '<div id="ttgBoardList"><div class="ttg-board-empty">Đang tải bảng xếp hạng…</div></div>' +
+      '<h3 class="ttg-board-hot-title">🔥 Cột mốc đang nóng nhất</h3>' +
+      '<div id="ttgBoardHot"><div class="ttg-board-empty">Đang tải…</div></div>' +
       '<div class="ttg-btnrow" style="max-width:640px;margin-left:auto;margin-right:auto">' +
       '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button></div></div>';
     scroll.scrollTop = 0;
     $("[data-ttg-backmap]", scroll).addEventListener("click", function () { renderMap(true); });
+    var levelSel = document.getElementById("ttgBoardLevel");
+    var nodeSel = document.getElementById("ttgBoardNode");
     var list = document.getElementById("ttgBoardList");
-    if (!window.ttcApi || typeof window.ttcApi.achievementBoard !== "function") {
-      list.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này.</div>';
-      return;
-    }
-    window.ttcApi.achievementBoard(level, 50, 0).then(function (res) {
-      var rows = (res && res.rows) || [];
-      if (!rows.length) {
-        list.innerHTML = '<div class="ttg-board-empty">Chưa có nhà chinh phục nào ở HSK ' + level + ". Hãy là người đầu tiên ghi tên lên bảng nhé! 🦦</div>";
-        return;
+    function fillNodeOptions(lv, pick) {
+      var count = nodeCount(lv);
+      var opts = "";
+      for (var k = 0; k < count; k++) {
+        opts += '<option value="node:' + k + '">⚔️ Cột mốc ' + (k + 1) + "</option>";
+        if ((k + 1) % REGION_NODES === 0 || k === count - 1) {
+          var r = Math.floor(k / REGION_NODES);
+          opts += '<option value="boss:' + r + '">👑 Cổng Boss vùng ' + (r + 1) + "</option>";
+        }
       }
-      var medals = ["🥇", "🥈", "🥉"];
-      list.innerHTML = rows.map(function (row, i) {
-        var rank = Number(row.rank) || i + 1;
-        return '<div class="ttg-board-row"><span class="ttg-board-rank">' + (medals[rank - 1] || rank) + "</span>" +
-          '<span class="ttg-board-name">' + esc(row.nickname || "Bạn học") + "</span>" +
-          '<span class="ttg-board-nums">' + (Number(row.words_mastered) || 0).toLocaleString("vi-VN") + " từ đã thuộc" +
-          "<small>✨ " + (Number(row.xp) || 0).toLocaleString("vi-VN") + " EXP</small></span></div>";
-      }).join("");
-    }).catch(function () {
-      list.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này, bạn thử lại sau nhé.</div>';
+      nodeSel.innerHTML = opts;
+      if (pick) nodeSel.value = pick;
+    }
+    function loadPicked() {
+      var parts = String(nodeSel.value || "node:0").split(":");
+      loadNodeBoard(list, Number(levelSel.value), parts[0], Number(parts[1]), 20);
+    }
+    fillNodeOptions(level, "node:" + cur);
+    loadPicked();
+    levelSel.addEventListener("change", function () {
+      fillNodeOptions(Number(levelSel.value), "node:0");
+      loadPicked();
     });
+    nodeSel.addEventListener("change", loadPicked);
+    var hot = document.getElementById("ttgBoardHot");
+    if (window.ttcApi && typeof window.ttcApi.gameHotBoards === "function") {
+      window.ttcApi.gameHotBoards().then(function (data) {
+        var rows = (data && data.rows) || [];
+        if (!rows.length) {
+          hot.innerHTML = '<div class="ttg-board-empty">Chưa có trận đấu nào được ghi danh. Hãy là người đầu tiên ghi tên lên bảng vàng! 🦦</div>';
+          return;
+        }
+        hot.innerHTML = '<div class="ttg-board-list">' + rows.map(function (row) {
+          var label = row.kind === "boss"
+            ? "👑 Cổng Boss vùng " + (row.node_index + 1)
+            : "⚔️ Cột mốc " + (row.node_index + 1);
+          return '<button type="button" class="ttg-board-row ttg-hot-row" data-hot="' +
+            row.level + ":" + row.kind + ":" + row.node_index + '">' +
+            '<span class="ttg-board-rank">🔥</span>' +
+            '<span class="ttg-board-name">HSK ' + row.level + " · " + label +
+            "<small>" + row.players + " nhà chinh phục</small></span>" +
+            '<span class="ttg-board-nums">' + Number(row.top_score).toLocaleString("vi-VN") +
+            " điểm<small>điểm cao nhất</small></span></button>";
+        }).join("") + "</div>";
+        Array.prototype.forEach.call(hot.querySelectorAll("[data-hot]"), function (btn) {
+          btn.addEventListener("click", function () {
+            var p = btn.getAttribute("data-hot").split(":");
+            levelSel.value = p[0];
+            fillNodeOptions(Number(p[0]), p[1] + ":" + p[2]);
+            loadPicked();
+            scroll.scrollTop = 0;
+          });
+        });
+      }).catch(function () {
+        hot.innerHTML = '<div class="ttg-board-empty">Chưa tải được các mốc nóng lúc này.</div>';
+      });
+    } else {
+      hot.innerHTML = '<div class="ttg-board-empty">Chưa tải được các mốc nóng lúc này.</div>';
+    }
   }
 
   /* ---------------- nút game ở trang chủ ---------------- */
