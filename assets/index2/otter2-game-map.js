@@ -898,24 +898,30 @@
     return !!(window.ttcApi && typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken());
   }
   /* Thông báo trạng thái của người xem trên bảng vàng (Anh Huy
-     2026-12-12): chưa lọt top 50 phải báo RÕ, chưa có thành tích
-     ở mốc này cũng báo, khách thì mời đăng nhập ghi danh. */
+     2026-12-12, tinh chỉnh cùng ngày): KHÔNG banner to — chỉ một
+     dòng chữ nhỏ nằm ngay dưới dòng hạng cuối của bảng (cuộn tới
+     hạng 50 mới thấy) khi chưa lọt top / chưa có thành tích /
+     chưa đăng nhập. Trong top 50 giữ dòng hạng gọn dưới bảng. */
   function myBoardStatusHtml(data, cap, total) {
     if (data && data.me) {
       if (data.me.rank > cap) {
-        return '<div class="ttg-my-rank ttg-not-top">😢 <b>Bạn chưa lọt top ' + cap + "</b> — bạn đang hạng <b>#" +
-          data.me.rank + "</b> / " + total + " nhà chinh phục · " +
+        return '<div class="ttg-board-status">😢 Bạn chưa lọt top ' + cap + " — bạn đang hạng #" +
+          data.me.rank + " / " + total + " nhà chinh phục · " +
           Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) +
-          "<br>Đấu lại ghi điểm cao hơn để leo vào bảng vàng nhé! 💪</div>";
+          ". Đấu lại ghi điểm cao hơn để leo vào bảng vàng nhé! 💪</div>";
       }
-      return '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + total +
-        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " +
-        fmtBattleTime(data.me.time_ms) + "</div>";
+      return "";
     }
     if (boardLoggedIn()) {
-      return '<div class="ttg-my-rank ttg-no-record">📭 Bạn chưa có thành tích ở cột mốc này — thắng một trận để ghi tên lên bảng vàng!</div>';
+      return '<div class="ttg-board-status">📭 Bạn chưa có thành tích ở cột mốc này — thắng một trận để ghi tên lên bảng vàng!</div>';
     }
-    return '<div class="ttg-my-rank ttg-no-record">🔐 Đăng nhập để ghi tên mình lên bảng vàng nhé!</div>';
+    return '<div class="ttg-board-status">🔐 Đăng nhập để ghi tên mình lên bảng vàng nhé!</div>';
+  }
+  function myRankLineHtml(data, cap, total) {
+    if (!data || !data.me || data.me.rank > cap) return "";
+    return '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + total +
+      " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " +
+      fmtBattleTime(data.me.time_ms) + "</div>";
   }
   function nodeBoardHtml(data, limit) {
     var rows = (data && data.rows) || [];
@@ -930,8 +936,15 @@
       (total > cap ? " · Điểm cao hơn sẽ thay chỗ trong top " + cap + "!" : "") + "</div>";
     html += podiumHtml(rows);
     var rest = rows.slice(3, cap);
-    if (rest.length) html += '<div class="ttg-board-list ttg-board-scroll">' + rest.map(boardRowHtml).join("") + "</div>";
-    html += myBoardStatusHtml(data, cap, total);
+    /* Dòng thông báo nhỏ nằm ngay dưới dòng hạng cuối (hạng 50
+       khi bảng đầy) trong vùng cuộn — cuộn tới cuối mới thấy. */
+    var status = myBoardStatusHtml(data, cap, total);
+    if (rest.length) {
+      html += '<div class="ttg-board-list ttg-board-scroll">' + rest.map(boardRowHtml).join("") + status + "</div>";
+    } else {
+      html += status;
+    }
+    html += myRankLineHtml(data, cap, total);
     return html;
   }
   function loadNodeBoard(el, level, kind, nodeIndex, limit) {
