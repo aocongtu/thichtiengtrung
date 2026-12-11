@@ -548,8 +548,11 @@
       clickLater("#otter2FeatRadicals", 120);
     },
     flash: function () {
+      /* Nút Flashcard trang chủ đã gỡ 2026-12-11 (anh Huy): lối này
+         nay mở Bản đồ chinh phục từ vựng. */
       ensureScreen("home");
-      clickLater("#otter2FeatFlashcard", 120);
+      if (typeof window.ttcOpenGameMap === "function") window.ttcOpenGameMap();
+      else clickLater("#ttcDashTileGame", 120);
     },
     auto: function () {
       ensureScreen("auto");
