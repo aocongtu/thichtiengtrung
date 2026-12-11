@@ -889,17 +889,28 @@
         '<div class="ttg-podium-bar ttg-podium-bar-' + i + '">' + labels[i] + "</div></div>";
     }).join("") + "</div>";
   }
+  /* Bảng vàng hiện hạng 1-50 (Anh Huy chốt 2026-12-12): bục
+     KING/2/3 ở đầu, hạng 4-50 danh sách cuộn; ai điểm cao vượt
+     vào top 50 sẽ thay chỗ người hạng dưới. Tổng số nhà chinh
+     phục luôn ghi rõ, người xem ngoài top 50 vẫn thấy hạng mình. */
+  var BOARD_LIMIT = 50;
   function nodeBoardHtml(data, limit) {
     var rows = (data && data.rows) || [];
     if (!rows.length) {
       return '<div class="ttg-board-empty">🏅 Chưa có nhà chinh phục nào ở cột mốc này.<br>Hãy là người đầu tiên ghi tên lên bảng vàng!</div>';
     }
-    var html = podiumHtml(rows);
-    var rest = rows.slice(3, limit || 20);
-    if (rest.length) html += '<div class="ttg-board-list">' + rest.map(boardRowHtml).join("") + "</div>";
+    var cap = limit || BOARD_LIMIT;
+    var total = Number(data.total_players) || rows.length;
+    var shown = Math.min(rows.length, cap);
+    var html = '<div class="ttg-board-meta">👥 ' + total + " nhà chinh phục · Bảng vàng hạng 1–" + shown +
+      (total > cap ? " · Điểm cao hơn sẽ thay chỗ trong top " + cap + "!" : "") + "</div>";
+    html += podiumHtml(rows);
+    var rest = rows.slice(3, cap);
+    if (rest.length) html += '<div class="ttg-board-list ttg-board-scroll">' + rest.map(boardRowHtml).join("") + "</div>";
     if (data.me) {
-      html += '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + data.total_players +
-        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) + "</div>";
+      html += '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + total +
+        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) +
+        (data.me.rank > cap ? "<br>Bạn đang ngoài top " + cap + " — đấu lại để leo vào bảng vàng nhé! 💪" : "") + "</div>";
     }
     return html;
   }
@@ -966,7 +977,7 @@
       sheetBoardHtml() +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
     bindSheetClose();
-    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "node", k, 8);
+    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "node", k, BOARD_LIMIT);
     $("[data-ttg-learn]").addEventListener("click", function () { closeSheet(); startLearn(k); });
     $("[data-ttg-battle]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "node", node: k }); });
   }
@@ -993,7 +1004,7 @@
       sheetBoardHtml() +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
     bindSheetClose();
-    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "boss", r, 8);
+    loadNodeBoard(document.getElementById("ttgSheetBoard"), level, "boss", r, BOARD_LIMIT);
     $("[data-ttg-bossfight]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "boss", region: r }); });
   }
   function bindSheetClose() {
@@ -1591,10 +1602,10 @@
           exp_gained: B.expGained || 0, stars: stars,
           correct_count: B.firstTryRight, total_count: B.total
         }).then(function (data) {
-          if (boardEl) boardEl.innerHTML = nodeBoardHtml(data, 10);
-        }).catch(function () { loadNodeBoard(boardEl, lvl, kind, nodeIndex, 10); });
+          if (boardEl) boardEl.innerHTML = nodeBoardHtml(data, BOARD_LIMIT);
+        }).catch(function () { loadNodeBoard(boardEl, lvl, kind, nodeIndex, BOARD_LIMIT); });
       } else {
-        loadNodeBoard(boardEl, lvl, kind, nodeIndex, 10);
+        loadNodeBoard(boardEl, lvl, kind, nodeIndex, BOARD_LIMIT);
         if (boardEl && !loggedIn) {
           var note = document.createElement("div");
           note.className = "ttg-my-rank";
@@ -1801,7 +1812,7 @@
     }
     function loadPicked() {
       var parts = String(nodeSel.value || "node:0").split(":");
-      loadNodeBoard(list, Number(levelSel.value), parts[0], Number(parts[1]), 20);
+      loadNodeBoard(list, Number(levelSel.value), parts[0], Number(parts[1]), BOARD_LIMIT);
     }
     fillNodeOptions(level, "node:" + cur);
     loadPicked();
