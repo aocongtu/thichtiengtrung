@@ -305,6 +305,22 @@
     return request("/api/db/rest/query", { method: "POST", body: body });
   }
 
+  /* Bảng xếp hạng GAME từng cột mốc "Chinh phục từ vựng" (2026-12-12):
+     ghi kết quả cần JWT; đọc bảng công khai, có token thì server kèm
+     hạng của chính người xem. */
+  async function gameResultSubmit(input) {
+    return request("/api/db/game/result", { method: "POST", body: input || {} });
+  }
+  async function gameNodeBoard(level, kind, nodeIndex) {
+    return request("/api/db/game/board", {
+      method: "POST",
+      body: { level: level, kind: kind, node_index: nodeIndex }
+    });
+  }
+  async function gameHotBoards() {
+    return request("/api/db/game/hot", { method: "POST", auth: false, body: {} });
+  }
+
   window.ttcApi = {
     baseUrl: TTC_API_BASE,
     tokenKey: TTC_TOKEN_KEY,
@@ -323,6 +339,9 @@
     vocabMemoryRecord: vocabMemoryRecord,
     vocabMemoryState: vocabMemoryState,
     achievementBoard: achievementBoard,
+    gameResultSubmit: gameResultSubmit,
+    gameNodeBoard: gameNodeBoard,
+    gameHotBoards: gameHotBoards,
     wordCommentsList: wordCommentsList,
     wordCommentCreate: wordCommentCreate,
     wordCommentReact: wordCommentReact,
