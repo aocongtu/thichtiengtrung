@@ -54,6 +54,14 @@
      số sát thương bay lên; thắng: quái ngã xuống trước màn sao.
      Hiệu ứng ngắn ~0,6-1s, không chặn câu tiếp theo; tôn trọng
      prefers-reduced-motion. Cơ chế học/điểm/EXP/SRS giữ nguyên.
+
+     NÂNG CẤP 2026-12-12 sáng (Anh Huy góp ý trải nghiệm): đấu
+     xong 1 cột mốc có nút chính "▶ Cột mốc tiếp theo" đi thẳng
+     vào học mốc kế (không quay ra bản đồ bấm lại); mốc kế là
+     Cổng Boss thì nút "👑 Thách đấu Boss" vào đúng trận boss;
+     hết cấp thì chúc mừng hoàn thành; mốc kế khóa Premium thì
+     bấm vào hiện cổng Premium như trên bản đồ; thua có nút
+     "🔁 Đấu lại". Cơ chế học/điểm/EXP/SRS/sao giữ nguyên.
      ============================================================ */
   var SKIES = [
     "linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 30%,#86EFAC 78%,#4ADE80 100%)",
@@ -1443,20 +1451,33 @@
     var B = S.battle;
     S.view = "result";
     var scroll = document.getElementById("ttgScroll");
-    var nextBtn = "";
+    /* Nút đi tiếp (Anh Huy 2026-12-12): thắng xong đi thẳng chặng
+       kế, không phải quay ra bản đồ rồi bấm lại. */
+    var nextBtn = "", nextAction = null, finishedLevel = false;
     if (won && B.kind === "node") {
       var next = B.node + 1;
-      if (next < nodeCount(S.level)) {
-        var st = nodeState(S.level, next);
-        if (st.unlocked) nextBtn = '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-nextnode>🗺️ Tới cột mốc ' + (next + 1) + "</button>";
-        else if (next % REGION_NODES === 0) nextBtn = '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-nextboss>👑 Thách đấu Cổng Boss</button>';
+      if (next >= nodeCount(S.level)) finishedLevel = true;
+      else if (next % REGION_NODES === 0 && !nodeState(S.level, next).unlocked) {
+        nextAction = { type: "boss", region: regionOfNode(B.node) };
+      } else if (nodeState(S.level, next).unlocked) {
+        nextAction = { type: "node", node: next };
       }
     }
     if (won && B.kind === "boss") {
       var nextNode = (B.region + 1) * REGION_NODES;
-      if (nextNode < nodeCount(S.level)) {
-        nextBtn = '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-nextnode>🌄 Sang vùng đất mới · Cột mốc ' + (nextNode + 1) + "</button>";
-      }
+      if (nextNode >= nodeCount(S.level)) finishedLevel = true;
+      else nextAction = { type: "node", node: nextNode };
+    }
+    var premiumLocked = S.level >= 3 && !S.premium;
+    if (nextAction) {
+      var nextLabel = nextAction.type === "boss" ? "👑 Thách đấu Boss" : "▶ Cột mốc tiếp theo";
+      if (premiumLocked) nextLabel += " 🔒";
+      nextBtn = '<button type="button" class="ttg-btn ttg-btn-next' +
+        (nextAction.type === "boss" ? " ttg-btn-battle" : " ttg-btn-main") +
+        '" data-ttg-gonext>' + nextLabel + "</button>";
+    } else if (finishedLevel) {
+      nextBtn = '<div class="ttg-result-done">🏆 Chúc mừng! Bạn đã chinh phục trọn HSK ' + S.level + "!</div>" +
+        '<button type="button" class="ttg-btn ttg-btn-next ttg-btn-main" data-ttg-backmap>🗺️ Về bản đồ</button>';
     }
     scroll.innerHTML =
       '<div class="ttg-view ttg-view-plain"><div class="ttg-card" style="text-align:center">' +
@@ -1478,8 +1499,8 @@
       "</div>" +
       '<div class="ttg-btnrow">' + nextBtn +
       (won ? "" : '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-relearn>📖 Học lại bài</button>') +
-      '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-retry>⚔️ ' + (won ? "Đấu lại nâng sao" : "Đấu lại ngay") + "</button>" +
-      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>' +
+      '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-retry>' + (won ? "⚔️ Đấu lại nâng sao" : "🔁 Đấu lại") + "</button>" +
+      (finishedLevel ? "" : '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>') +
       "</div></div></div>";
     scroll.scrollTop = 0;
     if (won) { confetti(); sfxWin(); }
@@ -1491,14 +1512,21 @@
     bind("[data-ttg-relearn]", function () {
       if (B.kind === "node") startLearn(B.node); else renderMap(false);
     });
-    bind("[data-ttg-nextnode]", function () {
-      var n = B.kind === "boss" ? (B.region + 1) * REGION_NODES : B.node + 1;
-      renderMap(false);
-      openNodeSheet(n);
-    });
-    bind("[data-ttg-nextboss]", function () {
-      renderMap(false);
-      openBossSheet(regionOfNode(B.node));
+    bind("[data-ttg-gonext]", function () {
+      if (!nextAction) return;
+      var go = function () {
+        if (nextAction.type === "boss") startBattle({ kind: "boss", region: nextAction.region });
+        else startLearn(nextAction.node);
+      };
+      /* Mốc kế khóa Premium: hiện đúng cổng Premium như khi bấm
+         cấp/mốc trên bản đồ, không vào lậu. */
+      if (premiumLocked) {
+        if (typeof window.checkPremiumAccess === "function") {
+          window.checkPremiumAccess(S.level).then(function (ok) { if (ok) { S.premium = true; go(); } });
+        } else toast("🔒 HSK " + S.level + " là nội dung Premium.");
+        return;
+      }
+      go();
     });
   }
 
