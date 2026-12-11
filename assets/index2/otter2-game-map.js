@@ -541,8 +541,20 @@
     var cur = currentNode(level);
     var entry = pathEntry(level);
     var finished = entry.index >= words.length;
+    /* 2026-12-11 (Anh Huy): ĐẢO NGƯỢC bản đồ — xuất phát từ PHÍA
+       DƯỚI đi lên như game mẫu. DOM xếp từ trên xuống: cúp đích đến,
+       vùng cao nhất ... vùng 1; trong mỗi vùng: cổng boss ở trên,
+       cột mốc giảm dần, banner vùng ở đáy (cửa vào vùng). Đường mòn
+       SVG nối theo thứ tự hành trình mốc đầu -> mốc cuối -> boss với
+       tọa độ Y giảm dần (đi lên). Không dùng transform lật nên chữ,
+       sao, nhãn đọc đúng chiều. Logic khóa/mở/sao/điểm không đổi. */
     var html = '<div class="ttg-map">';
-    for (var r = 0; r < regions; r++) {
+    html += '<div class="ttg-map-end" style="background:linear-gradient(180deg,#0B2A4A,#123B63)">' +
+      '<div class="ttg-trophy">🏆</div><h3>' +
+      (finished ? "Bạn đã chinh phục trọn HSK " + level + "!" : "Đích đến: chinh phục trọn HSK " + level) +
+      "</h3><p>" + words.length.toLocaleString("vi-VN") + " từ · " + totalNodes + " cột mốc · ⭐ " + totalStars(level) +
+      " sao · Bé Rái Cá đồng hành cùng bạn trên mọi chặng đường 🦦</p></div>";
+    for (var r = regions - 1; r >= 0; r--) {
       var theme = regionTheme(r);
       var first = r * REGION_NODES;
       var last = Math.min(first + REGION_NODES, totalNodes) - 1;
@@ -560,22 +572,32 @@
         var ds = 26 + ((r + d * 7) % 22);
         html += '<span class="ttg-deco" style="left:' + dx + "%;top:" + dy + "px;font-size:" + ds + 'px">' + theme.deco[d % theme.deco.length] + "</span>";
       }
-      html += '<div class="ttg-region-head"><h3>' + theme.icon + " Vùng " + (r + 1) + " · " + esc(theme.name) + "</h3>" +
-        "<p>Cột mốc " + (first + 1) + "–" + (last + 1) + ' · <span class="ttg-region-stars">⭐ ' + regionStars + "/" + regionMax + "</span> · Quái vùng: " + theme.monster + " " + esc(theme.monsterName) + "</p></div>";
-      /* đường mòn uốn lượn */
+      /* đường mòn uốn lượn đi LÊN: mốc đầu ở đáy vùng, boss ở đỉnh vùng.
+         Tọa độ Y khớp bố cục DOM: boss wrap 132px trên cùng, mỗi mốc
+         118px, banner vùng ở đáy. */
       var pts = [];
-      for (var k = first; k <= last; k++) pts.push([nodeX(k), (k - first) * 118 + 59 + 92]);
-      pts.push([50, rows * 118 - 59 + 92]);
+      for (var k = first; k <= last; k++) pts.push([nodeX(k), 138 + (last - k) * 118 + 59]);
+      pts.push([50, 72]);
       var dPath = "M " + pts[0][0] + " " + pts[0][1];
       for (var pi = 1; pi < pts.length; pi++) {
         var mx = (pts[pi - 1][0] + pts[pi][0]) / 2, my = (pts[pi - 1][1] + pts[pi][1]) / 2;
         dPath += " Q " + pts[pi - 1][0] + " " + my + " " + mx + " " + my + " T " + pts[pi][0] + " " + pts[pi][1];
       }
-      var svgH = rows * 118 + 120;
+      var svgH = rows * 118 + 138;
       html += '<svg class="ttg-path-svg" viewBox="0 0 100 ' + svgH + '" preserveAspectRatio="none" aria-hidden="true">' +
         '<path d="' + dPath + '" fill="none" stroke="rgba(120,72,20,.45)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
         '<path d="' + dPath + '" fill="none" stroke="#FEF3C7" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 9" vector-effect="non-scaling-stroke"/></svg>';
-      for (var k2 = first; k2 <= last; k2++) {
+      /* cổng boss cuối vùng — đỉnh vùng khi đi lên */
+      if (boss) {
+        var bCls = "ttg-node ttg-boss" + (boss.stars > 0 ? " ttg-done" : "") + (!boss.unlocked ? " ttg-locked" : "");
+        html += '<div class="ttg-node-wrap" style="height:132px">' +
+          '<button type="button" class="' + bCls + '" style="left:50%" data-ttg-boss="' + r + '" aria-label="Cổng boss vùng ' + (r + 1) + '">' +
+          (!boss.unlocked ? "🔒" : theme.monster) + "</button>";
+        if (boss.stars > 0) html += '<div class="ttg-node-stars" style="left:50%;top:calc(50% + 44px)">' + starsHtml(boss.stars) + "</div>";
+        html += '<div class="ttg-node-label" style="left:50%;top:calc(50% + ' + (boss.stars > 0 ? 62 : 46) + 'px)">👑 Cổng Boss · ' + esc(theme.monsterName) + "</div></div>";
+      }
+      /* cột mốc giảm dần: mốc cuối vùng ở trên, mốc đầu vùng ở đáy */
+      for (var k2 = last; k2 >= first; k2--) {
         var st = nodeState(level, k2);
         var x = nodeX(k2);
         var cls = "ttg-node" + (st.passed ? " ttg-done" : "") + (!st.unlocked ? " ttg-locked" : "") + (k2 === cur && !finished ? " ttg-current" : "");
@@ -595,22 +617,12 @@
         }
         html += "</div>";
       }
-      /* cổng boss cuối vùng */
-      if (boss) {
-        var bCls = "ttg-node ttg-boss" + (boss.stars > 0 ? " ttg-done" : "") + (!boss.unlocked ? " ttg-locked" : "");
-        html += '<div class="ttg-node-wrap" style="height:132px">' +
-          '<button type="button" class="' + bCls + '" style="left:50%" data-ttg-boss="' + r + '" aria-label="Cổng boss vùng ' + (r + 1) + '">' +
-          (!boss.unlocked ? "🔒" : theme.monster) + "</button>";
-        if (boss.stars > 0) html += '<div class="ttg-node-stars" style="left:50%;top:calc(50% + 44px)">' + starsHtml(boss.stars) + "</div>";
-        html += '<div class="ttg-node-label" style="left:50%;top:calc(50% + ' + (boss.stars > 0 ? 62 : 46) + 'px)">👑 Cổng Boss · ' + esc(theme.monsterName) + "</div></div>";
-      }
+      /* banner vùng ở đáy vùng — cửa vào khi đi lên */
+      html += '<div class="ttg-region-head"><h3>' + theme.icon + " Vùng " + (r + 1) + " · " + esc(theme.name) + "</h3>" +
+        "<p>Cột mốc " + (first + 1) + "–" + (last + 1) + ' · <span class="ttg-region-stars">⭐ ' + regionStars + "/" + regionMax + "</span> · Quái vùng: " + theme.monster + " " + esc(theme.monsterName) + "</p></div>";
       html += "</section>";
     }
-    html += '<div class="ttg-map-end" style="background:linear-gradient(180deg,#123B63,#0B2A4A)">' +
-      '<div class="ttg-trophy">🏆</div><h3>' +
-      (finished ? "Bạn đã chinh phục trọn HSK " + level + "!" : "Đích đến: chinh phục trọn HSK " + level) +
-      "</h3><p>" + words.length.toLocaleString("vi-VN") + " từ · " + totalNodes + " cột mốc · ⭐ " + totalStars(level) +
-      " sao · Bé Rái Cá đồng hành cùng bạn trên mọi chặng đường 🦦</p></div></div>";
+    html += "</div>";
     scroll.innerHTML = html;
     Array.prototype.forEach.call(scroll.querySelectorAll("[data-ttg-node]"), function (btn) {
       btn.addEventListener("click", function () { openNodeSheet(Number(btn.getAttribute("data-ttg-node"))); });
@@ -620,7 +632,7 @@
     });
     if (scrollToCurrent) {
       var curBtn = scroll.querySelector('[data-ttg-node="' + cur + '"]');
-      if (curBtn) setTimeout(function () { curBtn.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
+      if (curBtn) setTimeout(function () { curBtn.scrollIntoView({ block: "center", behavior: "auto" }); }, 60);
     }
   }
 
