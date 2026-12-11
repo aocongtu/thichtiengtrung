@@ -44,6 +44,16 @@
      vùng quái tiến hóa dần theo cột mốc. Mượn nguyên tắc game
      phiêu lưu (Ninja School...), tên/hình là thế giới riêng.
      Chỉ đổi trình bày: cơ chế học/khóa mở/EXP/SRS giữ nguyên.
+
+     NÂNG CẤP 2026-12-12 đêm (Anh Huy): quái trong trận BIẾT CỬ
+     ĐỘNG (idle theo loài: bay/bơi/nhảy/bò/thở, bóng đổ co giãn)
+     và PHÓNG VŨ KHÍ khi học viên trả lời sai/hết giờ (vũ khí theo
+     loài: sâu phun lá, cua phun bong bóng nước, rồng phun lửa,
+     ma vương phóng cầu lửa tím...; bậc cao/boss đòn hoành tráng
+     hơn, rung màn hình nhẹ). Đúng: chém trúng, quái giật lùi +
+     số sát thương bay lên; thắng: quái ngã xuống trước màn sao.
+     Hiệu ứng ngắn ~0,6-1s, không chặn câu tiếp theo; tôn trọng
+     prefers-reduced-motion. Cơ chế học/điểm/EXP/SRS giữ nguyên.
      ============================================================ */
   var SKIES = [
     "linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 30%,#86EFAC 78%,#4ADE80 100%)",
@@ -311,6 +321,52 @@
       bossFont: Math.min(58, 38 + r * 2)
     };
   }
+
+  /* Vũ khí + kiểu cử động chờ theo loài quái (trình bày thuần).
+     Bậc càng cao vũ khí càng to; boss phóng loạt 3 tia. */
+  function monsterStyle(theme) {
+    var m = theme.monster, name = theme.monsterName || "";
+    var has = function (list) { return list.indexOf(m) >= 0; };
+    if (has(["🐲", "🐉"]) || /Rồng|Long/.test(name))
+      return { idle: "fly", weapon: "🔥", weaponName: "Phun lửa", wclass: "fire" };
+    if (has(["👹", "👺", "👻", "👾", "👽", "💀", "🤖", "🛸"]) || /Ma |Quỷ|Tử Thần|Vũ Trụ/.test(name))
+      return { idle: "float", weapon: "🔮", weaponName: "Cầu lửa tím", wclass: "void" };
+    if (has(["🦀", "🐙", "🦑", "🦐", "🦞", "🦈", "🐳", "🐟", "🐠", "🐢", "🐊", "🦆", "🦢", "🦩", "🦦"]) || /Cua|Biển|Sông|Hồ|Ao/.test(name))
+      return { idle: "swim", weapon: "🫧", weaponName: "Bong bóng nước", wclass: "water" };
+    if (has(["🕷️", "🦂"]))
+      return { idle: "crawl", weapon: "🕸️", weaponName: "Phun tơ độc", wclass: "web" };
+    if (has(["🐛", "🦋", "🐝", "🪲", "🐌"]))
+      return { idle: "crawl", weapon: "🍃", weaponName: "Phun lá sắc", wclass: "leaf" };
+    if (has(["🐸", "🐰"]))
+      return { idle: "hop", weapon: "💦", weaponName: "Phun nước", wclass: "water" };
+    if (has(["🐦", "🦉", "🦅", "🦜", "🦚", "🕊️", "🦇"]))
+      return { idle: "fly", weapon: "🪶", weaponName: "Phóng lông vũ", wclass: "feather" };
+    if (has(["🐍", "🦎", "🦖", "🦕"]))
+      return { idle: "crawl", weapon: "☠️", weaponName: "Phun nọc độc", wclass: "venom" };
+    if (has(["🐱", "🦊", "🐺", "🐯", "🦁", "🐻", "🐻‍❄️", "🐆", "🐈‍⬛", "🦝"]))
+      return { idle: "prowl", weapon: "💨", weaponName: "Vuốt gió", wclass: "claw" };
+    if (has(["🐎", "🐐", "🦌", "🐗", "🐏", "🐪", "🦄"]))
+      return { idle: "prowl", weapon: "🌪️", weaponName: "Lốc xoáy", wclass: "wind" };
+    var byTier = [
+      { weapon: "🍃", weaponName: "Phun lá sắc", wclass: "leaf" },
+      { weapon: "✨", weaponName: "Tia sáng", wclass: "spark" },
+      { weapon: "❄️", weaponName: "Băng giá", wclass: "ice" },
+      { weapon: "⚡", weaponName: "Sấm sét", wclass: "bolt" },
+      { weapon: "🔮", weaponName: "Cầu lửa tím", wclass: "void" },
+      { weapon: "🌟", weaponName: "Sao băng", wclass: "star" }
+    ];
+    var w = byTier[Math.min(byTier.length - 1, theme.tier || 0)];
+    return { idle: "breathe", weapon: w.weapon, weaponName: w.weaponName, wclass: w.wclass };
+  }
+  function reducedMotion() {
+    try { return window.matchMedia("(prefers-reduced-motion: reduce)").matches; }
+    catch (e) { return false; }
+  }
+  function sfxMonsterAttack(boss) {
+    beep(boss ? 320 : 440, 0.22, "sawtooth", 0.045);
+    setTimeout(function () { beep(boss ? 140 : 190, 0.3, "square", 0.04); }, 130);
+  }
+  function sfxImpact() { beep(120, 0.18, "square", 0.06); }
 
   /* ---------------- tiến độ lộ trình cũ ---------------- */
   function pathKey() { var id = uid(); return id ? "ttc_vocab_path_v1__u_" + id : "ttc_vocab_path_v1"; }
@@ -1008,7 +1064,7 @@
     var kinds = questionKinds(words.length);
     var power = monsterPower(theme, kind === "boss" ? 10 : (opts.node % REGION_NODES), kind === "boss");
     S.battle = {
-      power: power,
+      power: power, style: monsterStyle(theme),
       kind: kind, node: opts.node, region: opts.region, theme: theme, title: title,
       queue: words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); }),
       total: words.length, hp: words.length, hearts: 3,
@@ -1030,13 +1086,15 @@
       '<span class="ttg-pill" id="ttgBattleProg"></span>' +
       '<button type="button" class="ttg-hud-btn" data-ttg-quit>🏳️ Rút lui</button></div>' +
       '<div class="ttg-monster" id="ttgMonster">' +
-      '<div class="ttg-monster-stage ttg-tier-' + B.power.tier + '">' +
+      '<div class="ttg-monster-stage ttg-tier-' + B.power.tier + (B.kind === "boss" ? " ttg-stage-boss" : "") + '" id="ttgMonsterStage">' +
       (B.power.accessory ? '<span class="ttg-monster-accessory">' + B.power.accessory + "</span>" : "") +
-      '<span class="ttg-monster-emoji" id="ttgMonsterEmoji" style="font-size:' + B.power.size + 'px">' + B.theme.monster + "</span></div>" +
+      '<span class="ttg-monster-emoji ttg-idle-' + B.style.idle + '" id="ttgMonsterEmoji" style="font-size:' + B.power.size + 'px">' + B.theme.monster + "</span>" +
+      '<span class="ttg-monster-shadow ttg-shadow-' + B.style.idle + '" aria-hidden="true"></span></div>' +
       '<div class="ttg-monster-name">' + esc(B.theme.monsterName) +
       (B.power.evo ? ' <span class="ttg-monster-evo">' + B.power.accessory + " " + B.power.evo + "</span>" : "") + "</div>" +
       '<div><span class="ttg-rank-chip ttg-rank-' + B.power.tier + '">' + B.power.tierChip + " Cấp bậc " + B.power.tierName + (B.kind === "boss" ? " · BOSS" : "") + "</span></div>" +
       '<div class="ttg-monster-taunt">“' + esc(B.theme.taunt) + '”</div>' +
+      '<div class="ttg-weapon-chip">' + B.style.weapon + " Vũ khí: " + esc(B.style.weaponName) + (B.kind === "boss" ? " · loạt 3 tia!" : "") + "</div>" +
       '<div class="ttg-hp-track"><div class="ttg-hp-fill" id="ttgHpFill"></div></div>' +
       '<div class="ttg-hp-txt" id="ttgHpTxt"></div></div>' +
       '<div class="ttg-qcard" id="ttgQCard"></div></div>';
@@ -1053,10 +1111,18 @@
     });
     paintBattleHud();
   }
-  function paintBattleHud() {
+  function paintBattleHud(pendingHeart) {
     var B = S.battle;
     var hearts = document.getElementById("ttgHearts");
-    if (hearts) hearts.textContent = "❤️".repeat(Math.max(0, B.hearts)) + "🖤".repeat(Math.max(0, 3 - B.hearts));
+    if (hearts) {
+      var hh = "";
+      for (var i = 0; i < 3; i++) {
+        var alive = i < B.hearts || i === pendingHeart;
+        hh += '<span class="ttg-heart' + (i === pendingHeart ? " ttg-heart-doomed" : "") + '">' +
+          (alive ? "❤️" : "🖤") + "</span>";
+      }
+      hearts.innerHTML = hh;
+    }
     var hp = document.getElementById("ttgHpFill");
     if (hp) hp.style.width = Math.max(0, B.hp / B.total * 100) + "%";
     var hpTxt = document.getElementById("ttgHpTxt");
@@ -1158,6 +1224,109 @@
     }
     return delta;
   }
+  /* ---- hiệu ứng trận đấu: quái phóng vũ khí / bị chém trúng ---- */
+  function fxBurst(x, y, glyph, big) {
+    var battle = $(".ttg-battle");
+    if (!battle || reducedMotion()) return;
+    var b = document.createElement("span");
+    b.className = "ttg-fx-burst" + (big ? " ttg-fx-big" : "");
+    b.textContent = glyph;
+    b.style.left = x + "px"; b.style.top = y + "px";
+    battle.appendChild(b);
+    setTimeout(function () { b.remove(); }, 650);
+  }
+  function monsterAttackFx(onImpact) {
+    var B = S.battle;
+    var battle = $(".ttg-battle");
+    var emoji = document.getElementById("ttgMonsterEmoji");
+    var hearts = document.getElementById("ttgHearts");
+    var stage = document.getElementById("ttgMonsterStage");
+    if (stage) {
+      stage.classList.remove("ttg-attacking"); void stage.offsetWidth;
+      stage.classList.add("ttg-attacking");
+      setTimeout(function () { stage.classList.remove("ttg-attacking"); }, 680);
+    }
+    sfxMonsterAttack(B.kind === "boss");
+    if (!battle || !emoji || !hearts || reducedMotion()) {
+      var t0 = setTimeout(onImpact, reducedMotion() ? 60 : 420);
+      S.timers.push(t0);
+      return;
+    }
+    if (B.kind === "boss" || B.power.tier >= 4) {
+      battle.classList.remove("ttg-screen-shake"); void battle.offsetWidth;
+      battle.classList.add("ttg-screen-shake");
+      setTimeout(function () { battle.classList.remove("ttg-screen-shake"); }, 520);
+    }
+    var br = battle.getBoundingClientRect();
+    var mr = emoji.getBoundingClientRect();
+    var hr = hearts.getBoundingClientRect();
+    var sx = mr.left + mr.width / 2 - br.left, sy = mr.top + mr.height * 0.62 - br.top;
+    var tx = hr.left + hr.width / 2 - br.left, ty = hr.top + hr.height / 2 - br.top;
+    var shots = B.kind === "boss" ? 3 : 1;
+    var size = 30 + B.power.tier * 5 + (B.kind === "boss" ? 14 : 0);
+    for (var i = 0; i < shots; i++) {
+      (function (i) {
+        var delay = i * 110;
+        var spread = (i - (shots - 1) / 2) * 26;
+        var launch = function () {
+          var p = document.createElement("span");
+          p.className = "ttg-projectile ttg-proj-" + B.style.wclass;
+          p.textContent = B.style.weapon;
+          p.style.fontSize = size + "px";
+          p.style.left = sx + "px"; p.style.top = sy + "px";
+          battle.appendChild(p);
+          var dx = tx + spread - sx, dy = ty - sy;
+          var anim = p.animate([
+            { transform: "translate(-50%,-50%) scale(.55) rotate(0deg)", opacity: 0 },
+            { transform: "translate(-50%,-50%) scale(1.12) rotate(160deg)", opacity: 1, offset: 0.22 },
+            { transform: "translate(calc(-50% + " + dx * 0.55 + "px), calc(-50% + " + (dy * 0.55 - 34) + "px)) scale(1.05) rotate(430deg)", opacity: 1, offset: 0.58 },
+            { transform: "translate(calc(-50% + " + dx + "px), calc(-50% + " + dy + "px)) scale(1.25) rotate(720deg)", opacity: 1 }
+          ], { duration: 520, easing: "cubic-bezier(.3,.7,.4,1)" });
+          anim.onfinish = function () { p.remove(); };
+          setTimeout(function () { if (p.parentNode) p.remove(); }, 900);
+        };
+        if (delay) { var lt = setTimeout(launch, delay); S.timers.push(lt); }
+        else launch();
+      })(i);
+    }
+    var impactAt = 520 + (shots - 1) * 110;
+    var it = setTimeout(function () {
+      fxBurst(tx, ty, "💥", B.kind === "boss");
+      sfxImpact();
+      onImpact();
+    }, impactAt);
+    S.timers.push(it);
+  }
+  function monsterHitFx(defeated) {
+    var B = S.battle;
+    var battle = $(".ttg-battle");
+    var emoji = document.getElementById("ttgMonsterEmoji");
+    var stage = document.getElementById("ttgMonsterStage");
+    var monster = document.getElementById("ttgMonster");
+    if (emoji) { emoji.classList.remove("ttg-hit"); void emoji.offsetWidth; emoji.classList.add("ttg-hit"); }
+    if (monster) {
+      var dmg = document.createElement("span");
+      dmg.className = "ttg-dmg-float";
+      dmg.textContent = defeated ? "💫 HẠ GỤC!" : "-1 HP";
+      monster.appendChild(dmg);
+      setTimeout(function () { dmg.remove(); }, 1050);
+      var slash = document.createElement("span");
+      slash.className = "ttg-slash";
+      slash.textContent = "⚔️";
+      monster.appendChild(slash);
+      setTimeout(function () { slash.remove(); }, 520);
+    }
+    if (battle && emoji && !reducedMotion()) {
+      var br = battle.getBoundingClientRect(), mr = emoji.getBoundingClientRect();
+      fxBurst(mr.left + mr.width / 2 - br.left, mr.top + mr.height / 2 - br.top,
+        defeated ? "💫" : "✨", defeated || B.kind === "boss");
+    }
+    if (defeated && stage) {
+      var dt = setTimeout(function () { stage.classList.add("ttg-defeated"); }, 260);
+      S.timers.push(dt);
+    }
+  }
+
   function answerQuestion(optIdx) {
     var B = S.battle;
     if (B.locked || B.done) return;
@@ -1188,8 +1357,7 @@
       B.queue.shift();
       B.answeredCount += 1;
       sfxCorrect();
-      var emoji = document.getElementById("ttgMonsterEmoji");
-      if (emoji) { emoji.classList.remove("ttg-hit"); void emoji.offsetWidth; emoji.classList.add("ttg-hit"); }
+      monsterHitFx(B.hp <= 0);
       if (feedback) {
         feedback.className = "ttg-feedback ttg-good";
         feedback.textContent = "🎯 Đúng rồi! " + q.word.h + " (" + q.word.p + ") — " + q.word.m;
@@ -1205,11 +1373,17 @@
       }
     } else {
       B.hearts -= 1;
-      sfxWrong();
-      var flash = document.createElement("div");
-      flash.className = "ttg-hurt-flash";
-      document.body.appendChild(flash);
-      setTimeout(function () { flash.remove(); }, 480);
+      var lostHeart = B.hearts; /* vị trí tim vừa mất (0-based) */
+      monsterAttackFx(function () {
+        paintBattleHud();
+        var heartsEl = document.getElementById("ttgHearts");
+        var span = heartsEl && heartsEl.children[lostHeart];
+        if (span) span.classList.add("ttg-heart-crack");
+        var flash = document.createElement("div");
+        flash.className = "ttg-hurt-flash";
+        document.body.appendChild(flash);
+        setTimeout(function () { flash.remove(); }, 480);
+      });
       if (feedback) {
         feedback.className = "ttg-feedback ttg-bad";
         feedback.textContent = (timedOut ? "⏰ Hết giờ! " : "💥 Chưa đúng! ") +
@@ -1220,7 +1394,7 @@
       B.queue.push(makeQuestion(S.level, q.word, q.kind));
       B.queue[B.queue.length - 1].firstTry = false;
     }
-    paintBattleHud();
+    paintBattleHud(correct ? undefined : B.hearts);
     var t = setTimeout(function () { nextQuestion(); }, correct ? 950 : 1750);
     S.timers.push(t);
   }
