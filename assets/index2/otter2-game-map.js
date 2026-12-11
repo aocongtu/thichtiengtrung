@@ -34,20 +34,139 @@
   var MASCOT = "assets/index2/mascot/poses/otter-wave.jpg";
   var MASCOT_CHEER = "assets/index2/mascot/poses/otter-cheer.jpg";
 
-  /* Vùng đất theo chủ đề hành trình — tự đặt tên, quái có cá tính riêng */
-  var REGIONS = [
-    { name: "Đồng Cỏ Khởi Hành", icon: "🌿", sky: "linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 30%,#86EFAC 78%,#4ADE80 100%)", deco: ["🌳", "🌸", "🦋", "🌼", "🍄"], monster: "🐛", monsterName: "Sâu Chữ Nhỏ", taunt: "Ta gặm hết chữ của ngươi đây!" },
-    { name: "Rừng Tre Xanh", icon: "🎋", sky: "linear-gradient(180deg,#5EEAD4 0%,#99F6E4 34%,#6EE7B7 80%,#34D399 100%)", deco: ["🎋", "🌲", "🍄", "🦜", "🌿"], monster: "🦉", monsterName: "Cú Mắt Tinh", taunt: "Mắt ta tinh lắm, sai một chữ là biết ngay!" },
-    { name: "Thung Lũng Hoa", icon: "🌸", sky: "linear-gradient(180deg,#FBCFE8 0%,#FCE7F3 36%,#FDE68A 82%,#FCD34D 100%)", deco: ["🌷", "🌻", "🌸", "🐝", "🌺"], monster: "🐝", monsterName: "Ong Chăm Chỉ", taunt: "Chăm chỉ như ta mới qua được thung lũng này!" },
-    { name: "Bờ Sông Hiền Hòa", icon: "🌊", sky: "linear-gradient(180deg,#93C5FD 0%,#BFDBFE 34%,#7DD3FC 78%,#38BDF8 100%)", deco: ["🐟", "⛵", "🌊", "🦆", "🪷"], monster: "🦀", monsterName: "Cua Kẹp Chữ", taunt: "Kẹp! Chữ nào lơ đễnh là ta kẹp mất!" },
-    { name: "Núi Đá Hùng Vĩ", icon: "⛰️", sky: "linear-gradient(180deg,#CBD5E1 0%,#E2E8F0 32%,#FDBA74 80%,#FB923C 100%)", deco: ["⛰️", "🌲", "🪨", "🦅", "☁️"], monster: "🦅", monsterName: "Đại Bàng Núi", taunt: "Từ trên cao ta nhìn thấy mọi lỗi sai!" },
-    { name: "Sa Mạc Vàng", icon: "🏜️", sky: "linear-gradient(180deg,#FDE68A 0%,#FEF3C7 36%,#FCD34D 80%,#F59E0B 100%)", deco: ["🌵", "☀️", "🐪", "🏜️", "🦎"], monster: "🦂", monsterName: "Bọ Cạp Cát", taunt: "Nóng thế này mà còn nhớ chữ không, hử?" },
-    { name: "Đảo Ngọc Biển Xanh", icon: "🏝️", sky: "linear-gradient(180deg,#67E8F9 0%,#A5F3FC 34%,#6EE7B7 82%,#34D399 100%)", deco: ["🐚", "🌴", "⭐", "🦩", "🌊"], monster: "🐙", monsterName: "Bạch Tuộc Tám Chữ", taunt: "Tám tay giữ tám chữ, ngươi giữ nổi không?" },
-    { name: "Rừng Tuyết Trắng", icon: "❄️", sky: "linear-gradient(180deg,#BAE6FD 0%,#E0F2FE 38%,#F1F5F9 82%,#E2E8F0 100%)", deco: ["⛄", "🌲", "❄️", "🦌", "🏔️"], monster: "🐺", monsterName: "Sói Tuyết", taunt: "Gió lạnh thế này, đầu óc có đóng băng không?" },
-    { name: "Thảo Nguyên Gió", icon: "🍃", sky: "linear-gradient(180deg,#A7F3D0 0%,#D1FAE5 34%,#BEF264 82%,#84CC16 100%)", deco: ["🌾", "🐎", "🍃", "🌻", "🦋"], monster: "🦊", monsterName: "Cáo Lanh Lợi", taunt: "Ta lanh lắm đấy, đáp án nhiễu toàn bẫy thôi!" },
-    { name: "Hang Động Pha Lê", icon: "💎", sky: "linear-gradient(180deg,#4C1D95 0%,#6D28D9 38%,#7C3AED 78%,#5B21B6 100%)", deco: ["💎", "🔮", "🦇", "✨", "🕯️"], monster: "🦇", monsterName: "Dơi Pha Lê", taunt: "Trong hang tối, chỉ người thuộc bài mới thấy đường!" },
-    { name: "Vườn Đào Tiên", icon: "🍑", sky: "linear-gradient(180deg,#FDA4AF 0%,#FECDD3 36%,#FDE68A 84%,#FBBF24 100%)", deco: ["🍑", "🌸", "🐵", "🏮", "🌳"], monster: "🐵", monsterName: "Khỉ Đào Tiên", taunt: "Muốn ăn đào tiên thì trả lời cho đúng vào!" },
-    { name: "Thành Phố Ánh Đèn", icon: "🏮", sky: "linear-gradient(180deg,#312E81 0%,#4338CA 40%,#7C3AED 80%,#DB2777 115%)", deco: ["🏮", "🎆", "🏯", "✨", "🌙"], monster: "🐲", monsterName: "Rồng Nhỏ Giữ Cổng", taunt: "Qua được ta mới xứng danh nhà chinh phục!" }
+  /* ============================================================
+     NÂNG CẤP 2026-12-12 (Anh Huy): mỗi cấp HSK là một HÀNH TRÌNH
+     riêng với bộ tên vùng HOÀN TOÀN khác nhau (9 cấp × 12 vùng,
+     không trùng tên), leo càng cao tên càng hoành tráng, quái
+     càng TO và VIP: cấp bậc Thường -> Tinh Anh -> Vương Giả ->
+     Hoàng Kim -> Huyền Thoại -> Thần Thoại, hào quang/vương miện
+     tăng dần, boss to và VIP hơn quái thường cùng vùng, trong
+     vùng quái tiến hóa dần theo cột mốc. Mượn nguyên tắc game
+     phiêu lưu (Ninja School...), tên/hình là thế giới riêng.
+     Chỉ đổi trình bày: cơ chế học/khóa mở/EXP/SRS giữ nguyên.
+     ============================================================ */
+  var SKIES = [
+    "linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 30%,#86EFAC 78%,#4ADE80 100%)",
+    "linear-gradient(180deg,#5EEAD4 0%,#99F6E4 34%,#6EE7B7 80%,#34D399 100%)",
+    "linear-gradient(180deg,#FBCFE8 0%,#FCE7F3 36%,#FDE68A 82%,#FCD34D 100%)",
+    "linear-gradient(180deg,#93C5FD 0%,#BFDBFE 34%,#7DD3FC 78%,#38BDF8 100%)",
+    "linear-gradient(180deg,#CBD5E1 0%,#E2E8F0 32%,#FDBA74 80%,#FB923C 100%)",
+    "linear-gradient(180deg,#FDE68A 0%,#FEF3C7 36%,#FCD34D 80%,#F59E0B 100%)",
+    "linear-gradient(180deg,#67E8F9 0%,#A5F3FC 34%,#6EE7B7 82%,#34D399 100%)",
+    "linear-gradient(180deg,#BAE6FD 0%,#E0F2FE 38%,#F1F5F9 82%,#E2E8F0 100%)",
+    "linear-gradient(180deg,#A7F3D0 0%,#D1FAE5 34%,#BEF264 82%,#84CC16 100%)",
+    "linear-gradient(180deg,#4C1D95 0%,#6D28D9 38%,#7C3AED 78%,#5B21B6 100%)",
+    "linear-gradient(180deg,#FDA4AF 0%,#FECDD3 36%,#FDE68A 84%,#FBBF24 100%)",
+    "linear-gradient(180deg,#312E81 0%,#4338CA 40%,#7C3AED 80%,#DB2777 115%)"
+  ];
+  var DECOS = [
+    ["🌳", "🌸", "🦋", "🌼", "🍄"], ["🎋", "🌲", "🍄", "🦜", "🌿"],
+    ["🌷", "🌻", "🌸", "🐝", "🌺"], ["🐟", "⛵", "🌊", "🦆", "🪷"],
+    ["⛰️", "🌲", "🪨", "🦅", "☁️"], ["🌵", "☀️", "🐪", "🏜️", "🦎"],
+    ["🐚", "🌴", "⭐", "🦩", "🌊"], ["⛄", "🌲", "❄️", "🦌", "🏔️"],
+    ["🌾", "🐎", "🍃", "🌻", "🦋"], ["💎", "🔮", "🦇", "✨", "🕯️"],
+    ["🍑", "🌸", "🐵", "🏮", "🌳"], ["🏮", "🎆", "🏯", "✨", "🌙"]
+  ];
+  /* Nền trận đấu đổi theo vùng: càng cao càng tối/huyền bí/VIP */
+  var BATTLES = [
+    "linear-gradient(180deg,#14532D 0%,#166534 48%,#052E16 100%)",
+    "linear-gradient(180deg,#134E4A 0%,#0F766E 48%,#042F2E 100%)",
+    "linear-gradient(180deg,#831843 0%,#9D174D 48%,#500724 100%)",
+    "linear-gradient(180deg,#0C4A6E 0%,#0369A1 48%,#082F49 100%)",
+    "linear-gradient(180deg,#44403C 0%,#78716C 48%,#1C1917 100%)",
+    "linear-gradient(180deg,#713F12 0%,#A16207 48%,#422006 100%)",
+    "linear-gradient(180deg,#164E63 0%,#0E7490 48%,#083344 100%)",
+    "linear-gradient(180deg,#1E3A8A 0%,#2563EB 48%,#172554 100%)",
+    "linear-gradient(180deg,#365314 0%,#4D7C0F 48%,#1A2E05 100%)",
+    "linear-gradient(180deg,#2E1065 0%,#5B21B6 48%,#170A33 100%)",
+    "linear-gradient(180deg,#7F1D1D 0%,#B91C1C 48%,#450A0A 100%)",
+    "linear-gradient(180deg,#1E1B4B 0%,#6D28D9 52%,#0B0620 100%)"
+  ];
+  /* Cấp bậc quái theo độ cao vùng (2 vùng một bậc) */
+  var TIERS = [
+    { name: "Thường", chip: "🌱", glow: "rgba(148,163,184,.55)" },
+    { name: "Tinh Anh", chip: "⚔️", glow: "rgba(52,211,153,.75)" },
+    { name: "Vương Giả", chip: "🛡️", glow: "rgba(56,189,248,.85)" },
+    { name: "Hoàng Kim", chip: "👑", glow: "rgba(251,191,36,.95)" },
+    { name: "Huyền Thoại", chip: "🔮", glow: "rgba(192,132,252,1)" },
+    { name: "Thần Thoại", chip: "🌟", glow: "rgba(244,114,182,1)" }
+  ];
+  var TAUNTS = [
+    "Ta gặm hết chữ của ngươi đây!", "Mắt ta tinh lắm, sai một chữ là biết ngay!",
+    "Chăm chỉ như ta mới qua được vùng đất này!", "Kẹp! Chữ nào lơ đễnh là ta giữ mất!",
+    "Từ trên cao ta nhìn thấy mọi lỗi sai!", "Nóng thế này mà còn nhớ chữ không, hử?",
+    "Nhiều tay giữ nhiều chữ, ngươi giữ nổi không?", "Gió lạnh thế này, đầu óc có đóng băng không?",
+    "Ta lanh lắm đấy, đáp án nhiễu toàn bẫy thôi!", "Trong bóng tối, chỉ người thuộc bài mới thấy đường!",
+    "Muốn đi tiếp thì trả lời cho đúng vào!", "Qua được ta mới xứng danh nhà chinh phục!",
+    "Học viên bao đời đều dừng chân trước ta!", "Chữ Hán trong tay ta biến hóa khôn lường!",
+    "Đừng tưởng leo cao là dễ, ta chờ ngươi lâu rồi!", "Một câu sai thôi là tim ngươi rung lên đấy!",
+    "Danh hiệu của ta không phải để trưng đâu!", "Hãy cho ta thấy bản lĩnh của nhà chinh phục HSK!"
+  ];
+  /* Mỗi cấp một hành trình: [tên vùng, biểu tượng, quái, tên quái] */
+  var JOURNEYS = [
+    { journey: "Khởi Hành Bên Làng Quê", regions: [
+      ["Đồng Cỏ Khởi Hành", "🌿", "🐛", "Sâu Chữ Nhỏ"], ["Bờ Ao Sen Nhỏ", "🪷", "🐸", "Ếch Ao Sen"],
+      ["Ngõ Tre Đầu Làng", "🎋", "🐦", "Chim Sẻ Đầu Ngõ"], ["Chợ Phiên Sáng Sớm", "🧺", "🐱", "Mèo Chợ Phiên"],
+      ["Đồi Hoa Giấy", "🌸", "🦋", "Bướm Hoa Giấy"], ["Sông Nhỏ Qua Làng", "🏞️", "🐢", "Rùa Sông Nhỏ"],
+      ["Rừng Cọ Xanh", "🌴", "🐵", "Khỉ Rừng Cọ"], ["Tháp Chuông Cổ", "🔔", "🦉", "Cú Tháp Chuông"],
+      ["Hồ Gương Trong", "🪞", "🐟", "Cá Chép Hồ Gương"], ["Núi Mây Trắng", "⛰️", "🐐", "Dê Núi Mây"],
+      ["Vườn Trăng Khuyết", "🌙", "🐰", "Thỏ Vườn Trăng"], ["Cổng Thành Bình Minh", "🌅", "🐲", "Rồng Nhỏ Bình Minh"]] },
+    { journey: "Dạo Phố Hoa Đăng", regions: [
+      ["Ngõ Đèn Lồng Đỏ", "🏮", "🐭", "Chuột Đèn Lồng"], ["Phố Bánh Ngọt", "🍰", "🦔", "Nhím Bánh Ngọt"],
+      ["Cầu Đá Cong", "🌉", "🦆", "Vịt Cầu Đá"], ["Vườn Thượng Uyển", "🌺", "🦚", "Công Thượng Uyển"],
+      ["Bến Thuyền Hoa", "⛵", "🦢", "Thiên Nga Bến Hoa"], ["Thư Viện Gác Chuông", "📚", "🦇", "Dơi Gác Sách"],
+      ["Phố Tranh Thủy Mặc", "🎨", "🦊", "Cáo Thủy Mặc"], ["Đồi Gió Mùa", "🍃", "🐎", "Ngựa Gió Mùa"],
+      ["Hồ Sen Tịnh Tâm", "🛶", "🐠", "Cá Vàng Tịnh Tâm"], ["Tháp Đồng Hồ", "🕰️", "🐻", "Gấu Đồng Hồ"],
+      ["Khu Phố Đêm Sao", "🌃", "🦝", "Gấu Mèo Phố Đêm"], ["Cổng Ngọc Lưu Ly", "💎", "🦄", "Kỳ Lân Lưu Ly"]] },
+    { journey: "Vượt Sông Qua Biển", regions: [
+      ["Bãi Cát Trắng", "🏖️", "🦀", "Cua Cát Trắng"], ["Rạn San Hô Hồng", "🪸", "🐙", "Bạch Tuộc San Hô"],
+      ["Đảo Dừa Nghiêng", "🥥", "🦜", "Vẹt Đảo Dừa"], ["Vịnh Ngọc Trai", "🦪", "🦑", "Mực Ngọc Trai"],
+      ["Hang Sóng Vỗ", "🌊", "🦐", "Tôm Sóng Vỗ"], ["Tháp Hải Đăng", "🗼", "🦅", "Hải Âu Hải Đăng"],
+      ["Biển Sâu Tĩnh Lặng", "🌌", "🐳", "Cá Voi Biển Sâu"], ["Đảo Núi Lửa", "🌋", "🦎", "Thằn Lằn Núi Lửa"],
+      ["Rừng Ngập Mặn", "🌳", "🐊", "Cá Sấu Ngập Mặn"], ["Quần Đảo Gió Xoáy", "🌀", "🦈", "Cá Mập Gió Xoáy"],
+      ["Cung Điện Dưới Biển", "🏰", "🦞", "Tôm Hùm Cung Điện"], ["Cổng Rồng Biển Đông", "🐉", "🐉", "Hải Long Vương"]] },
+    { journey: "Lên Núi Săn Mây", regions: [
+      ["Chân Núi Sương Mờ", "🌫️", "🐗", "Heo Rừng Sương Mờ"], ["Đường Mòn Đá Xám", "🪨", "🐺", "Sói Đường Mòn"],
+      ["Rừng Thông Reo", "🌲", "🦌", "Hươu Rừng Thông"], ["Thác Bạc Chín Tầng", "💦", "🦅", "Ưng Thác Bạc"],
+      ["Hang Gió Hú", "🕳️", "🦇", "Dơi Hang Gió"], ["Đỉnh Mây Ngũ Sắc", "☁️", "🐐", "Sơn Dương Ngũ Sắc"],
+      ["Hồ Trên Núi", "🏔️", "🦩", "Hạc Hồ Núi"], ["Vách Đá Cheo Leo", "🧗", "🐆", "Báo Vách Đá"],
+      ["Thung Lũng Sấm", "⚡", "🦁", "Sư Tử Sấm Vang"], ["Đèo Mây Lạnh", "❄️", "🐻‍❄️", "Gấu Tuyết Đèo Lạnh"],
+      ["Đỉnh Tuyết Vĩnh Cửu", "🗻", "🐯", "Hổ Tuyết Vĩnh Cửu"], ["Cổng Trời Vân Tiêu", "🌤️", "🐉", "Vân Long Gác Cổng"]] },
+    { journey: "Sa Mạc Và Ốc Đảo", regions: [
+      ["Cồn Cát Đầu Tiên", "🏜️", "🦂", "Bọ Cạp Cồn Cát"], ["Ốc Đảo Xanh", "🌴", "🐪", "Lạc Đà Ốc Đảo"],
+      ["Thành Cổ Cát Vàng", "🏺", "🦎", "Tắc Kè Thành Cổ"], ["Hẻm Núi Đỏ", "🧱", "🦊", "Cáo Hẻm Đỏ"],
+      ["Hồ Muối Trắng", "🧂", "🦩", "Hồng Hạc Hồ Muối"], ["Chợ Lều Du Mục", "⛺", "🐏", "Cừu Du Mục"],
+      ["Thung Lũng Xương Rồng", "🌵", "🐍", "Rắn Xương Rồng"], ["Đền Mặt Trời", "☀️", "🦁", "Sư Tử Mặt Trời"],
+      ["Bão Cát Cuồn Cuộn", "🌪️", "🦅", "Ưng Bão Cát"], ["Kim Tự Tháp Cổ", "🔺", "🐈‍⬛", "Mèo Đen Kim Tự Tháp"],
+      ["Vườn Chà Là Hoàng Gia", "🌴", "🦚", "Công Chà Là"], ["Cổng Vàng Sa Mạc", "👑", "🐲", "Rồng Cát Hoàng Kim"]] },
+    { journey: "Rừng Sâu Bí Ẩn", regions: [
+      ["Bìa Rừng Rêu Phong", "🌿", "🐌", "Ốc Sên Rêu Phong"], ["Suối Trong Rừng Sâu", "💧", "🦦", "Rái Cá Suối Trong"],
+      ["Cây Cổ Thụ Ngàn Năm", "🌳", "🦉", "Cú Cổ Thụ"], ["Đầm Lầy Sương Khói", "🌫️", "🦎", "Kỳ Đà Đầm Lầy"],
+      ["Hang Đom Đóm", "✨", "🪲", "Bọ Đom Đóm"], ["Thung Lũng Nấm Lạ", "🍄", "🦋", "Bướm Nấm Lạ"],
+      ["Rừng Tre Ngàn Đốt", "🎋", "🐼", "Gấu Trúc Ngàn Đốt"], ["Thác Rừng Nguyên Sinh", "🌊", "🐆", "Báo Rừng Nguyên Sinh"],
+      ["Đỉnh Cây Chạm Mây", "🌲", "🦜", "Vẹt Chạm Mây"], ["Đền Rừng Cổ Kính", "🛕", "🐍", "Mãng Xà Đền Rừng"],
+      ["Hồ Đêm Phát Sáng", "🌌", "🦩", "Hạc Đêm Phát Sáng"], ["Trái Tim Rừng Già", "💚", "🦌", "Thần Hươu Rừng Già"]] },
+    { journey: "Xuống Lòng Đất Sâu", regions: [
+      ["Cửa Hang Gió Lạnh", "🕳️", "🦇", "Dơi Cửa Hang"], ["Sông Ngầm Đen", "🖤", "🐟", "Cá Sông Ngầm"],
+      ["Rừng Thạch Nhũ", "🪨", "🦂", "Bọ Cạp Thạch Nhũ"], ["Hồ Pha Lê Tím", "💎", "🦎", "Kỳ Nhông Pha Lê"],
+      ["Điện Ngọc Lục Bảo", "💚", "🐍", "Rắn Ngọc Lục Bảo"], ["Mỏ Vàng Bỏ Hoang", "⛏️", "🐀", "Chuột Mỏ Vàng"],
+      ["Hang Lửa Địa Tâm", "🔥", "🦖", "Khủng Long Địa Tâm"], ["Thành Phố Dưới Lòng Đất", "🏙️", "👹", "Quỷ Thành Phố Ngầm"],
+      ["Vườn Nấm Phát Quang", "🍄", "👻", "Ma Nấm Phát Quang"], ["Cầu Vực Thẳm", "🌉", "🕷️", "Nhện Vực Thẳm"],
+      ["Điện Băng Vĩnh Cửu", "🧊", "🐺", "Sói Băng Vĩnh Cửu"], ["Ngai Vàng Địa Tâm", "👑", "👺", "Ma Vương Địa Tâm"]] },
+    { journey: "Bay Lên Cửu Trùng", regions: [
+      ["Sân Mây Đầu Tiên", "☁️", "🕊️", "Bồ Câu Sân Mây"], ["Đảo Bay Hoa Đào", "🌸", "🦩", "Hạc Hoa Đào"],
+      ["Cung Gió Lớn", "🌬️", "🦅", "Ưng Cung Gió"], ["Thang Mây Chín Bậc", "🪜", "🐎", "Thiên Mã Thang Mây"],
+      ["Vườn Sao Băng", "🌠", "🦉", "Cú Sao Băng"], ["Điện Sấm Sét", "⚡", "🦁", "Sư Tử Sấm Sét"],
+      ["Hồ Ngân Hà", "🌌", "🦢", "Thiên Nga Ngân Hà"], ["Tháp Chạm Trời", "🗼", "🐉", "Rồng Tháp Trời"],
+      ["Cung Trăng Quảng Hàn", "🌕", "🐰", "Thỏ Quảng Hàn"], ["Điện Mặt Trời Chói Lọi", "☀️", "🦚", "Khổng Tước Mặt Trời"],
+      ["Cổng Thiên Môn", "⛩️", "🦄", "Kỳ Lân Thiên Môn"], ["Đỉnh Cửu Trùng Thiên", "🏯", "🐲", "Cửu Trùng Long Đế"]] },
+    { journey: "Chinh Phục Vũ Trụ Chữ", regions: [
+      ["Bến Sao Khởi Hành", "🚀", "👾", "Quái Sao Khởi Hành"], ["Vành Đai Tiểu Hành Tinh", "🪐", "🤖", "Rô Bốt Vành Đai"],
+      ["Trạm Gác Mặt Trăng", "🌙", "👽", "Vệ Binh Mặt Trăng"], ["Tinh Vân Màu Tím", "🔮", "🛸", "Phi Thuyền Tinh Vân"],
+      ["Hành Tinh Băng Giá", "🧊", "🐉", "Băng Long Hành Tinh"], ["Hành Tinh Lửa Đỏ", "🔥", "🦕", "Hỏa Long Hành Tinh"],
+      ["Lỗ Đen Bí Ẩn", "🕳️", "💀", "Tử Thần Lỗ Đen"], ["Thiên Hà Xoắn Ốc", "🌀", "👹", "Quỷ Thiên Hà"],
+      ["Cung Điện Ngân Hà", "🏰", "🦄", "Kỳ Lân Ngân Hà"], ["Ngai Sao Bắc Đẩu", "⭐", "🐉", "Bắc Đẩu Long Vương"],
+      ["Cổng Vũ Trụ Vô Tận", "🌌", "👺", "Ma Đế Vũ Trụ"], ["Đỉnh Phong Thần Chữ Hán", "🏆", "🐲", "Thần Long Chữ Hán"]] }
   ];
 
   /* ---------------- tiện ích ---------------- */
@@ -153,12 +272,43 @@
     return { start: k * NODE_SIZE, end: Math.min((k + 1) * NODE_SIZE, total) };
   }
   function regionOfNode(k) { return Math.floor(k / REGION_NODES); }
-  function regionTheme(r) {
-    var t = REGIONS[r % REGIONS.length];
-    var round = Math.floor(r / REGIONS.length);
+  function tierOfRegion(r) { return Math.min(TIERS.length - 1, Math.floor(Math.max(0, r) / 2)); }
+  function regionTheme(level, r) {
+    var lv = Math.min(9, Math.max(1, Number(level) || 1));
+    var journey = JOURNEYS[lv - 1];
+    var idx = Math.max(0, Number(r) || 0);
+    var t = journey.regions[idx % journey.regions.length];
+    var round = Math.floor(idx / journey.regions.length);
+    var pal = (idx + lv - 1) % SKIES.length; /* bảng màu xoay theo cấp */
     return {
-      name: t.name + (round ? " " + (round + 1) : ""), icon: t.icon, sky: t.sky,
-      deco: t.deco, monster: t.monster, monsterName: t.monsterName, taunt: t.taunt
+      level: lv, region: idx, journey: journey.journey,
+      name: t[0] + (round ? " " + (round + 1) : ""), icon: t[1],
+      monster: t[2], monsterName: t[3],
+      sky: SKIES[pal], deco: DECOS[pal], battle: BATTLES[pal],
+      taunt: TAUNTS[(lv * 5 + idx * 7) % TAUNTS.length],
+      tier: tierOfRegion(idx)
+    };
+  }
+  /* Sức mạnh trình bày của quái: vùng càng cao quái càng to + cấp
+     bậc VIP hơn; trong vùng, cột mốc sau quái tiến hóa to dần;
+     boss luôn to hơn và cao hơn quái thường một bậc (trần Thần
+     Thoại). offset = vị trí cột mốc trong vùng (0-9), boss = 10. */
+  function monsterPower(theme, offset, isBoss) {
+    var r = theme.region;
+    var tier = theme.tier;
+    if (isBoss) tier = Math.min(TIERS.length - 1, tier + 1);
+    var off = Math.max(0, Math.min(10, Number(offset) || 0));
+    var size = isBoss ? 98 + r * 5 : 70 + r * 5 + off * 2;
+    size = Math.min(146, size);
+    var evo = "", accessory = "";
+    if (isBoss) { accessory = "👑"; }
+    else if (off >= 7) { evo = "Cuồng Nộ"; accessory = "🔥"; }
+    else if (off >= 4) { evo = "Trưởng Thành"; accessory = "✨"; }
+    return {
+      tier: tier, tierName: TIERS[tier].name, tierChip: TIERS[tier].chip,
+      glow: TIERS[tier].glow, size: size, evo: evo, accessory: accessory,
+      bannerSize: Math.min(44, 20 + r * 2 + (isBoss ? 6 : 0)),
+      bossFont: Math.min(58, 38 + r * 2)
     };
   }
 
@@ -552,10 +702,10 @@
     html += '<div class="ttg-map-end" style="background:linear-gradient(180deg,#0B2A4A,#123B63)">' +
       '<div class="ttg-trophy">🏆</div><h3>' +
       (finished ? "Bạn đã chinh phục trọn HSK " + level + "!" : "Đích đến: chinh phục trọn HSK " + level) +
-      "</h3><p>" + words.length.toLocaleString("vi-VN") + " từ · " + totalNodes + " cột mốc · ⭐ " + totalStars(level) +
+      "</h3><p>🧭 Hành trình HSK " + level + ": <b>" + esc(JOURNEYS[level - 1].journey) + "</b><br>" + words.length.toLocaleString("vi-VN") + " từ · " + totalNodes + " cột mốc · ⭐ " + totalStars(level) +
       " sao · Bé Rái Cá đồng hành cùng bạn trên mọi chặng đường 🦦</p></div>";
     for (var r = regions - 1; r >= 0; r--) {
-      var theme = regionTheme(r);
+      var theme = regionTheme(level, r);
       var first = r * REGION_NODES;
       var last = Math.min(first + REGION_NODES, totalNodes) - 1;
       var boss = bossState(level, r);
@@ -589,12 +739,13 @@
         '<path d="' + dPath + '" fill="none" stroke="#FEF3C7" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 9" vector-effect="non-scaling-stroke"/></svg>';
       /* cổng boss cuối vùng — đỉnh vùng khi đi lên */
       if (boss) {
-        var bCls = "ttg-node ttg-boss" + (boss.stars > 0 ? " ttg-done" : "") + (!boss.unlocked ? " ttg-locked" : "");
+        var bPow = monsterPower(theme, 10, true);
+        var bCls = "ttg-node ttg-boss ttg-tier-" + bPow.tier + (boss.stars > 0 ? " ttg-done" : "") + (!boss.unlocked ? " ttg-locked" : "");
         html += '<div class="ttg-node-wrap" style="height:132px">' +
-          '<button type="button" class="' + bCls + '" style="left:50%" data-ttg-boss="' + r + '" aria-label="Cổng boss vùng ' + (r + 1) + '">' +
+          '<button type="button" class="' + bCls + '" style="left:50%;font-size:' + (boss.unlocked ? bPow.bossFont : 38) + 'px" data-ttg-boss="' + r + '" aria-label="Cổng boss vùng ' + (r + 1) + '">' +
           (!boss.unlocked ? "🔒" : theme.monster) + "</button>";
         if (boss.stars > 0) html += '<div class="ttg-node-stars" style="left:50%;top:calc(50% + 44px)">' + starsHtml(boss.stars) + "</div>";
-        html += '<div class="ttg-node-label" style="left:50%;top:calc(50% + ' + (boss.stars > 0 ? 62 : 46) + 'px)">👑 Cổng Boss · ' + esc(theme.monsterName) + "</div></div>";
+        html += '<div class="ttg-node-label" style="left:50%;top:calc(50% + ' + (boss.stars > 0 ? 62 : 46) + 'px)">👑 Cổng Boss · ' + esc(theme.monsterName) + " · " + bPow.tierChip + " " + bPow.tierName + "</div></div>";
       }
       /* cột mốc giảm dần: mốc cuối vùng ở trên, mốc đầu vùng ở đáy */
       for (var k2 = last; k2 >= first; k2--) {
@@ -619,7 +770,8 @@
       }
       /* banner vùng ở đáy vùng — cửa vào khi đi lên */
       html += '<div class="ttg-region-head"><h3>' + theme.icon + " Vùng " + (r + 1) + " · " + esc(theme.name) + "</h3>" +
-        "<p>Cột mốc " + (first + 1) + "–" + (last + 1) + ' · <span class="ttg-region-stars">⭐ ' + regionStars + "/" + regionMax + "</span> · Quái vùng: " + theme.monster + " " + esc(theme.monsterName) + "</p></div>";
+        "<p>Cột mốc " + (first + 1) + "–" + (last + 1) + ' · <span class="ttg-region-stars">⭐ ' + regionStars + "/" + regionMax + "</span></p>" +
+        '<p class="ttg-region-monster">Quái vùng: <span class="ttg-region-monster-ico" style="font-size:' + monsterPower(theme, 0, false).bannerSize + 'px">' + theme.monster + "</span> <b>" + esc(theme.monsterName) + '</b> <span class="ttg-rank-chip ttg-rank-' + theme.tier + '">' + TIERS[theme.tier].chip + " " + TIERS[theme.tier].name + "</span></p></div>";
       html += "</section>";
     }
     html += "</div>";
@@ -653,7 +805,7 @@
   function openNodeSheet(k) {
     var level = S.level;
     var st = nodeState(level, k);
-    var theme = regionTheme(regionOfNode(k));
+    var theme = regionTheme(level, regionOfNode(k));
     var words = levelWords(level).slice(st.range.start, st.range.end);
     if (!st.unlocked) {
       var bossGate = k > 0 && k % REGION_NODES === 0;
@@ -671,7 +823,9 @@
       '<div class="ttg-sheet-stars">' + starsHtml(st.stars) + "</div>" +
       "<p>" + words.length + " từ mới · Đã đi qua " + learned + "/" + words.length + " từ" +
       (st.rec && st.rec.best ? " · Điểm cao nhất: <b>" + Number(st.rec.best).toLocaleString("vi-VN") + "</b>" : "") +
-      "<br>Quái giữ mốc: " + theme.monster + " <b>" + esc(theme.monsterName) + "</b> — “" + esc(theme.taunt) + "”</p>" +
+      "<br>Quái giữ mốc: " + theme.monster + " <b>" + esc(theme.monsterName) + "</b>" +
+      (monsterPower(theme, k % REGION_NODES, false).evo ? " · " + monsterPower(theme, k % REGION_NODES, false).accessory + " " + monsterPower(theme, k % REGION_NODES, false).evo : "") +
+      ' <span class="ttg-rank-chip ttg-rank-' + theme.tier + '">' + TIERS[theme.tier].chip + " Cấp bậc " + TIERS[theme.tier].name + "</span> — “" + esc(theme.taunt) + "”</p>" +
       "<p>Học bài trước cho chắc, rồi đấu quái bằng trắc nghiệm 4 đáp án. Thắng trận nhận sao, điểm và mở cột mốc tiếp theo!</p>" +
       '<div class="ttg-btnrow">' +
       '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-learn>📖 Học bài</button>' +
@@ -685,7 +839,7 @@
   function openBossSheet(r) {
     var level = S.level;
     var boss = bossState(level, r);
-    var theme = regionTheme(r);
+    var theme = regionTheme(level, r);
     if (!boss) return;
     if (!boss.unlocked) {
       sheet('<div class="ttg-sheet-ico">🔒</div><h3>Cổng Boss đang khóa</h3>' +
@@ -695,9 +849,10 @@
       bindSheetClose();
       return;
     }
-    sheet('<div class="ttg-sheet-ico">' + theme.monster + "</div>" +
+    sheet('<div class="ttg-sheet-ico" style="font-size:' + Math.min(96, 56 + r * 4) + 'px">' + theme.monster + "</div>" +
       "<h3>👑 Cổng Boss · " + esc(theme.name) + "</h3>" +
       '<div class="ttg-sheet-stars">' + starsHtml(boss.stars) + "</div>" +
+      '<p><span class="ttg-rank-chip ttg-rank-' + monsterPower(theme, 10, true).tier + '">' + monsterPower(theme, 10, true).tierChip + " Boss cấp bậc " + monsterPower(theme, 10, true).tierName + "</span></p>" +
       "<p>“" + esc(theme.taunt) + "”<br>Trận ôn trộn <b>" + BOSS_QUESTIONS + " câu</b> từ khắp vùng đất, đồng hồ nhanh hơn, chỉ có 3 tim. Thắng boss để mở vùng đất tiếp theo!" +
       (boss.rec && boss.rec.best ? "<br>Điểm cao nhất: <b>" + Number(boss.rec.best).toLocaleString("vi-VN") + "</b>" : "") + "</p>" +
       '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-battle" data-ttg-bossfight>⚔️ Thách đấu Boss</button></div>' +
@@ -828,7 +983,7 @@
     var g = gameLevel(level);
     if (kind === "boss") {
       var boss = bossState(level, opts.region);
-      theme = regionTheme(opts.region);
+      theme = regionTheme(level, opts.region);
       var pool = levelWords(level).slice(
         nodeRange(level, boss.firstNode).start, boss.regionEnd);
       words = shuffle(pool).slice(0, BOSS_QUESTIONS);
@@ -837,7 +992,7 @@
       recKey = String(opts.region);
     } else {
       var st = nodeState(level, opts.node);
-      theme = regionTheme(regionOfNode(opts.node));
+      theme = regionTheme(level, regionOfNode(opts.node));
       words = levelWords(level).slice(st.range.start, st.range.end);
       if (opts.unsureWords && opts.unsureWords.length) {
         var unsureSet = {};
@@ -851,7 +1006,9 @@
       recKey = String(opts.node);
     }
     var kinds = questionKinds(words.length);
+    var power = monsterPower(theme, kind === "boss" ? 10 : (opts.node % REGION_NODES), kind === "boss");
     S.battle = {
+      power: power,
       kind: kind, node: opts.node, region: opts.region, theme: theme, title: title,
       queue: words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); }),
       total: words.length, hp: words.length, hearts: 3,
@@ -866,15 +1023,19 @@
   }
   function battleShellHtml() {
     var B = S.battle;
-    return '<div class="ttg-battle">' +
+    return '<div class="ttg-battle" style="background:' + B.theme.battle + '">' +
       '<div class="ttg-battle-top">' +
       '<span class="ttg-hearts" id="ttgHearts"></span>' +
       '<div class="ttg-timer-track"><div class="ttg-timer-fill" id="ttgTimerFill" style="width:100%"></div></div>' +
       '<span class="ttg-pill" id="ttgBattleProg"></span>' +
       '<button type="button" class="ttg-hud-btn" data-ttg-quit>🏳️ Rút lui</button></div>' +
       '<div class="ttg-monster" id="ttgMonster">' +
-      '<span class="ttg-monster-emoji" id="ttgMonsterEmoji">' + B.theme.monster + "</span>" +
-      '<div class="ttg-monster-name">' + esc(B.theme.monsterName) + "</div>" +
+      '<div class="ttg-monster-stage ttg-tier-' + B.power.tier + '">' +
+      (B.power.accessory ? '<span class="ttg-monster-accessory">' + B.power.accessory + "</span>" : "") +
+      '<span class="ttg-monster-emoji" id="ttgMonsterEmoji" style="font-size:' + B.power.size + 'px">' + B.theme.monster + "</span></div>" +
+      '<div class="ttg-monster-name">' + esc(B.theme.monsterName) +
+      (B.power.evo ? ' <span class="ttg-monster-evo">' + B.power.accessory + " " + B.power.evo + "</span>" : "") + "</div>" +
+      '<div><span class="ttg-rank-chip ttg-rank-' + B.power.tier + '">' + B.power.tierChip + " Cấp bậc " + B.power.tierName + (B.kind === "boss" ? " · BOSS" : "") + "</span></div>" +
       '<div class="ttg-monster-taunt">“' + esc(B.theme.taunt) + '”</div>' +
       '<div class="ttg-hp-track"><div class="ttg-hp-fill" id="ttgHpFill"></div></div>' +
       '<div class="ttg-hp-txt" id="ttgHpTxt"></div></div>' +
