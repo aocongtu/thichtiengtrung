@@ -560,3 +560,34 @@
 @media (prefers-reduced-motion: reduce){
   .ttg-btnrow .ttg-btn-next{ animation:none; }
 }
+
+/* Bảng vàng từng cột mốc — game show (Anh Huy 2026-12-12) */
+.ttg-podium{ max-width:640px; margin:6px auto 12px; display:grid; grid-template-columns:1fr 1.15fr 1fr; gap:8px; align-items:end; }
+.ttg-podium-slot{ text-align:center; min-width:0; }
+.ttg-podium-crown{ font-size:30px; line-height:1.1; }
+.ttg-podium-king .ttg-podium-crown{ font-size:42px; animation:ttgKingBob 1.6s ease-in-out infinite; }
+@keyframes ttgKingBob{ 0%,100%{ transform:translateY(0) rotate(-3deg); } 50%{ transform:translateY(-6px) rotate(3deg); } }
+.ttg-podium-name{ font-weight:900; color:#16283F; font-size:14px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.ttg-podium-king .ttg-podium-name{ font-size:16px; }
+.ttg-podium-score{ font-weight:900; color:#EA580C; font-size:14px; }
+.ttg-podium-time{ font-size:12px; font-weight:800; color:#64748B; margin-bottom:6px; }
+.ttg-podium-bar{ border-radius:14px 14px 0 0; font-weight:900; color:#fff; padding:10px 4px; letter-spacing:.5px; box-shadow:0 8px 18px rgba(22,40,63,.18); }
+.ttg-podium-bar-0{ background:linear-gradient(180deg,#CBD5E1,#94A3B8); min-height:44px; }
+.ttg-podium-bar-1{ background:linear-gradient(180deg,#F59E0B,#D97706); min-height:72px; font-size:19px; }
+.ttg-podium-bar-2{ background:linear-gradient(180deg,#FDBA74,#C2410C); min-height:34px; }
+.ttg-podium-empty{ opacity:.55; }
+.ttg-board-me{ outline:2px solid #F97316; outline-offset:-2px; background:#FFF7ED; border-radius:16px; }
+.ttg-board-name small{ display:block; color:#94A3B8; font-size:12px; font-weight:700; }
+.ttg-my-rank{ max-width:640px; margin:10px auto 0; text-align:center; font-weight:800; color:#9A3412; background:#FFEDD5; border:1px solid #FDBA74; border-radius:14px; padding:9px 12px; font-size:14px; }
+.ttg-board-picker{ max-width:640px; margin:0 auto 12px; display:flex; gap:10px; justify-content:center; flex-wrap:wrap; }
+.ttg-board-picker label{ font-weight:900; color:#16283F; display:flex; align-items:center; gap:7px; }
+.ttg-board-picker select{ font:inherit; font-weight:800; color:#16283F; background:#fff; border:2px solid #FDBA74; border-radius:12px; padding:8px 10px; }
+.ttg-board-hot-title{ text-align:center; color:#16283F; margin:22px 0 10px; font-size:18px; }
+.ttg-hot-row{ width:100%; font:inherit; text-align:left; cursor:pointer; }
+.ttg-hot-row:active{ transform:scale(.99); }
+.ttg-sheet{ max-height:92dvh; overflow-y:auto; }
+.ttg-sheet-board{ margin:14px 0 4px; text-align:left; }
+.ttg-sheet-board h4{ text-align:center; margin:0 0 8px; color:#16283F; font-size:16px; }
+.ttg-result-board{ max-width:640px; margin:16px auto 4px; }
+.ttg-result-board h3{ color:#16283F; margin:0 0 8px; font-size:18px; }
+@media (prefers-reduced-motion: reduce){ .ttg-podium-king .ttg-podium-crown{ animation:none; } }
