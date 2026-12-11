@@ -894,12 +894,36 @@
      vào top 50 sẽ thay chỗ người hạng dưới. Tổng số nhà chinh
      phục luôn ghi rõ, người xem ngoài top 50 vẫn thấy hạng mình. */
   var BOARD_LIMIT = 50;
+  function boardLoggedIn() {
+    return !!(window.ttcApi && typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken());
+  }
+  /* Thông báo trạng thái của người xem trên bảng vàng (Anh Huy
+     2026-12-12): chưa lọt top 50 phải báo RÕ, chưa có thành tích
+     ở mốc này cũng báo, khách thì mời đăng nhập ghi danh. */
+  function myBoardStatusHtml(data, cap, total) {
+    if (data && data.me) {
+      if (data.me.rank > cap) {
+        return '<div class="ttg-my-rank ttg-not-top">😢 <b>Bạn chưa lọt top ' + cap + "</b> — bạn đang hạng <b>#" +
+          data.me.rank + "</b> / " + total + " nhà chinh phục · " +
+          Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) +
+          "<br>Đấu lại ghi điểm cao hơn để leo vào bảng vàng nhé! 💪</div>";
+      }
+      return '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + total +
+        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " +
+        fmtBattleTime(data.me.time_ms) + "</div>";
+    }
+    if (boardLoggedIn()) {
+      return '<div class="ttg-my-rank ttg-no-record">📭 Bạn chưa có thành tích ở cột mốc này — thắng một trận để ghi tên lên bảng vàng!</div>';
+    }
+    return '<div class="ttg-my-rank ttg-no-record">🔐 Đăng nhập để ghi tên mình lên bảng vàng nhé!</div>';
+  }
   function nodeBoardHtml(data, limit) {
     var rows = (data && data.rows) || [];
-    if (!rows.length) {
-      return '<div class="ttg-board-empty">🏅 Chưa có nhà chinh phục nào ở cột mốc này.<br>Hãy là người đầu tiên ghi tên lên bảng vàng!</div>';
-    }
     var cap = limit || BOARD_LIMIT;
+    if (!rows.length) {
+      return '<div class="ttg-board-empty">🏅 Chưa có nhà chinh phục nào ở cột mốc này.<br>Hãy là người đầu tiên ghi tên lên bảng vàng!</div>' +
+        myBoardStatusHtml(data, cap, 0);
+    }
     var total = Number(data.total_players) || rows.length;
     var shown = Math.min(rows.length, cap);
     var html = '<div class="ttg-board-meta">👥 ' + total + " nhà chinh phục · Bảng vàng hạng 1–" + shown +
@@ -907,11 +931,7 @@
     html += podiumHtml(rows);
     var rest = rows.slice(3, cap);
     if (rest.length) html += '<div class="ttg-board-list ttg-board-scroll">' + rest.map(boardRowHtml).join("") + "</div>";
-    if (data.me) {
-      html += '<div class="ttg-my-rank">🏅 Hạng của bạn: <b>#' + data.me.rank + "</b> / " + total +
-        " nhà chinh phục · " + Number(data.me.score).toLocaleString("vi-VN") + " điểm · ⏱️ " + fmtBattleTime(data.me.time_ms) +
-        (data.me.rank > cap ? "<br>Bạn đang ngoài top " + cap + " — đấu lại để leo vào bảng vàng nhé! 💪" : "") + "</div>";
-    }
+    html += myBoardStatusHtml(data, cap, total);
     return html;
   }
   function loadNodeBoard(el, level, kind, nodeIndex, limit) {
@@ -1605,13 +1625,8 @@
           if (boardEl) boardEl.innerHTML = nodeBoardHtml(data, BOARD_LIMIT);
         }).catch(function () { loadNodeBoard(boardEl, lvl, kind, nodeIndex, BOARD_LIMIT); });
       } else {
+        /* Khách: nodeBoardHtml tự hiện lời mời đăng nhập ghi danh. */
         loadNodeBoard(boardEl, lvl, kind, nodeIndex, BOARD_LIMIT);
-        if (boardEl && !loggedIn) {
-          var note = document.createElement("div");
-          note.className = "ttg-my-rank";
-          note.textContent = "🔐 Đăng nhập để ghi tên mình lên bảng vàng nhé!";
-          boardEl.parentNode.appendChild(note);
-        }
       }
     }
     var bind = function (sel, fn) { var el = $(sel, scroll); if (el) el.addEventListener("click", fn); };
