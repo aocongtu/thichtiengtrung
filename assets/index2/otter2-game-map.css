@@ -598,6 +598,5 @@
 .ttg-result-board h3{ color:#16283F; margin:0 0 8px; font-size:18px; }
 @media (prefers-reduced-motion: reduce){ .ttg-podium-king .ttg-podium-crown{ animation:none; } }
 /* Trạng thái người xem trên bảng vàng (Anh Huy 2026-12-12):
-   chưa lọt top 50 báo nổi bật, chưa có thành tích/chưa đăng nhập nhẹ hơn */
-.ttg-my-rank.ttg-not-top{ color:#9F1239; background:#FFE4E6; border:2px solid #FB7185; font-size:15px; padding:12px 14px; box-shadow:0 4px 14px rgba(251,113,133,.35); }
-.ttg-my-rank.ttg-no-record{ color:#334155; background:#EFF6FF; border-color:#93C5FD; }
+   không banner to — một dòng chữ nhỏ nhẹ dưới dòng hạng cuối */
+.ttg-board-status{ max-width:640px; margin:8px auto 2px; text-align:center; color:#64748B; font-size:13px; font-weight:700; line-height:1.5; padding:6px 10px; }
