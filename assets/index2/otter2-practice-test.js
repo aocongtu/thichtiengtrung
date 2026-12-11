@@ -387,7 +387,10 @@ function checkTest(){
 
     setTimeout(function(){
 
-      say(w.h);
+      /* 2026-12-11: tự đọc đáp án bằng giọng MẠNG dựng sẵn Google
+         (đường của nút Nghe) thay vì giọng máy speechSynthesis
+         chậm 0.65 — anh Huy nghe không hay. */
+      sayTestAnswer();
 
     },150);
 
@@ -471,7 +474,10 @@ saveTestProgress(
 
     setTimeout(function(){
 
-      say(w.h);
+      /* 2026-12-11: tự đọc đáp án bằng giọng MẠNG dựng sẵn Google
+         (đường của nút Nghe) thay vì giọng máy speechSynthesis
+         chậm 0.65 — anh Huy nghe không hay. */
+      sayTestAnswer();
 
     },150);
 
@@ -537,7 +543,7 @@ saveTestProgress(
 
   setTimeout(function(){
 
-    say(w.h);
+    sayTestAnswer();
 
   },150);
 
