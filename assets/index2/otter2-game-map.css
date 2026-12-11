@@ -377,3 +377,168 @@
 @media (prefers-reduced-motion: reduce){
   .ttg-rank-chip, .ttg-monster-stage::before, .ttg-monster-accessory, .ttg-node.ttg-boss.ttg-tier-5{ animation:none; }
 }
+
+/* ---------- Nâng cấp 2026-12-12 đêm: quái cử động + phóng vũ khí ---------- */
+.ttg-battle{ position:relative; overflow:hidden; }
+.ttg-weapon-chip{
+  display:inline-block; margin-top:5px; font-size:11.5px; font-weight:900; color:#FDE68A;
+  background:rgba(0,0,0,.32); border:1px solid rgba(253,230,138,.45);
+  border-radius:999px; padding:2px 11px; text-shadow:0 1px 3px rgba(0,0,0,.5);
+}
+.ttg-monster-shadow{
+  position:absolute; left:50%; bottom:-7px; width:62%; height:15px; z-index:-1;
+  transform:translateX(-50%); border-radius:50%; pointer-events:none;
+  background:radial-gradient(ellipse at center, rgba(0,0,0,.5) 0%, transparent 70%);
+  animation:ttgShadowPulse 2.2s ease-in-out infinite;
+}
+@keyframes ttgShadowPulse{
+  0%,100%{ transform:translateX(-50%) scaleX(1); opacity:.85; }
+  50%{ transform:translateX(-50%) scaleX(.72); opacity:.5; }
+}
+.ttg-shadow-fly,.ttg-shadow-float{ animation-duration:2.6s; }
+.ttg-shadow-hop{ animation-duration:1.15s; }
+.ttg-shadow-swim,.ttg-shadow-crawl{ animation-duration:2.8s; }
+
+/* Cử động chờ theo loài */
+.ttg-idle-fly{ animation:ttgIdleFly 2.6s ease-in-out infinite; }
+@keyframes ttgIdleFly{
+  0%,100%{ transform:translateY(2px) rotate(-3deg); }
+  30%{ transform:translateY(-14px) rotate(2deg); }
+  55%{ transform:translateY(-7px) rotate(-1deg); }
+  78%{ transform:translateY(-16px) rotate(3deg); }
+}
+.ttg-idle-float{ animation:ttgIdleFloat 3s ease-in-out infinite; }
+@keyframes ttgIdleFloat{
+  0%,100%{ transform:translateY(0) scale(1); }
+  50%{ transform:translateY(-11px) scale(1.035); }
+}
+.ttg-idle-swim{ animation:ttgIdleSwim 2.8s ease-in-out infinite; }
+@keyframes ttgIdleSwim{
+  0%,100%{ transform:translateX(-9px) translateY(0) rotate(-3deg); }
+  50%{ transform:translateX(9px) translateY(-6px) rotate(3deg); }
+}
+.ttg-idle-hop{ animation:ttgIdleHop 1.15s ease-in-out infinite; }
+@keyframes ttgIdleHop{
+  0%,100%{ transform:translateY(0) scale(1.04,.94); }
+  38%{ transform:translateY(-17px) scale(.97,1.05) rotate(-2deg); }
+  62%{ transform:translateY(-13px) scale(1,1.02) rotate(2deg); }
+}
+.ttg-idle-crawl{ animation:ttgIdleCrawl 2.4s ease-in-out infinite; transform-origin:50% 88%; }
+@keyframes ttgIdleCrawl{
+  0%,100%{ transform:translateX(-6px) scale(1.05,.93) rotate(-1.5deg); }
+  50%{ transform:translateX(6px) scale(.95,1.06) rotate(1.5deg); }
+}
+.ttg-idle-prowl{ animation:ttgIdleProwl 2.2s ease-in-out infinite; }
+@keyframes ttgIdleProwl{
+  0%,100%{ transform:translateX(-7px) translateY(0) rotate(-1.6deg); }
+  50%{ transform:translateX(7px) translateY(-5px) rotate(1.6deg); }
+}
+.ttg-idle-breathe{ animation:ttgIdleBreathe 2.2s ease-in-out infinite; transform-origin:50% 90%; }
+@keyframes ttgIdleBreathe{
+  0%,100%{ transform:translateY(0) scale(1,1) rotate(-1.2deg); }
+  50%{ transform:translateY(-7px) scale(1.035,1.055) rotate(1.2deg); }
+}
+
+/* Quái chồm lên tung đòn */
+.ttg-monster-stage.ttg-attacking{ animation:ttgMonsterAttack .66s cubic-bezier(.3,1.4,.4,1); }
+@keyframes ttgMonsterAttack{
+  0%{ transform:translateY(0) scale(1); }
+  32%{ transform:translateY(10px) scale(.94,1.05) rotate(-3deg); }
+  55%{ transform:translateY(-16px) scale(1.16) rotate(3deg); }
+  78%{ transform:translateY(6px) scale(1.05,.96); }
+  100%{ transform:translateY(0) scale(1); }
+}
+.ttg-stage-boss.ttg-attacking{ animation-name:ttgBossAttack; }
+@keyframes ttgBossAttack{
+  0%{ transform:translateY(0) scale(1); }
+  30%{ transform:translateY(13px) scale(.92,1.07) rotate(-4deg); }
+  55%{ transform:translateY(-22px) scale(1.24) rotate(4deg); }
+  80%{ transform:translateY(8px) scale(1.07,.94); }
+  100%{ transform:translateY(0) scale(1); }
+}
+
+/* Vũ khí bay + vụ nổ chạm */
+.ttg-projectile{
+  position:absolute; z-index:30; pointer-events:none; line-height:1;
+  transform:translate(-50%,-50%);
+  filter:drop-shadow(0 0 10px rgba(255,255,255,.75)) drop-shadow(0 6px 10px rgba(0,0,0,.45));
+  will-change:transform,opacity;
+}
+.ttg-proj-fire{ filter:drop-shadow(0 0 14px rgba(249,115,22,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.45)); }
+.ttg-proj-void{ filter:drop-shadow(0 0 16px rgba(192,132,252,1)) drop-shadow(0 6px 10px rgba(0,0,0,.5)); }
+.ttg-proj-water{ filter:drop-shadow(0 0 12px rgba(56,189,248,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.ttg-proj-venom,.ttg-proj-leaf{ filter:drop-shadow(0 0 12px rgba(74,222,128,.95)) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.ttg-proj-bolt,.ttg-proj-star,.ttg-proj-spark{ filter:drop-shadow(0 0 14px rgba(253,224,71,1)) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.ttg-proj-ice{ filter:drop-shadow(0 0 12px rgba(165,243,252,1)) drop-shadow(0 6px 10px rgba(0,0,0,.4)); }
+.ttg-fx-burst{
+  position:absolute; z-index:31; pointer-events:none; font-size:42px; line-height:1;
+  transform:translate(-50%,-50%); animation:ttgBurst .6s ease-out forwards;
+}
+.ttg-fx-big{ font-size:66px; }
+@keyframes ttgBurst{
+  0%{ opacity:0; transform:translate(-50%,-50%) scale(.4) rotate(-14deg); }
+  35%{ opacity:1; transform:translate(-50%,-50%) scale(1.3) rotate(8deg); }
+  100%{ opacity:0; transform:translate(-50%,-62%) scale(1.65) rotate(18deg); }
+}
+
+/* Tim bị đánh nứt */
+.ttg-heart{ display:inline-block; }
+.ttg-heart-doomed{ animation:ttgHeartDoomed .5s ease-in-out infinite; }
+@keyframes ttgHeartDoomed{ 0%,100%{ transform:scale(1); } 50%{ transform:scale(1.22); } }
+.ttg-heart-crack{ animation:ttgHeartCrack .65s ease; }
+@keyframes ttgHeartCrack{
+  0%{ transform:scale(1.7) rotate(-16deg); filter:brightness(2); }
+  30%{ transform:scale(.82) rotate(13deg); }
+  55%{ transform:scale(1.18) rotate(-8deg); }
+  100%{ transform:scale(1) rotate(0); }
+}
+
+/* Đòn chém trúng quái + số sát thương + quái ngã khi thua trận */
+.ttg-slash{
+  position:absolute; left:50%; top:16px; z-index:5; pointer-events:none;
+  font-size:64px; line-height:1; transform:translateX(-50%);
+  animation:ttgSlash .5s ease-out forwards;
+  filter:drop-shadow(0 0 12px rgba(253,224,71,.95));
+}
+@keyframes ttgSlash{
+  0%{ opacity:0; transform:translateX(-90%) translateY(-16px) rotate(-52deg) scale(.7); }
+  35%{ opacity:1; }
+  100%{ opacity:0; transform:translateX(-8%) translateY(22px) rotate(38deg) scale(1.2); }
+}
+.ttg-dmg-float{
+  position:absolute; left:50%; top:2px; z-index:6; pointer-events:none; white-space:nowrap;
+  color:#FCA5A5; font-weight:900; font-size:24px; letter-spacing:.02em;
+  text-shadow:0 2px 0 #7F1D1D, 0 4px 12px rgba(0,0,0,.65);
+  animation:ttgDmgFloat 1s ease-out forwards;
+}
+@keyframes ttgDmgFloat{
+  0%{ opacity:0; transform:translate(-50%,14px) scale(.7); }
+  22%{ opacity:1; transform:translate(-50%,0) scale(1.18); }
+  100%{ opacity:0; transform:translate(-50%,-44px) scale(1); }
+}
+.ttg-monster-stage.ttg-defeated{ animation:ttgDefeated .85s ease-in forwards; transform-origin:50% 92%; }
+@keyframes ttgDefeated{
+  0%{ transform:rotate(0) translateY(0) scale(1); opacity:1; filter:none; }
+  35%{ transform:rotate(-13deg) translateY(6px) scale(1.04); opacity:1; }
+  100%{ transform:rotate(76deg) translateY(30px) scale(.72); opacity:.18; filter:grayscale(.85); }
+}
+.ttg-monster-emoji.ttg-hit{ animation:ttgHit .5s ease; }
+
+/* Rung màn hình nhẹ khi boss/bậc cao tung đòn */
+.ttg-battle.ttg-screen-shake{ animation:ttgScreenShake .5s ease; }
+@keyframes ttgScreenShake{
+  0%,100%{ transform:translate(0,0); }
+  18%{ transform:translate(-5px,3px); }
+  38%{ transform:translate(5px,-3px); }
+  58%{ transform:translate(-4px,-2px); }
+  78%{ transform:translate(3px,2px); }
+}
+
+@media (prefers-reduced-motion: reduce){
+  .ttg-monster-emoji, .ttg-monster-shadow, .ttg-monster-stage.ttg-attacking,
+  .ttg-stage-boss.ttg-attacking, .ttg-heart-doomed, .ttg-heart-crack,
+  .ttg-slash, .ttg-dmg-float, .ttg-fx-burst, .ttg-battle.ttg-screen-shake,
+  .ttg-monster-stage.ttg-defeated{ animation:none !important; }
+  .ttg-projectile{ display:none; }
+  .ttg-monster-stage.ttg-defeated{ opacity:.35; }
+}
