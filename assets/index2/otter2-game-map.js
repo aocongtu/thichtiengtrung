@@ -1,0 +1,1392 @@
+/* ============================================================
+   BẢN ĐỒ CHINH PHỤC TỪ VỰNG — Thích Tiếng Trung 3.0 (2026-12-11)
+   Anh Huy giao: bỏ cách học flashcard nhàm chán, tạo cuộc
+   chinh phục mới chạy như game — bản đồ đường mòn uốn lượn,
+   cột mốc khóa/mở, sao, học bài rồi đấu quái trắc nghiệm
+   4 đáp án (HP quái, tim, đồng hồ, EXP), cổng boss cuối vùng,
+   thách đấu tính giờ, bảng xếp hạng.
+   Mượn nguyên lý, không sao chép hình ảnh/tên của game tham
+   khảo; thế giới riêng với Bé Rái Cá dẫn đường.
+
+   Luật dữ liệu (không phá tiến độ cũ):
+   - 1 cột mốc = 16 từ liên tiếp đúng thứ tự kho chính
+     OTTER2_HSK_ALL_DATA (thứ tự là khóa tiến độ, cấm xáo).
+   - Khóa/mở cột mốc suy từ index của entry lộ trình hiện có
+     (ttc_vocab_path_v1__u_<uid> + đồng bộ hsk_path:<cấp>).
+   - Sao/điểm lưu khóa mới ttc_vocab_game_v1__u_<uid>, đồng bộ
+     user_sync hsk_game:<cấp>, hợp nhất xung đột bằng max.
+   - CHỐNG CÀY EXP: EXP (+10 đúng / −5 sai, sàn 0) và ghi SRS
+     chỉ tính MỘT lần cho mỗi từ ở lần đầu chinh phục cột mốc
+     (kể cả khi thua rồi đấu lại, từ đã tính EXP không tính nữa).
+     Chơi lại cột mốc đã qua, thách đấu: không EXP, không SRS,
+     chỉ cải thiện sao/điểm. Điểm xếp hạng dùng bảng thành tích
+     hiện có; điểm game cá nhân chưa xếp hạng server (giai đoạn
+     sau mới có bảng chống forge phía máy chủ).
+   ============================================================ */
+(function () {
+  "use strict";
+  if (window.__TTC_GAME_MAP_V1__) return;
+  window.__TTC_GAME_MAP_V1__ = true;
+
+  var NODE_SIZE = 16;
+  var REGION_NODES = 10;
+  var BOSS_QUESTIONS = 20;
+  var MASCOT = "assets/index2/mascot/poses/otter-wave.jpg";
+  var MASCOT_CHEER = "assets/index2/mascot/poses/otter-cheer.jpg";
+
+  /* Vùng đất theo chủ đề hành trình — tự đặt tên, quái có cá tính riêng */
+  var REGIONS = [
+    { name: "Đồng Cỏ Khởi Hành", icon: "🌿", sky: "linear-gradient(180deg,#7DD3FC 0%,#BAE6FD 30%,#86EFAC 78%,#4ADE80 100%)", deco: ["🌳", "🌸", "🦋", "🌼", "🍄"], monster: "🐛", monsterName: "Sâu Chữ Nhỏ", taunt: "Ta gặm hết chữ của ngươi đây!" },
+    { name: "Rừng Tre Xanh", icon: "🎋", sky: "linear-gradient(180deg,#5EEAD4 0%,#99F6E4 34%,#6EE7B7 80%,#34D399 100%)", deco: ["🎋", "🌲", "🍄", "🦜", "🌿"], monster: "🦉", monsterName: "Cú Mắt Tinh", taunt: "Mắt ta tinh lắm, sai một chữ là biết ngay!" },
+    { name: "Thung Lũng Hoa", icon: "🌸", sky: "linear-gradient(180deg,#FBCFE8 0%,#FCE7F3 36%,#FDE68A 82%,#FCD34D 100%)", deco: ["🌷", "🌻", "🌸", "🐝", "🌺"], monster: "🐝", monsterName: "Ong Chăm Chỉ", taunt: "Chăm chỉ như ta mới qua được thung lũng này!" },
+    { name: "Bờ Sông Hiền Hòa", icon: "🌊", sky: "linear-gradient(180deg,#93C5FD 0%,#BFDBFE 34%,#7DD3FC 78%,#38BDF8 100%)", deco: ["🐟", "⛵", "🌊", "🦆", "🪷"], monster: "🦀", monsterName: "Cua Kẹp Chữ", taunt: "Kẹp! Chữ nào lơ đễnh là ta kẹp mất!" },
+    { name: "Núi Đá Hùng Vĩ", icon: "⛰️", sky: "linear-gradient(180deg,#CBD5E1 0%,#E2E8F0 32%,#FDBA74 80%,#FB923C 100%)", deco: ["⛰️", "🌲", "🪨", "🦅", "☁️"], monster: "🦅", monsterName: "Đại Bàng Núi", taunt: "Từ trên cao ta nhìn thấy mọi lỗi sai!" },
+    { name: "Sa Mạc Vàng", icon: "🏜️", sky: "linear-gradient(180deg,#FDE68A 0%,#FEF3C7 36%,#FCD34D 80%,#F59E0B 100%)", deco: ["🌵", "☀️", "🐪", "🏜️", "🦎"], monster: "🦂", monsterName: "Bọ Cạp Cát", taunt: "Nóng thế này mà còn nhớ chữ không, hử?" },
+    { name: "Đảo Ngọc Biển Xanh", icon: "🏝️", sky: "linear-gradient(180deg,#67E8F9 0%,#A5F3FC 34%,#6EE7B7 82%,#34D399 100%)", deco: ["🐚", "🌴", "⭐", "🦩", "🌊"], monster: "🐙", monsterName: "Bạch Tuộc Tám Chữ", taunt: "Tám tay giữ tám chữ, ngươi giữ nổi không?" },
+    { name: "Rừng Tuyết Trắng", icon: "❄️", sky: "linear-gradient(180deg,#BAE6FD 0%,#E0F2FE 38%,#F1F5F9 82%,#E2E8F0 100%)", deco: ["⛄", "🌲", "❄️", "🦌", "🏔️"], monster: "🐺", monsterName: "Sói Tuyết", taunt: "Gió lạnh thế này, đầu óc có đóng băng không?" },
+    { name: "Thảo Nguyên Gió", icon: "🍃", sky: "linear-gradient(180deg,#A7F3D0 0%,#D1FAE5 34%,#BEF264 82%,#84CC16 100%)", deco: ["🌾", "🐎", "🍃", "🌻", "🦋"], monster: "🦊", monsterName: "Cáo Lanh Lợi", taunt: "Ta lanh lắm đấy, đáp án nhiễu toàn bẫy thôi!" },
+    { name: "Hang Động Pha Lê", icon: "💎", sky: "linear-gradient(180deg,#4C1D95 0%,#6D28D9 38%,#7C3AED 78%,#5B21B6 100%)", deco: ["💎", "🔮", "🦇", "✨", "🕯️"], monster: "🦇", monsterName: "Dơi Pha Lê", taunt: "Trong hang tối, chỉ người thuộc bài mới thấy đường!" },
+    { name: "Vườn Đào Tiên", icon: "🍑", sky: "linear-gradient(180deg,#FDA4AF 0%,#FECDD3 36%,#FDE68A 84%,#FBBF24 100%)", deco: ["🍑", "🌸", "🐵", "🏮", "🌳"], monster: "🐵", monsterName: "Khỉ Đào Tiên", taunt: "Muốn ăn đào tiên thì trả lời cho đúng vào!" },
+    { name: "Thành Phố Ánh Đèn", icon: "🏮", sky: "linear-gradient(180deg,#312E81 0%,#4338CA 40%,#7C3AED 80%,#DB2777 115%)", deco: ["🏮", "🎆", "🏯", "✨", "🌙"], monster: "🐲", monsterName: "Rồng Nhỏ Giữ Cổng", taunt: "Qua được ta mới xứng danh nhà chinh phục!" }
+  ];
+
+  /* ---------------- tiện ích ---------------- */
+  function $(sel, root) { return (root || document).querySelector(sel); }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function shuffle(arr) {
+    var a = arr.slice();
+    for (var i = a.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = a[i]; a[i] = a[j]; a[j] = t;
+    }
+    return a;
+  }
+  function uid() {
+    var u = window.currentUser || (window.otter2Account && window.otter2Account.user) || null;
+    return u && u.id ? String(u.id) : null;
+  }
+  function vnToday() {
+    try {
+      var v = new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Ho_Chi_Minh" }).format(new Date());
+      if (/^\d{4}-\d{2}-\d{2}$/.test(v)) return v;
+    } catch (e) {}
+    return new Date().toISOString().slice(0, 10);
+  }
+  function speakZh(text) {
+    if (!text) return;
+    if (typeof window.say === "function") { try { window.say(text); return; } catch (e) {} }
+    try {
+      var u = new SpeechSynthesisUtterance(text);
+      u.lang = "zh-CN"; u.rate = 0.8;
+      window.speechSynthesis.cancel();
+      window.speechSynthesis.speak(u);
+    } catch (e2) {}
+  }
+  function sfxMuted() {
+    try { return localStorage.getItem("ttcPathSfxMuted") === "1"; } catch (e) { return false; }
+  }
+  var audioCtx = null;
+  function beep(freq, dur, type, gain) {
+    if (sfxMuted()) return;
+    try {
+      audioCtx = audioCtx || new (window.AudioContext || window.webkitAudioContext)();
+      var o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(gain || 0.08, audioCtx.currentTime);
+      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+      o.connect(g); g.connect(audioCtx.destination);
+      o.start(); o.stop(audioCtx.currentTime + dur);
+    } catch (e) {}
+  }
+  function sfxCorrect() { beep(880, 0.16, "sine", 0.09); setTimeout(function () { beep(1318, 0.2, "sine", 0.08); }, 90); }
+  function sfxWrong() { beep(196, 0.28, "sawtooth", 0.05); }
+  function sfxWin() {
+    if (sfxMuted()) return;
+    try {
+      var a = new Audio("assets/index2/sfx/ttc-applause.mp3");
+      a.volume = 0.7; a.play().catch(function () {});
+    } catch (e) {}
+    [523, 659, 784, 1046].forEach(function (f, i) {
+      setTimeout(function () { beep(f, 0.24, "triangle", 0.09); }, i * 130);
+    });
+  }
+  function toast(msg) {
+    var old = $(".ttg-toast"); if (old) old.remove();
+    var el = document.createElement("div");
+    el.className = "ttg-toast"; el.textContent = msg;
+    document.body.appendChild(el);
+    setTimeout(function () { el.remove(); }, 3400);
+  }
+  function confetti() {
+    var wrap = document.createElement("div");
+    wrap.className = "ttg-confetti";
+    var colors = ["#F97316", "#F59E0B", "#22C55E", "#3B82F6", "#EC4899", "#A78BFA", "#FDE68A"];
+    for (var i = 0; i < 90; i++) {
+      var p = document.createElement("i");
+      p.style.left = Math.random() * 100 + "%";
+      p.style.background = colors[i % colors.length];
+      p.style.animationDuration = (1.6 + Math.random() * 1.6) + "s";
+      p.style.animationDelay = (Math.random() * 0.5) + "s";
+      p.style.transform = "rotate(" + Math.random() * 360 + "deg)";
+      wrap.appendChild(p);
+    }
+    document.body.appendChild(wrap);
+    setTimeout(function () { wrap.remove(); }, 3800);
+  }
+
+  /* ---------------- dữ liệu từ ---------------- */
+  var wordsCache = {};
+  function levelWords(level) {
+    if (wordsCache[level]) return wordsCache[level];
+    var all = (window.OTTER2_HSK_ALL_DATA && window.OTTER2_HSK_ALL_DATA.words) || [];
+    var list = all.filter(function (w) { return Number(w.hsk) === level && w.h && w.m; });
+    wordsCache[level] = list;
+    return list;
+  }
+  function nodeCount(level) { return Math.ceil(levelWords(level).length / NODE_SIZE); }
+  function nodeRange(level, k) {
+    var total = levelWords(level).length;
+    return { start: k * NODE_SIZE, end: Math.min((k + 1) * NODE_SIZE, total) };
+  }
+  function regionOfNode(k) { return Math.floor(k / REGION_NODES); }
+  function regionTheme(r) {
+    var t = REGIONS[r % REGIONS.length];
+    var round = Math.floor(r / REGIONS.length);
+    return {
+      name: t.name + (round ? " " + (round + 1) : ""), icon: t.icon, sky: t.sky,
+      deco: t.deco, monster: t.monster, monsterName: t.monsterName, taunt: t.taunt
+    };
+  }
+
+  /* ---------------- tiến độ lộ trình cũ ---------------- */
+  function pathKey() { var id = uid(); return id ? "ttc_vocab_path_v1__u_" + id : "ttc_vocab_path_v1"; }
+  function pathSyncKey() { var id = uid(); return id ? "ttc_vocab_path_sync_v1__u_" + id : "ttc_vocab_path_sync_v1"; }
+  function loadPathStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(pathKey()) || "null");
+      if (raw && raw.v === 2 && raw.byLevel) return raw;
+    } catch (e) {}
+    return { v: 2, activeLevel: 1, byLevel: {} };
+  }
+  function savePathStore(store) {
+    try { localStorage.setItem(pathKey(), JSON.stringify(store)); } catch (e) {}
+  }
+  function pathEntry(level) {
+    var store = loadPathStore();
+    var e = store.byLevel[String(level)] || null;
+    return {
+      on: !!(e && e.on),
+      daily: e && Number(e.daily) > 0 ? Number(e.daily) : 15,
+      index: Math.max(0, Number(e && e.index) || 0),
+      xp: Math.max(0, Number(e && e.xp) || 0),
+      today: (e && e.today) || "",
+      todayDone: Math.max(0, Number(e && e.todayDone) || 0),
+      lastDay: (e && e.lastDay) || ""
+    };
+  }
+  function fingerprint(entry) {
+    return JSON.stringify({
+      on: !!entry.on, daily: Number(entry.daily) || 0, index: Number(entry.index) || 0,
+      xp: Number(entry.xp) || 0, today: entry.today || "",
+      todayDone: Number(entry.todayDone) || 0, lastDay: entry.lastDay || ""
+    });
+  }
+  function writePathEntry(level, entry) {
+    var store = loadPathStore();
+    store.byLevel[String(level)] = entry;
+    store.activeLevel = level;
+    savePathStore(store);
+    /* Đánh dấu dirty trong meta đồng bộ của module lộ trình cũ,
+       để lần đồng bộ sau nó tự đẩy lên cloud đúng quy trình CAS. */
+    try {
+      var meta = JSON.parse(localStorage.getItem(pathSyncKey()) || "null") || { userId: uid(), levels: {}, conflicts: {}, notice: "" };
+      if (!meta.levels) meta.levels = {};
+      var slot = meta.levels[String(level)] || { baseRevision: 0, syncedFp: "" };
+      slot.dirty = fingerprint(entry) !== (slot.syncedFp || "");
+      meta.levels[String(level)] = slot;
+      localStorage.setItem(pathSyncKey(), JSON.stringify(meta));
+    } catch (e) {}
+  }
+  function canSync() {
+    return !!(window.ttcApi && typeof window.ttcApi.query === "function" &&
+      typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken() && uid());
+  }
+  /* Đẩy entry lộ trình lên cloud theo đúng mẫu CAS của module cũ;
+     xung đột thì để nguyên dirty cho module cũ hiện UI chọn bản. */
+  function pushPathEntry(level) {
+    if (!canSync()) return Promise.resolve();
+    var entry = pathEntry(level);
+    var meta = null;
+    try { meta = JSON.parse(localStorage.getItem(pathSyncKey()) || "null"); } catch (e) {}
+    var slot = (meta && meta.levels && meta.levels[String(level)]) || { baseRevision: 0, syncedFp: "" };
+    if (fingerprint(entry) === (slot.syncedFp || "")) return Promise.resolve();
+    var base = Number(slot.baseRevision) || 0;
+    var syncKey = "hsk_path:" + level;
+    return window.ttcApi.query({ table: "user_sync", op: "select", filters: { sync_key: syncKey }, limit: 1 })
+      .then(function (rows) {
+        var current = null;
+        if (rows && rows.length) { try { current = JSON.parse(rows[0].data || "null"); } catch (e) {} }
+        var curRev = current ? (Number(current.revision) || 0) : 0;
+        if (curRev !== base) return null; /* xung đột: module cũ xử lý */
+        var row = {
+          hsk_level: level, is_on: !!entry.on, daily: entry.daily,
+          word_index: entry.index, xp: entry.xp, today: entry.today || vnToday(),
+          today_done: entry.todayDone, last_day: entry.lastDay || null, revision: base + 1
+        };
+        return window.ttcApi.query({ table: "user_sync", op: "upsert", rows: { sync_key: syncKey, data: JSON.stringify(row) } })
+          .then(function () {
+            try {
+              var m = JSON.parse(localStorage.getItem(pathSyncKey()) || "null") || { userId: uid(), levels: {}, conflicts: {}, notice: "" };
+              if (!m.levels) m.levels = {};
+              m.levels[String(level)] = { baseRevision: base + 1, syncedFp: fingerprint(entry), dirty: false };
+              localStorage.setItem(pathSyncKey(), JSON.stringify(m));
+            } catch (e) {}
+          });
+      }).catch(function () {});
+  }
+  /* Kéo tiến độ cloud về nếu bản máy đang sạch (không ghi đè bản dirty) */
+  function pullPathEntry(level) {
+    if (!canSync()) return Promise.resolve();
+    var syncKey = "hsk_path:" + level;
+    return window.ttcApi.query({ table: "user_sync", op: "select", filters: { sync_key: syncKey }, limit: 1 })
+      .then(function (rows) {
+        if (!rows || !rows.length) return;
+        var cloud = null;
+        try { cloud = JSON.parse(rows[0].data || "null"); } catch (e) {}
+        if (!cloud) return;
+        var local = pathEntry(level);
+        var meta = null;
+        try { meta = JSON.parse(localStorage.getItem(pathSyncKey()) || "null"); } catch (e) {}
+        var slot = (meta && meta.levels && meta.levels[String(level)]) || { baseRevision: 0, syncedFp: "" };
+        var dirty = fingerprint(local) !== (slot.syncedFp || "");
+        var localEmpty = !local.index && !local.xp && !local.todayDone && !local.lastDay;
+        if (!dirty || localEmpty) {
+          var entry = {
+            on: !!cloud.is_on, daily: Number(cloud.daily) > 0 ? Number(cloud.daily) : 15,
+            index: Math.max(0, Number(cloud.word_index) || 0), xp: Math.max(0, Number(cloud.xp) || 0),
+            today: cloud.today || "", todayDone: Math.max(0, Number(cloud.today_done) || 0),
+            lastDay: cloud.last_day || ""
+          };
+          var store = loadPathStore();
+          store.byLevel[String(level)] = entry;
+          savePathStore(store);
+          try {
+            var m = meta || { userId: uid(), levels: {}, conflicts: {}, notice: "" };
+            if (!m.levels) m.levels = {};
+            m.levels[String(level)] = { baseRevision: Number(cloud.revision) || 0, syncedFp: fingerprint(entry), dirty: false };
+            localStorage.setItem(pathSyncKey(), JSON.stringify(m));
+          } catch (e) {}
+        }
+      }).catch(function () {});
+  }
+
+  /* ---------------- dữ liệu game (sao/điểm) ---------------- */
+  function gameKey() { var id = uid(); return id ? "ttc_vocab_game_v1__u_" + id : "ttc_vocab_game_v1"; }
+  function loadGameStore() {
+    try {
+      var raw = JSON.parse(localStorage.getItem(gameKey()) || "null");
+      if (raw && raw.v === 1 && raw.byLevel) return raw;
+    } catch (e) {}
+    return { v: 1, byLevel: {} };
+  }
+  function saveGameStore(store) {
+    try { localStorage.setItem(gameKey(), JSON.stringify(store)); } catch (e) {}
+  }
+  function gameLevel(level) {
+    var store = loadGameStore();
+    var g = store.byLevel[String(level)];
+    if (!g) g = { nodes: {}, boss: {}, challengeBest: 0, revision: 0 };
+    if (!g.nodes) g.nodes = {};
+    if (!g.boss) g.boss = {};
+    return g;
+  }
+  function saveGameLevel(level, g) {
+    var store = loadGameStore();
+    store.byLevel[String(level)] = g;
+    saveGameStore(store);
+  }
+  function mergeGame(a, b) {
+    var out = { nodes: {}, boss: {}, challengeBest: Math.max(Number(a.challengeBest) || 0, Number(b.challengeBest) || 0), revision: Math.max(Number(a.revision) || 0, Number(b.revision) || 0) };
+    ["nodes", "boss"].forEach(function (kind) {
+      var keys = {};
+      Object.keys(a[kind] || {}).forEach(function (k) { keys[k] = 1; });
+      Object.keys(b[kind] || {}).forEach(function (k) { keys[k] = 1; });
+      Object.keys(keys).forEach(function (k) {
+        var x = (a[kind] || {})[k] || {}, y = (b[kind] || {})[k] || {};
+        var exp = {};
+        (x.expWords || []).forEach(function (p) { exp[p] = 1; });
+        (y.expWords || []).forEach(function (p) { exp[p] = 1; });
+        out[kind][k] = {
+          stars: Math.max(Number(x.stars) || 0, Number(y.stars) || 0),
+          best: Math.max(Number(x.best) || 0, Number(y.best) || 0),
+          plays: Math.max(Number(x.plays) || 0, Number(y.plays) || 0),
+          expWords: Object.keys(exp).map(Number),
+          lastAt: Math.max(Number(x.lastAt) || 0, Number(y.lastAt) || 0)
+        };
+      });
+    });
+    return out;
+  }
+  function pullGameLevel(level) {
+    if (!canSync()) return Promise.resolve();
+    var syncKey = "hsk_game:" + level;
+    return window.ttcApi.query({ table: "user_sync", op: "select", filters: { sync_key: syncKey }, limit: 1 })
+      .then(function (rows) {
+        if (!rows || !rows.length) return;
+        var cloud = null;
+        try { cloud = JSON.parse(rows[0].data || "null"); } catch (e) {}
+        if (!cloud || typeof cloud !== "object") return;
+        saveGameLevel(level, mergeGame(gameLevel(level), cloud));
+      }).catch(function () {});
+  }
+  function pushGameLevel(level) {
+    if (!canSync()) return Promise.resolve();
+    var syncKey = "hsk_game:" + level;
+    return window.ttcApi.query({ table: "user_sync", op: "select", filters: { sync_key: syncKey }, limit: 1 })
+      .then(function (rows) {
+        var cloud = null;
+        if (rows && rows.length) { try { cloud = JSON.parse(rows[0].data || "null"); } catch (e) {} }
+        var merged = cloud ? mergeGame(gameLevel(level), cloud) : gameLevel(level);
+        merged.revision = (Number(merged.revision) || 0) + 1;
+        saveGameLevel(level, merged);
+        return window.ttcApi.query({ table: "user_sync", op: "upsert", rows: { sync_key: syncKey, data: JSON.stringify(merged) } });
+      }).catch(function () {});
+  }
+
+  /* ---------------- trạng thái cột mốc ---------------- */
+  function nodeState(level, k) {
+    var entry = pathEntry(level);
+    var g = gameLevel(level);
+    var range = nodeRange(level, k);
+    var rec = g.nodes[String(k)] || null;
+    var stars = rec ? Number(rec.stars) || 0 : 0;
+    var passed = entry.index >= range.end || stars > 0;
+    var unlocked = k === 0 || entry.index >= range.start || stars > 0;
+    if (!unlocked && k > 0) {
+      var prev = g.nodes[String(k - 1)];
+      if (prev && Number(prev.stars) > 0) unlocked = true;
+    }
+    /* Cổng boss cuối vùng: mốc đầu vùng sau chỉ mở khi qua boss,
+       trừ học viên cũ đã đi xa hơn (index vượt qua) thì không khóa ngược. */
+    if (unlocked && k > 0 && k % REGION_NODES === 0 && entry.index < range.start) {
+      var bossRec = g.boss[String(regionOfNode(k) - 1)];
+      if (!bossRec || !(Number(bossRec.stars) > 0)) unlocked = false;
+    }
+    return { range: range, rec: rec, stars: stars, passed: passed, unlocked: unlocked, index: entry.index };
+  }
+  function bossState(level, r) {
+    var entry = pathEntry(level);
+    var g = gameLevel(level);
+    var firstNode = r * REGION_NODES;
+    var lastNode = Math.min(firstNode + REGION_NODES, nodeCount(level)) - 1;
+    if (lastNode < firstNode) return null;
+    var regionEnd = nodeRange(level, lastNode).end;
+    var rec = g.boss[String(r)] || null;
+    var stars = rec ? Number(rec.stars) || 0 : 0;
+    var unlocked = entry.index >= regionEnd || stars > 0;
+    var passed = stars > 0 || entry.index > regionEnd;
+    return { rec: rec, stars: stars, unlocked: unlocked, passed: passed, firstNode: firstNode, lastNode: lastNode, regionEnd: regionEnd };
+  }
+  function currentNode(level) {
+    var total = nodeCount(level);
+    for (var k = 0; k < total; k++) {
+      var st = nodeState(level, k);
+      if (!st.passed) return k;
+    }
+    return total - 1;
+  }
+  function totalStars(level) {
+    var g = gameLevel(level), sum = 0;
+    Object.keys(g.nodes).forEach(function (k) { sum += Number(g.nodes[k].stars) || 0; });
+    Object.keys(g.boss).forEach(function (k) { sum += Number(g.boss[k].stars) || 0; });
+    return sum;
+  }
+  function totalBestScore(level) {
+    var g = gameLevel(level), sum = 0;
+    Object.keys(g.nodes).forEach(function (k) { sum += Number(g.nodes[k].best) || 0; });
+    Object.keys(g.boss).forEach(function (k) { sum += Number(g.boss[k].best) || 0; });
+    return sum;
+  }
+
+  /* ---------------- khung toàn màn hình ---------------- */
+  var S = {
+    level: 1, premium: false, view: "map",
+    learn: null, battle: null, challenge: null, timers: []
+  };
+  function clearTimers() {
+    S.timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
+    S.timers = [];
+  }
+  function overlay() {
+    var ov = document.getElementById("ttgOverlay");
+    if (ov) return ov;
+    ov = document.createElement("div");
+    ov.id = "ttgOverlay";
+    ov.setAttribute("role", "dialog");
+    ov.setAttribute("aria-label", "Bản đồ chinh phục từ vựng");
+    ov.innerHTML =
+      '<div class="ttg-hud">' +
+        '<div class="ttg-hud-title">🗺️ Chinh phục từ vựng<span class="ttg-hud-sub">BẢN ĐỒ GAME HSK · THÍCH TIẾNG TRUNG 3.0</span></div>' +
+        '<span class="ttg-pill" id="ttgHudLevel">HSK 1</span>' +
+        '<span class="ttg-pill">⭐ <b id="ttgHudStars">0</b></span>' +
+        '<span class="ttg-pill">✨ EXP <b id="ttgHudXp">0</b></span>' +
+        '<span class="ttg-pill">🏅 <b id="ttgHudScore">0</b> điểm</span>' +
+        '<button type="button" class="ttg-hud-btn" id="ttgHudChallenge">⏱️ Thách đấu</button>' +
+        '<button type="button" class="ttg-hud-btn" id="ttgHudBoard">🏆 Xếp hạng</button>' +
+        '<button type="button" class="ttg-hud-btn ttg-hud-close" id="ttgHudClose">✕ Về trang chủ</button>' +
+      '</div>' +
+      '<div class="ttg-levelrow" id="ttgLevelRow" role="group" aria-label="Chọn cấp HSK"></div>' +
+      '<div class="ttg-scroll" id="ttgScroll"></div>';
+    document.body.appendChild(ov);
+    $("#ttgHudClose", ov).addEventListener("click", closeGame);
+    $("#ttgHudBoard", ov).addEventListener("click", function () { renderBoard(); });
+    $("#ttgHudChallenge", ov).addEventListener("click", function () { startChallenge(); });
+    return ov;
+  }
+  function paintHud() {
+    var entry = pathEntry(S.level);
+    var el;
+    el = document.getElementById("ttgHudLevel"); if (el) el.textContent = "HSK " + S.level;
+    el = document.getElementById("ttgHudStars"); if (el) el.textContent = totalStars(S.level);
+    el = document.getElementById("ttgHudXp"); if (el) el.textContent = entry.xp;
+    el = document.getElementById("ttgHudScore"); if (el) el.textContent = totalBestScore(S.level).toLocaleString("vi-VN");
+    var row = document.getElementById("ttgLevelRow");
+    if (row) {
+      var html = "";
+      for (var lv = 1; lv <= 9; lv++) {
+        var locked = lv >= 3 && !S.premium;
+        html += '<button type="button" class="ttg-lvbtn' + (lv === S.level ? " ttg-cur" : "") + '" data-ttg-level="' + lv + '">HSK ' + lv + (locked ? ' <span class="ttg-lock">🔒</span>' : "") + "</button>";
+      }
+      row.innerHTML = html;
+      Array.prototype.forEach.call(row.querySelectorAll("[data-ttg-level]"), function (btn) {
+        btn.addEventListener("click", function () { switchLevel(Number(btn.getAttribute("data-ttg-level"))); });
+      });
+    }
+  }
+  function switchLevel(level) {
+    if (level === S.level && S.view === "map") return;
+    var go = function () {
+      S.level = level;
+      clearTimers();
+      Promise.all([pullPathEntry(level), pullGameLevel(level)]).then(function () { renderMap(true); });
+      renderMap(true);
+    };
+    if (level >= 3 && !S.premium) {
+      if (typeof window.checkPremiumAccess === "function") {
+        window.checkPremiumAccess(level).then(function (ok) { if (ok) { S.premium = true; go(); } });
+        return;
+      }
+      toast("🔒 HSK " + level + " là nội dung Premium.");
+      return;
+    }
+    go();
+  }
+  function closeGame() {
+    clearTimers();
+    var ov = document.getElementById("ttgOverlay");
+    if (ov) ov.classList.remove("ttg-open");
+    document.body.style.overflow = "";
+    updateHomeTiles();
+  }
+  function openGame(level) {
+    var start = function () {
+      var store = loadPathStore();
+      var wanted = level || Number(store.activeLevel) || 1;
+      if (wanted >= 3 && !S.premium) wanted = 1;
+      S.level = Math.min(9, Math.max(1, wanted));
+      var ov = overlay();
+      ov.classList.add("ttg-open");
+      document.body.style.overflow = "hidden";
+      renderMap(true);
+      Promise.all([pullPathEntry(S.level), pullGameLevel(S.level)]).then(function () {
+        if (ov.classList.contains("ttg-open") && S.view === "map") renderMap(false);
+      });
+    };
+    var gate = function () {
+      if (typeof window.checkPremiumAccess === "function") {
+        return window.checkPremiumAccess(1);
+      }
+      return Promise.resolve(!!uid());
+    };
+    gate().then(function (ok) {
+      if (!ok) return; /* khách: modal đăng nhập + lời mời đã hiện ở cổng */
+      if (typeof window.hasPremiumAccess === "function") {
+        window.hasPremiumAccess().then(function (p) { S.premium = !!p; start(); }).catch(function () { start(); });
+      } else start();
+    });
+  }
+
+  /* ---------------- bản đồ ---------------- */
+  var X_PATTERN = [50, 71, 83, 71, 50, 29, 17, 29];
+  function nodeX(k) { return X_PATTERN[k % X_PATTERN.length]; }
+  function starsHtml(n) {
+    var s = "";
+    for (var i = 1; i <= 3; i++) s += i <= n ? "⭐" : "☆";
+    return s;
+  }
+  function renderMap(scrollToCurrent) {
+    S.view = "map";
+    clearTimers();
+    paintHud();
+    var scroll = document.getElementById("ttgScroll");
+    if (!scroll) return;
+    var level = S.level;
+    var words = levelWords(level);
+    var totalNodes = nodeCount(level);
+    var regions = Math.ceil(totalNodes / REGION_NODES);
+    var cur = currentNode(level);
+    var entry = pathEntry(level);
+    var finished = entry.index >= words.length;
+    var html = '<div class="ttg-map">';
+    for (var r = 0; r < regions; r++) {
+      var theme = regionTheme(r);
+      var first = r * REGION_NODES;
+      var last = Math.min(first + REGION_NODES, totalNodes) - 1;
+      var boss = bossState(level, r);
+      var rows = (last - first + 1) + 1; /* + hàng boss */
+      var regionStars = 0, regionMax = (last - first + 1) * 3 + 3;
+      var g = gameLevel(level);
+      for (var kk = first; kk <= last; kk++) regionStars += Number((g.nodes[String(kk)] || {}).stars) || 0;
+      regionStars += boss ? boss.stars : 0;
+      html += '<section class="ttg-region" style="background:' + theme.sky + '">';
+      /* trang trí vùng đất, vị trí cố định theo vùng cho ổn định */
+      for (var d = 0; d < 9; d++) {
+        var dx = ((r * 37 + d * 53) % 88) + 3;
+        var dy = ((r * 61 + d * 137) % Math.max(1, rows * 118 - 60)) + 90;
+        var ds = 26 + ((r + d * 7) % 22);
+        html += '<span class="ttg-deco" style="left:' + dx + "%;top:" + dy + "px;font-size:" + ds + 'px">' + theme.deco[d % theme.deco.length] + "</span>";
+      }
+      html += '<div class="ttg-region-head"><h3>' + theme.icon + " Vùng " + (r + 1) + " · " + esc(theme.name) + "</h3>" +
+        "<p>Cột mốc " + (first + 1) + "–" + (last + 1) + ' · <span class="ttg-region-stars">⭐ ' + regionStars + "/" + regionMax + "</span> · Quái vùng: " + theme.monster + " " + esc(theme.monsterName) + "</p></div>";
+      /* đường mòn uốn lượn */
+      var pts = [];
+      for (var k = first; k <= last; k++) pts.push([nodeX(k), (k - first) * 118 + 59 + 92]);
+      pts.push([50, rows * 118 - 59 + 92]);
+      var dPath = "M " + pts[0][0] + " " + pts[0][1];
+      for (var pi = 1; pi < pts.length; pi++) {
+        var mx = (pts[pi - 1][0] + pts[pi][0]) / 2, my = (pts[pi - 1][1] + pts[pi][1]) / 2;
+        dPath += " Q " + pts[pi - 1][0] + " " + my + " " + mx + " " + my + " T " + pts[pi][0] + " " + pts[pi][1];
+      }
+      var svgH = rows * 118 + 120;
+      html += '<svg class="ttg-path-svg" viewBox="0 0 100 ' + svgH + '" preserveAspectRatio="none" aria-hidden="true">' +
+        '<path d="' + dPath + '" fill="none" stroke="rgba(120,72,20,.45)" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke"/>' +
+        '<path d="' + dPath + '" fill="none" stroke="#FEF3C7" stroke-width="4.5" stroke-linecap="round" stroke-dasharray="1 9" vector-effect="non-scaling-stroke"/></svg>';
+      for (var k2 = first; k2 <= last; k2++) {
+        var st = nodeState(level, k2);
+        var x = nodeX(k2);
+        var cls = "ttg-node" + (st.passed ? " ttg-done" : "") + (!st.unlocked ? " ttg-locked" : "") + (k2 === cur && !finished ? " ttg-current" : "");
+        html += '<div class="ttg-node-wrap">' +
+          '<button type="button" class="' + cls + '" style="left:' + x + '%" data-ttg-node="' + k2 + '" aria-label="Cột mốc ' + (k2 + 1) + '">' +
+          (!st.unlocked ? "🔒" : (st.passed && st.stars === 0 ? "✓" : String(k2 + 1))) + "</button>";
+        if (st.stars > 0) html += '<div class="ttg-node-stars" style="left:' + x + '%">' + starsHtml(st.stars) + "</div>";
+        else if (st.passed) html += '<div class="ttg-node-label" style="left:' + x + '%">Đã mở · đấu để lấy sao</div>';
+        else if (k2 === cur && !finished) {
+          var learned = Math.max(0, Math.min(NODE_SIZE, entry.index - st.range.start));
+          html += '<div class="ttg-node-label" style="left:' + x + '%">' + learned + "/" + (st.range.end - st.range.start) + " từ</div>";
+        }
+        if (k2 === cur && !finished) {
+          var mx2 = x > 50 ? x - 17 : x + 17;
+          html += '<img class="ttg-mascot-here" src="' + MASCOT + '" alt="Bé Rái Cá dẫn đường" style="left:calc(' + mx2 + "% - 29px);top:6px\" />" +
+            '<div class="ttg-here-tag" style="left:' + x + '%;top:-6px">Bạn đang ở đây</div>';
+        }
+        html += "</div>";
+      }
+      /* cổng boss cuối vùng */
+      if (boss) {
+        var bCls = "ttg-node ttg-boss" + (boss.stars > 0 ? " ttg-done" : "") + (!boss.unlocked ? " ttg-locked" : "");
+        html += '<div class="ttg-node-wrap" style="height:132px">' +
+          '<button type="button" class="' + bCls + '" style="left:50%" data-ttg-boss="' + r + '" aria-label="Cổng boss vùng ' + (r + 1) + '">' +
+          (!boss.unlocked ? "🔒" : theme.monster) + "</button>";
+        if (boss.stars > 0) html += '<div class="ttg-node-stars" style="left:50%;top:calc(50% + 44px)">' + starsHtml(boss.stars) + "</div>";
+        html += '<div class="ttg-node-label" style="left:50%;top:calc(50% + ' + (boss.stars > 0 ? 62 : 46) + 'px)">👑 Cổng Boss · ' + esc(theme.monsterName) + "</div></div>";
+      }
+      html += "</section>";
+    }
+    html += '<div class="ttg-map-end" style="background:linear-gradient(180deg,#123B63,#0B2A4A)">' +
+      '<div class="ttg-trophy">🏆</div><h3>' +
+      (finished ? "Bạn đã chinh phục trọn HSK " + level + "!" : "Đích đến: chinh phục trọn HSK " + level) +
+      "</h3><p>" + words.length.toLocaleString("vi-VN") + " từ · " + totalNodes + " cột mốc · ⭐ " + totalStars(level) +
+      " sao · Bé Rái Cá đồng hành cùng bạn trên mọi chặng đường 🦦</p></div></div>";
+    scroll.innerHTML = html;
+    Array.prototype.forEach.call(scroll.querySelectorAll("[data-ttg-node]"), function (btn) {
+      btn.addEventListener("click", function () { openNodeSheet(Number(btn.getAttribute("data-ttg-node"))); });
+    });
+    Array.prototype.forEach.call(scroll.querySelectorAll("[data-ttg-boss]"), function (btn) {
+      btn.addEventListener("click", function () { openBossSheet(Number(btn.getAttribute("data-ttg-boss"))); });
+    });
+    if (scrollToCurrent) {
+      var curBtn = scroll.querySelector('[data-ttg-node="' + cur + '"]');
+      if (curBtn) setTimeout(function () { curBtn.scrollIntoView({ block: "center", behavior: "smooth" }); }, 60);
+    }
+  }
+
+  /* ---------------- hộp thoại cột mốc / boss ---------------- */
+  function closeSheet() {
+    var back = $(".ttg-sheet-back");
+    if (back) back.remove();
+  }
+  function sheet(html) {
+    closeSheet();
+    var back = document.createElement("div");
+    back.className = "ttg-sheet-back";
+    back.innerHTML = '<div class="ttg-sheet" role="dialog">' + html + "</div>";
+    back.addEventListener("click", function (e) { if (e.target === back) closeSheet(); });
+    document.body.appendChild(back);
+    return back;
+  }
+  function openNodeSheet(k) {
+    var level = S.level;
+    var st = nodeState(level, k);
+    var theme = regionTheme(regionOfNode(k));
+    var words = levelWords(level).slice(st.range.start, st.range.end);
+    if (!st.unlocked) {
+      var bossGate = k > 0 && k % REGION_NODES === 0;
+      sheet('<div class="ttg-sheet-ico">🔒</div><h3>Cột mốc ' + (k + 1) + " đang khóa</h3>" +
+        "<p>" + (bossGate
+          ? "Hãy đánh thắng 👑 Cổng Boss của vùng trước để mở đường sang vùng đất mới nhé!"
+          : "Hãy chinh phục cột mốc " + k + " trước, Bé Rái Cá sẽ mở đường cho bạn đi tiếp.") + "</p>" +
+        '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Đã hiểu</button></div>');
+      bindSheetClose();
+      return;
+    }
+    var learned = Math.max(0, Math.min(words.length, st.index - st.range.start));
+    sheet('<div class="ttg-sheet-ico">' + theme.icon + "</div>" +
+      "<h3>Cột mốc " + (k + 1) + " · " + esc(theme.name) + "</h3>" +
+      '<div class="ttg-sheet-stars">' + starsHtml(st.stars) + "</div>" +
+      "<p>" + words.length + " từ mới · Đã đi qua " + learned + "/" + words.length + " từ" +
+      (st.rec && st.rec.best ? " · Điểm cao nhất: <b>" + Number(st.rec.best).toLocaleString("vi-VN") + "</b>" : "") +
+      "<br>Quái giữ mốc: " + theme.monster + " <b>" + esc(theme.monsterName) + "</b> — “" + esc(theme.taunt) + "”</p>" +
+      "<p>Học bài trước cho chắc, rồi đấu quái bằng trắc nghiệm 4 đáp án. Thắng trận nhận sao, điểm và mở cột mốc tiếp theo!</p>" +
+      '<div class="ttg-btnrow">' +
+      '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-learn>📖 Học bài</button>' +
+      '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-battle>⚔️ ' + (st.passed ? "Đấu lại nâng sao" : "Đấu quái") + "</button>" +
+      "</div>" +
+      '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
+    bindSheetClose();
+    $("[data-ttg-learn]").addEventListener("click", function () { closeSheet(); startLearn(k); });
+    $("[data-ttg-battle]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "node", node: k }); });
+  }
+  function openBossSheet(r) {
+    var level = S.level;
+    var boss = bossState(level, r);
+    var theme = regionTheme(r);
+    if (!boss) return;
+    if (!boss.unlocked) {
+      sheet('<div class="ttg-sheet-ico">🔒</div><h3>Cổng Boss đang khóa</h3>' +
+        "<p>Chinh phục hết các cột mốc của vùng <b>" + esc(theme.name) + "</b> rồi quay lại thách đấu " +
+        theme.monster + " <b>" + esc(theme.monsterName) + "</b> nhé!</p>" +
+        '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Đã hiểu</button></div>');
+      bindSheetClose();
+      return;
+    }
+    sheet('<div class="ttg-sheet-ico">' + theme.monster + "</div>" +
+      "<h3>👑 Cổng Boss · " + esc(theme.name) + "</h3>" +
+      '<div class="ttg-sheet-stars">' + starsHtml(boss.stars) + "</div>" +
+      "<p>“" + esc(theme.taunt) + "”<br>Trận ôn trộn <b>" + BOSS_QUESTIONS + " câu</b> từ khắp vùng đất, đồng hồ nhanh hơn, chỉ có 3 tim. Thắng boss để mở vùng đất tiếp theo!" +
+      (boss.rec && boss.rec.best ? "<br>Điểm cao nhất: <b>" + Number(boss.rec.best).toLocaleString("vi-VN") + "</b>" : "") + "</p>" +
+      '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-battle" data-ttg-bossfight>⚔️ Thách đấu Boss</button></div>' +
+      '<div class="ttg-btnrow"><button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-close>Để sau</button></div>');
+    bindSheetClose();
+    $("[data-ttg-bossfight]").addEventListener("click", function () { closeSheet(); startBattle({ kind: "boss", region: r }); });
+  }
+  function bindSheetClose() {
+    Array.prototype.forEach.call(document.querySelectorAll("[data-ttg-close]"), function (b) {
+      b.addEventListener("click", closeSheet);
+    });
+  }
+
+  /* ---------------- học bài ---------------- */
+  function startLearn(k) {
+    var range = nodeRange(S.level, k);
+    S.learn = {
+      node: k, idx: 0,
+      words: levelWords(S.level).slice(range.start, range.end),
+      seen: {}, unsure: {}
+    };
+    S.view = "learn";
+    paintHud();
+    renderLearnCard();
+  }
+  function renderLearnCard() {
+    var L = S.learn;
+    var scroll = document.getElementById("ttgScroll");
+    var w = L.words[L.idx];
+    L.seen[L.idx] = true;
+    var seenCount = Object.keys(L.seen).length;
+    var hanziCls = w.h.length > 2 ? " ttg-hanzi-long" : "";
+    var dots = L.words.map(function (_, i) {
+      return '<span class="ttg-dot' + (i === L.idx ? " ttg-cur" : (L.seen[i] ? " ttg-seen" : "")) + '"></span>';
+    }).join("");
+    scroll.innerHTML =
+      '<div class="ttg-view ttg-view-plain">' +
+      '<h2 class="ttg-view-title">📖 Học bài · Cột mốc ' + (L.node + 1) + "</h2>" +
+      '<p class="ttg-view-sub">Xem kỹ từng từ, nghe đọc mẫu, đánh dấu từ chưa chắc để ôn kỹ khi đấu quái</p>' +
+      '<div class="ttg-learn-top"><div class="ttg-progress-track"><div class="ttg-progress-fill" style="width:' +
+      Math.round(seenCount / L.words.length * 100) + '%"></div></div>' +
+      '<span class="ttg-learn-count">' + (L.idx + 1) + "/" + L.words.length + " từ</span></div>" +
+      '<div class="ttg-card ttg-wordcard">' +
+      '<div class="ttg-hanzi-box"><span class="ttg-hanzi' + hanziCls + '">' + esc(w.h) + "</span></div>" +
+      '<p class="ttg-pinyin">' + esc(w.p) + "</p>" +
+      (w.v ? '<p class="ttg-hanviet">' + esc(w.v) + "</p>" : "") +
+      '<p class="ttg-meaning">' + esc(w.m) + "</p>" +
+      (w.t ? '<span class="ttg-type-chip">' + esc(w.t) + "</span>" : "") +
+      (w.explanation ? '<p class="ttg-word-meta">' + esc(w.explanation) + "</p>" : "") +
+      (w.components ? '<p class="ttg-word-meta">🧩 Cấu tạo: ' + esc(w.components) + (w.radical ? " · Bộ thủ: " + esc(w.radical) : "") + "</p>" : "") +
+      (w.example ? '<div class="ttg-example"><div class="ttg-ex-zh">' + esc(w.example) + '</div>' +
+        '<div class="ttg-ex-py">' + esc(w.examplePinyin || "") + '</div>' +
+        '<div class="ttg-ex-vi">' + esc(w.exampleMeaning || "") + "</div></div>" : "") +
+      '<div style="margin-top:12px">' +
+      '<button type="button" class="ttg-listen-btn" data-ttg-say-word>🔊 Nghe từ</button>' +
+      (w.example ? '<button type="button" class="ttg-listen-btn" data-ttg-say-ex>🔊 Nghe ví dụ</button>' : "") +
+      '<button type="button" class="ttg-unsure-btn' + (L.unsure[L.idx] ? " ttg-on" : "") + '" data-ttg-unsure>' +
+      (L.unsure[L.idx] ? "★ Đã đánh dấu chưa chắc" : "☆ Đánh dấu chưa chắc") + "</button></div>" +
+      "</div>" +
+      '<div class="ttg-dots">' + dots + "</div>" +
+      '<div class="ttg-learn-nav">' +
+      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-prev ' + (L.idx === 0 ? "disabled" : "") + ">← Từ trước</button>" +
+      (L.idx < L.words.length - 1
+        ? '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-next>Từ tiếp theo →</button>'
+        : '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-fight>⚔️ Đấu quái ngay!</button>') +
+      "</div>" +
+      '<div class="ttg-btnrow" style="max-width:640px;margin-left:auto;margin-right:auto">' +
+      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>' +
+      (L.idx < L.words.length - 1 ? '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-fight>⚔️ Bỏ qua, đấu quái luôn</button>' : "") +
+      "</div></div>";
+    scroll.scrollTop = 0;
+    var bind = function (sel, fn) { var el = $(sel, scroll); if (el) el.addEventListener("click", fn); };
+    bind("[data-ttg-say-word]", function () { speakZh(w.h); });
+    bind("[data-ttg-say-ex]", function () { speakZh(w.example); });
+    bind("[data-ttg-unsure]", function () { L.unsure[L.idx] = !L.unsure[L.idx]; renderLearnCard(); });
+    bind("[data-ttg-prev]", function () { if (L.idx > 0) { L.idx--; renderLearnCard(); } });
+    bind("[data-ttg-next]", function () { if (L.idx < L.words.length - 1) { L.idx++; renderLearnCard(); } });
+    bind("[data-ttg-backmap]", function () { renderMap(false); });
+    Array.prototype.forEach.call(scroll.querySelectorAll("[data-ttg-fight]"), function (b) {
+      b.addEventListener("click", function () {
+        var unsureWords = Object.keys(L.unsure).filter(function (i) { return L.unsure[i]; })
+          .map(function (i) { return L.words[Number(i)]; });
+        startBattle({ kind: "node", node: L.node, unsureWords: unsureWords });
+      });
+    });
+  }
+
+  /* ---------------- sinh câu hỏi ---------------- */
+  function distractors(level, word, field, count) {
+    var pool = levelWords(level).filter(function (w) {
+      return w !== word && w[field] && w[field] !== word[field];
+    });
+    var scored = pool.map(function (w) {
+      var score = Math.random() * 2;
+      if (w.t && word.t && w.t === word.t) score += 3;
+      if (Math.abs(String(w.h).length - String(word.h).length) === 0) score += 1.5;
+      return { w: w, score: score };
+    }).sort(function (a, b) { return b.score - a.score; });
+    var out = [], seen = {};
+    seen[word[field]] = 1;
+    for (var i = 0; i < scored.length && out.length < count; i++) {
+      var v = scored[i].w[field];
+      if (seen[v]) continue;
+      seen[v] = 1;
+      out.push(scored[i].w);
+    }
+    return out;
+  }
+  function makeQuestion(level, word, kind) {
+    var field = kind === "meaning" ? "m" : kind === "pinyin" ? "p" : "h";
+    var ds = distractors(level, word, field, 3);
+    var options = shuffle([word].concat(ds)).map(function (w) {
+      return { word: w, text: w[field], right: w === word };
+    });
+    return { word: word, kind: kind, options: options, answered: false, firstTry: null };
+  }
+  function questionKinds(n) {
+    var kinds = ["meaning", "hanzi", "pinyin", "listen"];
+    var out = [];
+    for (var i = 0; i < n; i++) out.push(kinds[i % kinds.length]);
+    return shuffle(out);
+  }
+
+  /* ---------------- đấu quái ---------------- */
+  function startBattle(opts) {
+    var level = S.level;
+    var theme, words, title, firstPass, recKey, kind = opts.kind;
+    var g = gameLevel(level);
+    if (kind === "boss") {
+      var boss = bossState(level, opts.region);
+      theme = regionTheme(opts.region);
+      var pool = levelWords(level).slice(
+        nodeRange(level, boss.firstNode).start, boss.regionEnd);
+      words = shuffle(pool).slice(0, BOSS_QUESTIONS);
+      title = "👑 Cổng Boss · " + theme.name;
+      firstPass = !(boss.rec && Number(boss.rec.stars) > 0);
+      recKey = String(opts.region);
+    } else {
+      var st = nodeState(level, opts.node);
+      theme = regionTheme(regionOfNode(opts.node));
+      words = levelWords(level).slice(st.range.start, st.range.end);
+      if (opts.unsureWords && opts.unsureWords.length) {
+        var unsureSet = {};
+        opts.unsureWords.forEach(function (w) { unsureSet[w.entry_id] = 1; });
+        words = words.slice().sort(function (a, b) {
+          return (unsureSet[b.entry_id] ? 1 : 0) - (unsureSet[a.entry_id] ? 1 : 0);
+        });
+      } else words = shuffle(words);
+      title = "⚔️ Cột mốc " + (opts.node + 1) + " · " + theme.name;
+      firstPass = !st.passed;
+      recKey = String(opts.node);
+    }
+    var kinds = questionKinds(words.length);
+    S.battle = {
+      kind: kind, node: opts.node, region: opts.region, theme: theme, title: title,
+      queue: words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); }),
+      total: words.length, hp: words.length, hearts: 3,
+      firstTryRight: 0, answeredCount: 0, speedBonus: 0,
+      firstPass: firstPass, recKey: recKey, startedAt: Date.now(),
+      perQuestionSec: kind === "boss" ? 15 : 20, locked: false, done: false
+    };
+    S.view = "battle";
+    paintHud();
+    renderBattle();
+    nextQuestion();
+  }
+  function battleShellHtml() {
+    var B = S.battle;
+    return '<div class="ttg-battle">' +
+      '<div class="ttg-battle-top">' +
+      '<span class="ttg-hearts" id="ttgHearts"></span>' +
+      '<div class="ttg-timer-track"><div class="ttg-timer-fill" id="ttgTimerFill" style="width:100%"></div></div>' +
+      '<span class="ttg-pill" id="ttgBattleProg"></span>' +
+      '<button type="button" class="ttg-hud-btn" data-ttg-quit>🏳️ Rút lui</button></div>' +
+      '<div class="ttg-monster" id="ttgMonster">' +
+      '<span class="ttg-monster-emoji" id="ttgMonsterEmoji">' + B.theme.monster + "</span>" +
+      '<div class="ttg-monster-name">' + esc(B.theme.monsterName) + "</div>" +
+      '<div class="ttg-monster-taunt">“' + esc(B.theme.taunt) + '”</div>' +
+      '<div class="ttg-hp-track"><div class="ttg-hp-fill" id="ttgHpFill"></div></div>' +
+      '<div class="ttg-hp-txt" id="ttgHpTxt"></div></div>' +
+      '<div class="ttg-qcard" id="ttgQCard"></div></div>';
+  }
+  function renderBattle() {
+    var scroll = document.getElementById("ttgScroll");
+    scroll.innerHTML = battleShellHtml();
+    scroll.scrollTop = 0;
+    var quit = $("[data-ttg-quit]", scroll);
+    if (quit) quit.addEventListener("click", function () {
+      clearTimers();
+      toast("Đã rút lui an toàn. Tiến độ của bạn vẫn nguyên vẹn 🦦");
+      renderMap(false);
+    });
+    paintBattleHud();
+  }
+  function paintBattleHud() {
+    var B = S.battle;
+    var hearts = document.getElementById("ttgHearts");
+    if (hearts) hearts.textContent = "❤️".repeat(Math.max(0, B.hearts)) + "🖤".repeat(Math.max(0, 3 - B.hearts));
+    var hp = document.getElementById("ttgHpFill");
+    if (hp) hp.style.width = Math.max(0, B.hp / B.total * 100) + "%";
+    var hpTxt = document.getElementById("ttgHpTxt");
+    if (hpTxt) hpTxt.textContent = "HP quái: " + Math.max(0, B.hp) + "/" + B.total;
+    var prog = document.getElementById("ttgBattleProg");
+    if (prog) prog.textContent = B.title.replace(/^[^ ]+ /, "") + " · Câu " + Math.min(B.total, B.answeredCount + 1) + "/" + B.total;
+  }
+  function promptHtml(q) {
+    var w = q.word;
+    if (q.kind === "meaning") {
+      return '<div class="ttg-qkind">Từ này nghĩa là gì?</div><div class="ttg-qprompt">' +
+        '<div class="ttg-q-hanzi' + (w.h.length > 2 ? " ttg-long" : "") + '">' + esc(w.h) + "</div>" +
+        '<div class="ttg-q-sub">' + esc(w.p) + (w.v ? " · " + esc(w.v) : "") + "</div></div>";
+    }
+    if (q.kind === "hanzi") {
+      return '<div class="ttg-qkind">Chọn chữ Hán đúng nghĩa</div><div class="ttg-qprompt">' +
+        '<div class="ttg-q-text">“' + esc(w.m) + '”</div>' +
+        '<div class="ttg-q-sub">Gợi ý Hán-Việt: ' + esc(w.v || "—") + "</div></div>";
+    }
+    if (q.kind === "pinyin") {
+      return '<div class="ttg-qkind">Từ này đọc là gì?</div><div class="ttg-qprompt">' +
+        '<div class="ttg-q-hanzi' + (w.h.length > 2 ? " ttg-long" : "") + '">' + esc(w.h) + "</div>" +
+        '<div class="ttg-q-sub">Nghĩa: ' + esc(w.m) + "</div></div>";
+    }
+    return '<div class="ttg-qkind">Nghe và chọn chữ đúng</div><div class="ttg-qprompt">' +
+      '<button type="button" class="ttg-listen-btn" data-ttg-listen style="font-size:17px;padding:12px 26px">🔊 Nghe phát âm</button>' +
+      '<div class="ttg-q-sub">Bấm nghe rồi chọn chữ Hán bạn nghe được</div></div>';
+  }
+  function nextQuestion() {
+    var B = S.battle;
+    clearTimers();
+    if (B.done) return;
+    if (B.hearts <= 0) return finishBattle(false);
+    if (!B.queue.length) return finishBattle(true);
+    var q = B.queue[0];
+    B.current = q;
+    B.locked = false;
+    B.qStartedAt = Date.now();
+    paintBattleHud();
+    var card = document.getElementById("ttgQCard");
+    if (!card) return;
+    card.innerHTML = promptHtml(q) +
+      '<div class="ttg-opts">' + q.options.map(function (o, i) {
+        var inner = q.kind === "hanzi" || q.kind === "listen"
+          ? '<span class="ttg-opt-hanzi">' + esc(o.text) + "</span>"
+          : esc(o.text);
+        return '<button type="button" class="ttg-opt" data-ttg-opt="' + i + '">' + inner + "</button>";
+      }).join("") + "</div>" +
+      '<div class="ttg-feedback" id="ttgFeedback"></div>';
+    var listen = $("[data-ttg-listen]", card);
+    if (listen) {
+      listen.addEventListener("click", function () { speakZh(q.word.h); });
+      setTimeout(function () { speakZh(q.word.h); }, 350);
+    }
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ttg-opt]"), function (btn) {
+      btn.addEventListener("click", function () { answerQuestion(Number(btn.getAttribute("data-ttg-opt"))); });
+    });
+    /* đồng hồ mỗi câu */
+    var fill = document.getElementById("ttgTimerFill");
+    var totalMs = B.perQuestionSec * 1000;
+    var tick = setInterval(function () {
+      var left = totalMs - (Date.now() - B.qStartedAt);
+      if (fill) {
+        fill.style.width = Math.max(0, left / totalMs * 100) + "%";
+        fill.classList.toggle("ttg-low", left < 5000);
+      }
+      if (left <= 0) {
+        clearInterval(tick);
+        if (!B.locked && !B.done) answerQuestion(-1);
+      }
+    }, 100);
+    S.timers.push(tick);
+  }
+  function applyExpAndSrs(word, correct) {
+    var B = S.battle;
+    if (!B.firstPass) return 0;
+    var g = gameLevel(S.level);
+    var bucket = B.kind === "boss" ? g.boss : g.nodes;
+    var rec = bucket[B.recKey] || { stars: 0, best: 0, plays: 0, expWords: [] };
+    if (!rec.expWords) rec.expWords = [];
+    var posKey = B.kind === "boss" ? word.entry_id : levelWords(S.level).indexOf(word);
+    if (rec.expWords.indexOf(posKey) >= 0) return 0;
+    rec.expWords.push(posKey);
+    bucket[B.recKey] = rec;
+    saveGameLevel(S.level, g);
+    var entry = pathEntry(S.level);
+    var delta = correct ? 10 : -5;
+    entry.xp = Math.max(0, entry.xp + delta);
+    writePathEntry(S.level, entry);
+    paintHud();
+    if (typeof window.ttcVocabMemoryRecord === "function" && word.lemma_id) {
+      try {
+        window.ttcVocabMemoryRecord({
+          lemma_id: word.lemma_id, hsk_level: S.level, mode: "game_battle",
+          result: correct ? "correct" : "wrong",
+          attemptKey: "game-" + S.level + "-" + B.kind + "-" + B.recKey + "-" + word.entry_id
+        });
+      } catch (e) {}
+    }
+    return delta;
+  }
+  function answerQuestion(optIdx) {
+    var B = S.battle;
+    if (B.locked || B.done) return;
+    B.locked = true;
+    clearTimers();
+    var q = B.current;
+    var timedOut = optIdx < 0;
+    var chosen = timedOut ? null : q.options[optIdx];
+    var correct = !!(chosen && chosen.right);
+    var isFirstTry = q.firstTry === null;
+    if (isFirstTry) q.firstTry = correct;
+    var card = document.getElementById("ttgQCard");
+    var feedback = document.getElementById("ttgFeedback");
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ttg-opt]"), function (btn, i) {
+      btn.disabled = true;
+      if (q.options[i].right) btn.classList.add("ttg-right");
+      else if (i === optIdx) btn.classList.add("ttg-wrong");
+    });
+    var expDelta = 0;
+    if (isFirstTry) expDelta = applyExpAndSrs(q.word, correct);
+    if (correct) {
+      B.hp -= 1;
+      if (isFirstTry) {
+        B.firstTryRight += 1;
+        var elapsed = (Date.now() - B.qStartedAt) / 1000;
+        B.speedBonus += Math.max(0, Math.round((B.perQuestionSec - elapsed) * 2));
+      }
+      B.queue.shift();
+      B.answeredCount += 1;
+      sfxCorrect();
+      var emoji = document.getElementById("ttgMonsterEmoji");
+      if (emoji) { emoji.classList.remove("ttg-hit"); void emoji.offsetWidth; emoji.classList.add("ttg-hit"); }
+      if (feedback) {
+        feedback.className = "ttg-feedback ttg-good";
+        feedback.textContent = "🎯 Đúng rồi! " + q.word.h + " (" + q.word.p + ") — " + q.word.m;
+      }
+      if (expDelta > 0) {
+        var monster = document.getElementById("ttgMonster");
+        if (monster) {
+          var f = document.createElement("span");
+          f.className = "ttg-exp-float"; f.textContent = "+" + expDelta + " EXP";
+          monster.appendChild(f);
+          setTimeout(function () { f.remove(); }, 1050);
+        }
+      }
+    } else {
+      B.hearts -= 1;
+      sfxWrong();
+      var flash = document.createElement("div");
+      flash.className = "ttg-hurt-flash";
+      document.body.appendChild(flash);
+      setTimeout(function () { flash.remove(); }, 480);
+      if (feedback) {
+        feedback.className = "ttg-feedback ttg-bad";
+        feedback.textContent = (timedOut ? "⏰ Hết giờ! " : "💥 Chưa đúng! ") +
+          "Đáp án: " + q.word.h + " (" + q.word.p + ") — " + q.word.m + ". Câu này sẽ quay lại cuối trận nhé!";
+      }
+      /* câu sai quay lại cuối hàng đợi để học cho thuộc */
+      B.queue.shift();
+      B.queue.push(makeQuestion(S.level, q.word, q.kind));
+      B.queue[B.queue.length - 1].firstTry = false;
+    }
+    paintBattleHud();
+    var t = setTimeout(function () { nextQuestion(); }, correct ? 950 : 1750);
+    S.timers.push(t);
+  }
+  function finishBattle(won) {
+    var B = S.battle;
+    B.done = true;
+    clearTimers();
+    var level = S.level;
+    var g = gameLevel(level);
+    var bucket = B.kind === "boss" ? g.boss : g.nodes;
+    var rec = bucket[B.recKey] || { stars: 0, best: 0, plays: 0, expWords: [] };
+    rec.plays = (Number(rec.plays) || 0) + 1;
+    rec.lastAt = Date.now();
+    var stars = 0, score = 0, advanced = 0;
+    if (won) {
+      var acc = B.firstTryRight / B.total;
+      stars = (B.firstTryRight >= B.total - 1 && B.hearts === 3) ? 3 : (acc >= 0.75 ? 2 : 1);
+      score = B.firstTryRight * 100 + B.speedBonus + B.hearts * 150 + (B.kind === "boss" ? 500 : 0);
+      rec.stars = Math.max(Number(rec.stars) || 0, stars);
+      rec.best = Math.max(Number(rec.best) || 0, score);
+      /* qua cột mốc lần đầu: đẩy index + tính mục tiêu ngày */
+      if (B.kind === "node" && B.firstPass) {
+        var entry = pathEntry(level);
+        var range = nodeRange(level, B.node);
+        if (entry.index < range.end) {
+          advanced = range.end - entry.index;
+          entry.index = range.end;
+          var today = vnToday();
+          if (entry.today !== today) { entry.today = today; entry.todayDone = 0; }
+          entry.todayDone += advanced;
+          entry.lastDay = today;
+          entry.on = true;
+          writePathEntry(level, entry);
+        }
+      }
+    }
+    bucket[B.recKey] = rec;
+    saveGameLevel(level, g);
+    pushGameLevel(level);
+    pushPathEntry(level);
+    paintHud();
+    updateHomeTiles();
+    renderResult(won, stars, score, advanced);
+  }
+  function renderResult(won, stars, score, advanced) {
+    var B = S.battle;
+    S.view = "result";
+    var scroll = document.getElementById("ttgScroll");
+    var nextBtn = "";
+    if (won && B.kind === "node") {
+      var next = B.node + 1;
+      if (next < nodeCount(S.level)) {
+        var st = nodeState(S.level, next);
+        if (st.unlocked) nextBtn = '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-nextnode>🗺️ Tới cột mốc ' + (next + 1) + "</button>";
+        else if (next % REGION_NODES === 0) nextBtn = '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-nextboss>👑 Thách đấu Cổng Boss</button>';
+      }
+    }
+    if (won && B.kind === "boss") {
+      var nextNode = (B.region + 1) * REGION_NODES;
+      if (nextNode < nodeCount(S.level)) {
+        nextBtn = '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-nextnode>🌄 Sang vùng đất mới · Cột mốc ' + (nextNode + 1) + "</button>";
+      }
+    }
+    scroll.innerHTML =
+      '<div class="ttg-view ttg-view-plain"><div class="ttg-card" style="text-align:center">' +
+      '<img class="ttg-result-mascot" src="' + (won ? MASCOT_CHEER : MASCOT) + '" alt="Bé Rái Cá" />' +
+      '<h2 class="ttg-view-title">' + (won
+        ? (B.kind === "boss" ? "👑 Đã hạ gục Boss " + esc(B.theme.monsterName) + "!" : "🎉 Chinh phục thành công cột mốc " + (B.node + 1) + "!")
+        : "💪 Suýt nữa thì thắng!") + "</h2>" +
+      '<p class="ttg-view-sub">' + (won
+        ? "Bé Rái Cá tự hào về bạn lắm! Đường chinh phục lại dài thêm một chặng."
+        : "Hết tim rồi, nhưng không sao — học lại bài rồi đấu lại, tiến độ của bạn vẫn nguyên vẹn.") + "</p>" +
+      (won ? '<div class="ttg-result-stars">' +
+        [1, 2, 3].map(function (i) { return '<span class="' + (i <= stars ? "ttg-earned" : "") + '">⭐</span>'; }).join("") + "</div>" : "") +
+      '<div class="ttg-score-rows">' +
+      "<div><span>🎯 Trả lời đúng ngay lần đầu</span><b>" + B.firstTryRight + "/" + B.total + " câu</b></div>" +
+      "<div><span>❤️ Tim còn lại</span><b>" + Math.max(0, B.hearts) + " tim</b></div>" +
+      (won ? "<div><span>⚡ Thưởng tốc độ</span><b>+" + B.speedBonus + " điểm</b></div>" : "") +
+      (advanced ? "<div><span>📚 Từ mới đã chinh phục</span><b>+" + advanced + " từ</b></div>" : "") +
+      (won ? '<div class="ttg-total"><span>🏅 Điểm trận này</span><b>' + score.toLocaleString("vi-VN") + " điểm</b></div>" : "") +
+      "</div>" +
+      '<div class="ttg-btnrow">' + nextBtn +
+      (won ? "" : '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-relearn>📖 Học lại bài</button>') +
+      '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-retry>⚔️ ' + (won ? "Đấu lại nâng sao" : "Đấu lại ngay") + "</button>" +
+      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>' +
+      "</div></div></div>";
+    scroll.scrollTop = 0;
+    if (won) { confetti(); sfxWin(); }
+    var bind = function (sel, fn) { var el = $(sel, scroll); if (el) el.addEventListener("click", fn); };
+    bind("[data-ttg-backmap]", function () { renderMap(true); });
+    bind("[data-ttg-retry]", function () {
+      startBattle(B.kind === "boss" ? { kind: "boss", region: B.region } : { kind: "node", node: B.node });
+    });
+    bind("[data-ttg-relearn]", function () {
+      if (B.kind === "node") startLearn(B.node); else renderMap(false);
+    });
+    bind("[data-ttg-nextnode]", function () {
+      var n = B.kind === "boss" ? (B.region + 1) * REGION_NODES : B.node + 1;
+      renderMap(false);
+      openNodeSheet(n);
+    });
+    bind("[data-ttg-nextboss]", function () {
+      renderMap(false);
+      openBossSheet(regionOfNode(B.node));
+    });
+  }
+
+  /* ---------------- thách đấu tính giờ ---------------- */
+  function startChallenge() {
+    var level = S.level;
+    var entry = pathEntry(level);
+    var poolSize = Math.max(NODE_SIZE, Math.min(levelWords(level).length, entry.index));
+    var pool = levelWords(level).slice(0, poolSize);
+    S.challenge = {
+      pool: pool, score: 0, right: 0, wrong: 0, streak: 0,
+      endsAt: Date.now() + 60000, locked: false, done: false, current: null
+    };
+    S.view = "challenge";
+    clearTimers();
+    paintHud();
+    var scroll = document.getElementById("ttgScroll");
+    scroll.innerHTML =
+      '<div class="ttg-battle"><div class="ttg-battle-top">' +
+      '<span class="ttg-pill">⏱️ Thách đấu 60 giây · HSK ' + level + "</span>" +
+      '<div class="ttg-timer-track"><div class="ttg-timer-fill" id="ttgChTimer" style="width:100%"></div></div>' +
+      '<span class="ttg-pill">🏅 <b id="ttgChScore">0</b></span>' +
+      '<button type="button" class="ttg-hud-btn" data-ttg-quit>🏳️ Dừng</button></div>' +
+      '<p style="text-align:center;color:#C4B5FD;font-weight:800;margin:4px 0 0">Trả lời càng nhiều càng tốt! Đúng liên tiếp được cộng điểm chuỗi 🔥</p>' +
+      '<div class="ttg-qcard" id="ttgQCard"></div></div>';
+    scroll.scrollTop = 0;
+    $("[data-ttg-quit]", scroll).addEventListener("click", function () { finishChallenge(); });
+    var tick = setInterval(function () {
+      var left = S.challenge.endsAt - Date.now();
+      var fill = document.getElementById("ttgChTimer");
+      if (fill) {
+        fill.style.width = Math.max(0, left / 600) + "%";
+        fill.classList.toggle("ttg-low", left < 10000);
+      }
+      if (left <= 0) finishChallenge();
+    }, 100);
+    S.timers.push(tick);
+    nextChallengeQuestion();
+  }
+  function nextChallengeQuestion() {
+    var C = S.challenge;
+    if (C.done) return;
+    var word = C.pool[Math.floor(Math.random() * C.pool.length)];
+    var kinds = ["meaning", "hanzi", "pinyin"];
+    var q = makeQuestion(S.level, word, kinds[Math.floor(Math.random() * kinds.length)]);
+    C.current = q;
+    C.locked = false;
+    var card = document.getElementById("ttgQCard");
+    if (!card) return;
+    card.innerHTML = promptHtml(q) +
+      '<div class="ttg-opts">' + q.options.map(function (o, i) {
+        var inner = q.kind === "hanzi" ? '<span class="ttg-opt-hanzi">' + esc(o.text) + "</span>" : esc(o.text);
+        return '<button type="button" class="ttg-opt" data-ttg-opt="' + i + '">' + inner + "</button>";
+      }).join("") + "</div>" +
+      '<div class="ttg-feedback" id="ttgFeedback"></div>';
+    Array.prototype.forEach.call(card.querySelectorAll("[data-ttg-opt]"), function (btn) {
+      btn.addEventListener("click", function () {
+        if (C.locked || C.done) return;
+        C.locked = true;
+        var chosen = q.options[Number(btn.getAttribute("data-ttg-opt"))];
+        var feedback = document.getElementById("ttgFeedback");
+        Array.prototype.forEach.call(card.querySelectorAll("[data-ttg-opt]"), function (b, i) {
+          b.disabled = true;
+          if (q.options[i].right) b.classList.add("ttg-right");
+          else if (b === btn) b.classList.add("ttg-wrong");
+        });
+        if (chosen.right) {
+          C.right += 1; C.streak += 1;
+          C.score += 100 + Math.min(90, (C.streak - 1) * 10);
+          sfxCorrect();
+          if (feedback) { feedback.className = "ttg-feedback ttg-good"; feedback.textContent = "🎯 Đúng!" + (C.streak >= 3 ? " 🔥 Chuỗi " + C.streak + " câu!" : ""); }
+        } else {
+          C.wrong += 1; C.streak = 0;
+          sfxWrong();
+          if (feedback) { feedback.className = "ttg-feedback ttg-bad"; feedback.textContent = "Đáp án: " + q.word.h + " (" + q.word.p + ") — " + q.word.m; }
+        }
+        var sc = document.getElementById("ttgChScore");
+        if (sc) sc.textContent = C.score.toLocaleString("vi-VN");
+        var t = setTimeout(nextChallengeQuestion, chosen.right ? 420 : 1050);
+        S.timers.push(t);
+      });
+    });
+  }
+  function finishChallenge() {
+    var C = S.challenge;
+    if (!C || C.done) return;
+    C.done = true;
+    clearTimers();
+    var g = gameLevel(S.level);
+    var isBest = C.score > (Number(g.challengeBest) || 0);
+    if (isBest) {
+      g.challengeBest = C.score;
+      saveGameLevel(S.level, g);
+      pushGameLevel(S.level);
+    }
+    S.view = "result";
+    var scroll = document.getElementById("ttgScroll");
+    scroll.innerHTML =
+      '<div class="ttg-view ttg-view-plain"><div class="ttg-card" style="text-align:center">' +
+      '<img class="ttg-result-mascot" src="' + MASCOT_CHEER + '" alt="Bé Rái Cá" />' +
+      '<h2 class="ttg-view-title">⏱️ Hết giờ thách đấu!</h2>' +
+      '<p class="ttg-view-sub">' + (isBest && C.score > 0 ? "🎉 Kỷ lục mới của bạn ở HSK " + S.level + "!" : "Bé Rái Cá tin lần sau bạn còn nhanh hơn nữa!") + "</p>" +
+      '<div class="ttg-score-rows">' +
+      "<div><span>🎯 Câu đúng</span><b>" + C.right + " câu</b></div>" +
+      "<div><span>💥 Câu sai</span><b>" + C.wrong + " câu</b></div>" +
+      '<div class="ttg-total"><span>🏅 Điểm thách đấu</span><b>' + C.score.toLocaleString("vi-VN") + " điểm</b></div>" +
+      "<div><span>👑 Kỷ lục cá nhân HSK " + S.level + "</span><b>" + (Number(g.challengeBest) || 0).toLocaleString("vi-VN") + " điểm</b></div>" +
+      "</div>" +
+      '<div class="ttg-btnrow">' +
+      '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-again>⏱️ Thách đấu lại</button>' +
+      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>' +
+      "</div></div></div>";
+    scroll.scrollTop = 0;
+    if (C.score > 0) { confetti(); sfxWin(); }
+    $("[data-ttg-again]", scroll).addEventListener("click", startChallenge);
+    $("[data-ttg-backmap]", scroll).addEventListener("click", function () { renderMap(true); });
+  }
+
+  /* ---------------- bảng xếp hạng ---------------- */
+  function renderBoard() {
+    S.view = "board";
+    clearTimers();
+    paintHud();
+    var level = S.level;
+    var entry = pathEntry(level);
+    var g = gameLevel(level);
+    var nodesDone = Object.keys(g.nodes).filter(function (k) { return Number(g.nodes[k].stars) > 0; }).length;
+    var scroll = document.getElementById("ttgScroll");
+    scroll.innerHTML =
+      '<div class="ttg-view ttg-view-plain">' +
+      '<h2 class="ttg-view-title">🏆 Bảng xếp hạng HSK ' + level + "</h2>" +
+      '<p class="ttg-view-sub">Xếp theo số từ đã thuộc, rồi tới EXP cần cù — chinh phục càng nhiều cột mốc, hạng càng cao!</p>' +
+      '<div class="ttg-my-stats">' +
+      '<div class="ttg-my-stat"><b>⭐ ' + totalStars(level) + "</b><small>Tổng sao</small></div>" +
+      '<div class="ttg-my-stat"><b>' + nodesDone + "/" + nodeCount(level) + "</b><small>Cột mốc đã thắng</small></div>" +
+      '<div class="ttg-my-stat"><b>' + totalBestScore(level).toLocaleString("vi-VN") + "</b><small>Điểm chinh phục</small></div>" +
+      '<div class="ttg-my-stat"><b>' + entry.xp.toLocaleString("vi-VN") + "</b><small>EXP cần cù</small></div>" +
+      "</div>" +
+      '<div class="ttg-board-list" id="ttgBoardList"><div class="ttg-board-empty">Đang tải bảng xếp hạng…</div></div>' +
+      '<div class="ttg-btnrow" style="max-width:640px;margin-left:auto;margin-right:auto">' +
+      '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button></div></div>';
+    scroll.scrollTop = 0;
+    $("[data-ttg-backmap]", scroll).addEventListener("click", function () { renderMap(true); });
+    var list = document.getElementById("ttgBoardList");
+    if (!window.ttcApi || typeof window.ttcApi.achievementBoard !== "function") {
+      list.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này.</div>';
+      return;
+    }
+    window.ttcApi.achievementBoard(level, 50, 0).then(function (res) {
+      var rows = (res && res.rows) || [];
+      if (!rows.length) {
+        list.innerHTML = '<div class="ttg-board-empty">Chưa có nhà chinh phục nào ở HSK ' + level + ". Hãy là người đầu tiên ghi tên lên bảng nhé! 🦦</div>";
+        return;
+      }
+      var medals = ["🥇", "🥈", "🥉"];
+      list.innerHTML = rows.map(function (row, i) {
+        var rank = Number(row.rank) || i + 1;
+        return '<div class="ttg-board-row"><span class="ttg-board-rank">' + (medals[rank - 1] || rank) + "</span>" +
+          '<span class="ttg-board-name">' + esc(row.nickname || "Bạn học") + "</span>" +
+          '<span class="ttg-board-nums">' + (Number(row.words_mastered) || 0).toLocaleString("vi-VN") + " từ đã thuộc" +
+          "<small>✨ " + (Number(row.xp) || 0).toLocaleString("vi-VN") + " EXP</small></span></div>";
+      }).join("");
+    }).catch(function () {
+      list.innerHTML = '<div class="ttg-board-empty">Chưa tải được bảng xếp hạng lúc này, bạn thử lại sau nhé.</div>';
+    });
+  }
+
+  /* ---------------- nút game ở trang chủ ---------------- */
+  function homeProgressText() {
+    var store = loadPathStore();
+    var level = Number(store.activeLevel) || 1;
+    if (!uid()) return "Bản đồ game HSK · Học mà chơi, chơi mà thuộc";
+    var cur = currentNode(level);
+    var entry = pathEntry(level);
+    if (entry.index >= levelWords(level).length) {
+      return "HSK " + level + " đã chinh phục trọn vẹn 🏆 · ⭐ " + totalStars(level) + " sao";
+    }
+    return "HSK " + level + " · Cột mốc " + (cur + 1) + "/" + nodeCount(level) + " · ⭐ " + totalStars(level) + " sao";
+  }
+  function updateHomeTiles() {
+    var txt = homeProgressText();
+    var a = document.getElementById("ttgTileProg");
+    if (a) a.textContent = txt;
+    var b = document.getElementById("ttgHomeProg");
+    if (b) b.textContent = "📍 " + txt;
+  }
+  function mountHomeButtons() {
+    var mounted = false;
+    /* Cột phải trong thẻ Khóa tự học (mobile/tablet): nút game lên trên
+       cùng, đẩy Luyện thi HSK + Học theo video xuống -> cột 3 nút. */
+    var tiles = document.getElementById("ttcDashTiles");
+    if (tiles && !document.getElementById("ttcDashTileGame")) {
+      var btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "ttc-dash-tile ttc-dash-tile-game";
+      btn.id = "ttcDashTileGame";
+      btn.innerHTML =
+        '<span class="ttc-dash-tile-ico">🗺️</span>' +
+        '<span class="ttc-dash-tile-txt"><strong>Chinh phục từ vựng</strong>' +
+        '<small id="ttgTileProg">Bản đồ game HSK</small></span>';
+      btn.addEventListener("click", function () { openGame(); });
+      tiles.insertBefore(btn, tiles.firstChild);
+      mounted = true;
+    } else if (tiles) mounted = true;
+    /* Desktop: thẻ game nổi bật trên cùng cột phải */
+    var side = document.querySelector(".otter2-dash-side");
+    if (side && !document.getElementById("ttgHomeCard")) {
+      var card = document.createElement("button");
+      card.type = "button";
+      card.id = "ttgHomeCard";
+      card.innerHTML =
+        '<span class="ttg-home-ico">🗺️</span>' +
+        "<strong>Chinh phục từ vựng</strong>" +
+        "<small>Bản đồ game HSK — học bài, đấu quái, nhận sao và đua bảng xếp hạng!</small>" +
+        '<span class="ttg-home-prog" id="ttgHomeProg">📍 Bản đồ game HSK</span>';
+      card.addEventListener("click", function () { openGame(); });
+      side.insertBefore(card, side.firstChild);
+    }
+    updateHomeTiles();
+    return mounted;
+  }
+  function init() {
+    var tries = 0;
+    var iv = setInterval(function () {
+      tries += 1;
+      if (mountHomeButtons() || tries > 30) clearInterval(iv);
+    }, 400);
+    mountHomeButtons();
+    document.addEventListener("visibilitychange", function () {
+      if (!document.hidden) updateHomeTiles();
+    });
+  }
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init);
+  else init();
+
+  window.ttcOpenGameMap = openGame;
+  window.ttcCloseGameMap = closeGame;
+})();
