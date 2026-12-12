@@ -305,8 +305,51 @@
     if (wordsCache[level]) return wordsCache[level];
     var all = (window.OTTER2_HSK_ALL_DATA && window.OTTER2_HSK_ALL_DATA.words) || [];
     var list = all.filter(function (w) { return Number(w.hsk) === level && w.h && w.m; });
-    wordsCache[level] = list;
-    return list;
+    /* ngân hàng xếp theo vần pinyin nên mỗi cột mốc toàn một vần (16 câu toàn B — Anh Huy
+       góp ý 2026-12-12): trộn vòng tròn theo nhóm vần đầu để mỗi cột mốc đủ mọi vần.
+       Chỉ đổi thứ tự TRONG GAME; tiến độ mở khóa theo số từ đã học giữ nguyên. */
+    var groups = {}, order = [];
+    list.forEach(function (w) {
+      var k = String(w.p || "").replace(/[^a-z]/gi, "").charAt(0).toLowerCase() || "#";
+      if (!groups[k]) { groups[k] = []; order.push(k); }
+      groups[k].push(w);
+    });
+    order.sort();
+    var mixed = [], more = true;
+    while (more) {
+      more = false;
+      order.forEach(function (k) {
+        if (groups[k].length) { mixed.push(groups[k].shift()); more = true; }
+      });
+    }
+    /* chia từ vào từng cột mốc sao cho 16 câu trong một cột mốc KHÁC HẲN vần đầu nhau
+       (Anh Huy chốt 2026-12-12): mỗi từ vào cột mốc chưa có vần đó và đang ít từ nhất */
+    var nNodes = Math.ceil(mixed.length / NODE_SIZE);
+    var buckets = [];
+    for (var b = 0; b < nNodes; b++) buckets.push({ words: [], initials: {} });
+    function trueInitial(w) {
+      var p = String(w.p || "").toLowerCase().replace(/[^a-z]/g, "");
+      var m = p.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/);
+      return m ? m[1] : (p.charAt(0) || "#");
+    }
+    /* nhóm vần lớn xếp trước để rải đều, tránh dồn trùng vào cuối */
+    var groupSize = {};
+    mixed.forEach(function (w) { var k = trueInitial(w); groupSize[k] = (groupSize[k] || 0) + 1; });
+    mixed = mixed.slice().sort(function (a, b2) { return groupSize[trueInitial(b2)] - groupSize[trueInitial(a)]; });
+    mixed.forEach(function (w) {
+      var ini = trueInitial(w);
+      var best = null, bestScore = Infinity;
+      buckets.forEach(function (bk) {
+        if (bk.words.length >= NODE_SIZE) return;
+        var sc = (bk.initials[ini] ? 1000 : 0) + bk.words.length;
+        if (sc < bestScore) { bestScore = sc; best = bk; }
+      });
+      if (best) { best.words.push(w); best.initials[ini] = 1; }
+    });
+    var arranged = [];
+    buckets.forEach(function (bk) { arranged = arranged.concat(bk.words); });
+    wordsCache[level] = arranged;
+    return arranged;
   }
   function nodeCount(level) { return Math.ceil(levelWords(level).length / NODE_SIZE); }
   function nodeRange(level, k) {
@@ -1171,6 +1214,26 @@
   }
   /* nhóm chữ Hán nhìn giống nhau, dễ nhầm (Anh Huy góp ý 2026-12-12) — tách sẵn một lần cho nhẹ máy */
   var LOOK_GROUPS = "未末|日目曰|人入八|大太犬天夫|王玉主|买卖|听斤|午牛|千干于|己已巳|刀力|白百自|问间|喝渴|晴睛请清情|远运|进近|钱浅线|像象|候侯|冷泠|快块|坐座|作昨|哪那|吗妈|吧爸|他她它|的得地|在再|做作|戴带|订定|停庭|待代|望忘|想相|爱受|觉学|读续|话活|语五|说悦|认让|识织|谢射|课棵|试诚|诚城|词司|调周|谈炎|论伦|记纪|讲井|许午|评平|该孩|详样|误吴|谁难准|备条各|辨辩辫|燥躁澡|陪赔培|即既|拔拨|幕墓募暮|壁璧|赢嬴|微徽".split("|").map(function (g) { return g.split(""); });
+  /* bản đồ đồng nghĩa ngữ nghĩa (LLM rerank 2026-12-13): entry_id -> [entry_id gần nghĩa...] */
+  var synById = null;
+  function synonymRank(word) {
+    var ids = (window.OTTER2_SYNONYMS || {})[String(word.entry_id || "")];
+    if (!ids || !ids.length) return null;
+    var rank = {};
+    ids.forEach(function (id, i) { rank[String(id)] = i; });
+    return rank;
+  }
+  function synonymWords(word) {
+    var ids = (window.OTTER2_SYNONYMS || {})[String(word.entry_id || "")];
+    if (!ids || !ids.length) return [];
+    if (!synById) {
+      synById = {};
+      ((window.OTTER2_HSK_ALL_DATA && window.OTTER2_HSK_ALL_DATA.words) || []).forEach(function (w) {
+        if (w.entry_id) synById[String(w.entry_id)] = w;
+      });
+    }
+    return ids.map(function (id) { return synById[String(id)]; }).filter(Boolean);
+  }
   function distractors(level, word, field, count, kind) {
     var targetPyTone = pinyinWithTone(word.p);
     /* mọi cách đọc của chữ đích trong ngân hàng (từ đa âm như 重 chóng/zhòng có 2 mục) */
@@ -1181,7 +1244,7 @@
     var targetLookGroups = LOOK_GROUPS.filter(function (g) {
       return g.some(function (c) { return String(word.h).indexOf(c) >= 0; });
     });
-    var pool = levelWords(level).filter(function (w) {
+    function poolFilter(w) {
       if (w === word || !w[field] || w[field] === word[field]) return false;
       /* cùng chữ Hán (mục trùng / từ đa âm trong ngân hàng) không bao giờ làm đáp án nhiễu:
          nghĩa hay âm kia của chính chữ này cũng đúng — thành 2 đáp án đúng */
@@ -1190,20 +1253,65 @@
          kể cả âm phụ (nghe "chóng" mà đáp án có 虫 thì tai chọn 虫 cũng hợp lý) */
       if ((kind === "listen" || field === "p") && altPyTones[pinyinWithTone(w.p)]) return false;
       return true;
-    });
-    var targetToks = meaningTokens(word.m);
+    }
+    var pool = levelWords(level).filter(poolFilter);
+    /* đồng nghĩa thật sự thường nằm ở cấp khác (危险 HSK4 ~ 危急 HSK6): mượn thêm ứng viên
+       từ các cấp lân cận cho câu nghĩa/chữ Hán ở mức Khó (Anh Huy: đồng nghĩa càng tốt) */
+    if (S.diff === "hard" && (field === "m" || field === "h")) {
+      [level - 2, level - 1, level + 1, level + 2].forEach(function (lv) {
+        if (lv >= 1 && lv <= 9) pool = pool.concat(levelWords(lv).filter(poolFilter));
+      });
+    }
+    /* từ đồng nghĩa thật sự (bản đồ LLM) được nạp thẳng vào pool ở mức Khó,
+       kể cả khi nằm ngoài các cấp lân cận — vẫn qua poolFilter như mọi ứng viên */
+    var synRank = (S.diff === "hard" && (field === "m" || field === "h")) ? synonymRank(word) : null;
+    if (synRank) {
+      var inPool = {};
+      pool.forEach(function (w) { inPool[String(w.entry_id || "")] = 1; });
+      synonymWords(word).forEach(function (w) {
+        if (!inPool[String(w.entry_id || "")] && poolFilter(w)) pool.push(w);
+      });
+    }
+    /* đồng nghĩa thật sự: so cả nghĩa + phần giải thích tiếng Việt, trọng số theo độ hiếm
+       của từ (IDF) để từ chung chung không lấn át từ mang nghĩa thật */
+    var idfCache = distractors._idf || (distractors._idf = {});
+    if (!idfCache[level]) {
+      var df = {};
+      levelWords(level).forEach(function (w) {
+        var seen = {};
+        meaningTokens(w.m + " " + (w.explanation || "")).forEach(function (t) {
+          if (!seen[t]) { seen[t] = 1; df[t] = (df[t] || 0) + 1; }
+        });
+      });
+      var N = levelWords(level).length, idf = {};
+      Object.keys(df).forEach(function (t) { idf[t] = Math.log(1 + N / df[t]); });
+      idfCache[level] = idf;
+    }
+    var IDF = idfCache[level];
+    function idfSum(toks) { var s = 0, seen = {}; toks.forEach(function (t) { if (!seen[t]) { seen[t] = 1; s += IDF[t] || 0; } }); return s; }
+    var targetToks = meaningTokens(word.m + " " + (word.explanation || ""));
+    var targetIdf = idfSum(targetToks);
     var targetSegs = glossSegments(word.m);
     var scored = pool.map(function (w) {
-      var score = Math.random() * 2;
+      var score = Math.random() * 0.6;
       if (w.t && word.t && w.t === word.t) score += 3;
       if (Math.abs(String(w.h).length - String(word.h).length) === 0) score += 1.5;
       /* đáp án nhiễu khó đoán hơn (Anh Huy góp ý 2026-12-12): nghĩa gần nhau, âm gần nhau, chữ giống nhau */
-      var wt = meaningTokens(w.m);
-      var seenTok = {}, shared = 0;
-      wt.forEach(function (t) { if (!seenTok[t] && targetToks.indexOf(t) >= 0) { seenTok[t] = 1; shared++; } });
-      var overlap = targetToks.length ? shared / targetToks.length : 0;
+      var wt = meaningTokens(w.m + " " + (w.explanation || ""));
+      var seenTok = {}, sharedIdf = 0;
+      wt.forEach(function (t) { if (!seenTok[t] && targetToks.indexOf(t) >= 0) { seenTok[t] = 1; sharedIdf += IDF[t] || 0; } });
+      var candIdf = idfSum(wt);
+      var overlap = (targetIdf && candIdf) ? sharedIdf / Math.sqrt(targetIdf * candIdf) : 0;
       var wLow = String(w.m || "").toLowerCase(), tLow = String(word.m || "").toLowerCase();
-      var segClash = glossSegments(w.m).some(function (s) { return targetSegs.indexOf(s) >= 0; });
+      /* trùng một đoạn nghĩa ngắn = đồng nghĩa tốt (cộng điểm); chỉ khi đoạn trùng chiếm
+         phần lớn nghĩa đích mới coi là cũng-đúng-được */
+      var segClash = false, segBoost = 0;
+      glossSegments(w.m).forEach(function (s) {
+        if (targetSegs.indexOf(s) >= 0) {
+          if (s.length >= Math.max(4, tLow.length * 0.5)) segClash = true;
+          else segBoost += 14;
+        }
+      });
       /* đoạn nghĩa này chứa trọn đoạn nghĩa kia (vd "ra ngoài" trong "đi ra ngoài") cũng là cũng-đúng-được */
       var segSub = targetSegs.some(function (ts) {
         return glossSegments(w.m).some(function (ws) {
@@ -1212,11 +1320,16 @@
       });
       var ambiguous = overlap > 0.7 || segClash || segSub || (wLow && tLow && (wLow.indexOf(tLow) >= 0 || tLow.indexOf(wLow) >= 0));
       if (ambiguous) score -= 1000; /* tránh đáp án cũng đúng được — mỗi câu chỉ 1 đáp án đúng */
-      else score += overlap * 12; /* nghĩa tương đồng càng cao càng khó đoán */
+      else score += overlap * 90 + segBoost; /* đồng nghĩa / nghĩa tương đồng càng cao càng khó đoán */
+      if (synRank && !ambiguous && synRank[String(w.entry_id || "")] !== undefined) {
+        score += 80 - synRank[String(w.entry_id || "")] * 3; /* đồng nghĩa thật sự theo bản đồ LLM — ưu tiên cao nhất ở mức Khó */
+      }
       if (field === "m") {
         var mLenRatio = Math.min(wLow.length, tLow.length) / Math.max(1, Math.max(wLow.length, tLow.length));
-        score += mLenRatio * 3; /* độ dài nghĩa gần nhau */
-        if (w.t && word.t && w.t === word.t) score += 4;
+        score += mLenRatio * 5; /* độ dài nghĩa gần nhau — đáp án đúng không nổi bật vì dài/ngắn khác hẳn */
+        if (w.t && word.t && w.t === word.t) score += 5; /* cùng loại từ */
+        if (glossSegments(w.m).length === targetSegs.length) score += 3; /* cùng số đoạn nghĩa */
+        if (S.diff === "hard" && mLenRatio < 0.45) score -= 8; /* mức Khó: loại nghĩa quá ngắn/dài lệch hẳn */
       }
       if (field === "p") {
         var wp = String(w.p || "").replace(/[^a-z]/gi, "").toLowerCase();
@@ -1288,13 +1401,26 @@
     }
     /* đảo lộn đáp án nhiễu: bốc ngẫu nhiên trong nhóm ứng viên tốt nhất thay vì luôn 3 cái đầu
        (khách chê xếp A B C D nhàm chán — Anh Huy 2026-12-12) */
-    var win = Math.min(ordered.length, count + 4);
+    /* chỉ xáo trong nhóm ứng viên gần bằng điểm cao nhất — không pha loãng độ tương đồng */
+    var topScore = ordered.length ? ordered[0].score : 0;
+    var win = 0;
+    while (win < ordered.length && win < count + 2 && ordered[win].score >= topScore * 0.8) win++;
+    if (win < count) win = Math.min(ordered.length, count);
     ordered = shuffle(ordered.slice(0, win)).concat(ordered.slice(win));
     var usedSound = {};
     if (kind === "listen") { Object.keys(altPyTones).forEach(function (k) { usedSound[k] = 1; }); }
+    /* tránh cả 4 đáp án cùng một vần đầu (toàn B, toàn H — Anh Huy góp ý 2026-12-12):
+       tối đa 1 đáp án nhiễu trùng âm đầu với đáp án đúng ở mức Khó */
+    var targetInitial = String(word.p || "").replace(/[^a-z]/gi, "").charAt(0).toLowerCase();
+    var sameInitialUsed = 0;
     for (var i = 0; i < ordered.length && out.length < count; i++) {
       var v = ordered[i].w[field];
       if (seen[v]) continue;
+      if (S.diff === "hard" && (field === "p" || kind === "listen") && targetInitial) {
+        var candInitial = String(ordered[i].w.p || "").replace(/[^a-z]/gi, "").charAt(0).toLowerCase();
+        if (candInitial === targetInitial && sameInitialUsed >= 1) continue;
+        if (candInitial === targetInitial) sameInitialUsed++;
+      }
       /* câu NGHE: hai đáp án không được đọc giống hệt nhau (待/戴 cùng dài — Anh Huy góp ý 2026-12-12);
          chỉ giữ âm GẦN giống (khác thanh điệu / khác âm đầu) để khó mà công bằng */
       if (kind === "listen") {
@@ -1304,6 +1430,18 @@
       }
       seen[v] = 1;
       out.push(ordered[i].w);
+    }
+    /* lượt hai: ngân hàng cạn ứng viên khác vần thì mới cho trùng vần đầu */
+    for (var j = 0; j < ordered.length && out.length < count; j++) {
+      var v2 = ordered[j].w[field];
+      if (seen[v2]) continue;
+      if (kind === "listen") {
+        var snd2 = pinyinWithTone(ordered[j].w.p);
+        if (snd2 && usedSound[snd2]) continue;
+        if (snd2) usedSound[snd2] = 1;
+      }
+      seen[v2] = 1;
+      out.push(ordered[j].w);
     }
     return out;
   }
@@ -1682,12 +1820,10 @@
       if (feedback) {
         feedback.className = "ttg-feedback ttg-bad";
         feedback.textContent = (timedOut ? "⏰ Hết giờ! " : "💥 Chưa đúng! ") +
-          "Đáp án: " + q.word.h + " (" + q.word.p + ") — " + q.word.m + ". Câu này sẽ quay lại cuối trận nhé!";
+          "Đáp án: " + q.word.h + " (" + q.word.p + ") — " + q.word.m + ". Từ này sẽ nằm trong phần tổng kết lỗi sai cuối trận nhé!";
       }
-      /* câu sai quay lại cuối hàng đợi để học cho thuộc */
+      /* câu sai KHÔNG lặp lại trong 16 câu (Anh Huy chốt 2026-12-12) — chỉ vào tổng kết lỗi sai */
       B.queue.shift();
-      B.queue.push(makeQuestion(S.level, q.word, q.kind));
-      B.queue[B.queue.length - 1].firstTry = false;
     }
     paintBattleHud(correct ? undefined : B.hearts);
     var t = setTimeout(function () { nextQuestion(); }, correct ? 950 : 1750);
