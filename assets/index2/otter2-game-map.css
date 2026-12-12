@@ -231,7 +231,11 @@
 .ttg-battle{ background:linear-gradient(180deg,#1E1B4B 0%,#312E81 46%,#0F172A 100%); min-height:100%; padding:14px 14px 36px; }
 .ttg-battle-top{ display:flex; align-items:center; gap:8px; max-width:640px; margin:0 auto 10px; flex-wrap:wrap; }
 .ttg-hearts{ font-size:19px; letter-spacing:2px; }
-.ttg-timer-track{ flex:1; min-width:110px; height:12px; background:rgba(255,255,255,.18); border-radius:999px; overflow:hidden; }
+.ttg-diff-group{ display:inline-flex; gap:4px; }
+.ttg-diff-btn.ttg-cur{ background:#F97316 !important; color:#fff !important; border-color:#F97316 !important; }
+.ttg-timer-row{ display:flex; align-items:center; gap:10px; max-width:640px; margin:12px auto 0; }
+.ttg-timer-track{ flex:1; min-width:110px; height:20px; background:rgba(255,255,255,.18); border-radius:999px; overflow:hidden; box-shadow:inset 0 0 0 2px rgba(255,255,255,.25); }
+.ttg-timer-sec{ color:#FDE68A; font-weight:900; font-size:17px; min-width:58px; text-align:right; }
 .ttg-timer-fill{ height:100%; background:linear-gradient(90deg,#FBBF24,#F97316); border-radius:999px; }
 .ttg-timer-fill.ttg-low{ background:linear-gradient(90deg,#F87171,#DC2626); }
 .ttg-monster{
@@ -250,6 +254,7 @@
 .ttg-hp-txt{ font-size:12px; font-weight:800; color:#FECACA; }
 .ttg-qcard{ max-width:640px; margin:14px auto 0; background:#fff; border-radius:22px; padding:18px 16px; box-shadow:0 16px 36px rgba(0,0,0,.4); text-align:center; }
 .ttg-qkind{ font-size:12px; font-weight:900; letter-spacing:.07em; color:#7C3AED; text-transform:uppercase; }
+.ttg-opt-num{ display:inline-flex; align-items:center; justify-content:center; width:26px; height:26px; border-radius:50%; background:#F97316; color:#fff; font-size:14px; font-weight:900; margin-right:10px; flex:0 0 auto; vertical-align:middle; }
 .ttg-qprompt{ margin:8px 0 4px; color:#16283F; }
 .ttg-qprompt .ttg-q-hanzi{ font-family:"Noto Serif SC",serif; font-size:64px; font-weight:700; line-height:1.15; }
 .ttg-qprompt .ttg-q-hanzi.ttg-long{ font-size:42px; }
@@ -600,3 +605,12 @@
 /* Trạng thái người xem trên bảng vàng (Anh Huy 2026-12-12):
    không banner to — một dòng chữ nhỏ nhẹ dưới dòng hạng cuối */
 .ttg-board-status{ max-width:640px; margin:8px auto 2px; text-align:center; color:#64748B; font-size:13px; font-weight:700; line-height:1.5; padding:6px 10px; }
+.ttg-mistakes{ text-align:left; max-width:640px; margin:16px auto 0; }
+.ttg-mistakes h3{ color:#B91C1C; font-size:17px; margin:0 0 10px; text-align:center; }
+.ttg-mistake{ background:#FEF2F2; border:1.5px solid #FECACA; border-radius:14px; padding:10px 14px; margin-bottom:10px; }
+.ttg-mistake-head{ display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
+.ttg-mistake-h{ font-size:26px; font-weight:900; color:#16283F; }
+.ttg-mistake-p{ color:#475569; font-size:15px; }
+.ttg-mistake-say{ margin-left:auto; }
+.ttg-mistake-m{ color:#334155; margin-top:2px; }
+.ttg-mistake-line{ color:#7F1D1D; font-size:14px; margin-top:4px; }
