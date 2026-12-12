@@ -197,10 +197,27 @@
   function shuffle(arr) {
     var a = arr.slice();
     for (var i = a.length - 1; i > 0; i--) {
-      var j = Math.floor(Math.random() * (i + 1));
+      var j;
+      if (window.crypto && crypto.getRandomValues) {
+        var buf = new Uint32Array(1); crypto.getRandomValues(buf);
+        j = buf[0] % (i + 1);
+      } else j = Math.floor(Math.random() * (i + 1));
       var t = a[i]; a[i] = a[j]; a[j] = t;
     }
     return a;
+  }
+  var lastRightPos = [];
+  function shuffleOptions(word, ds, field) {
+    var opts = shuffle([word].concat(ds));
+    var pos = opts.indexOf(word);
+    /* tránh đáp án đúng lặp cùng một vị trí liên tục (khách chê xếp A B C D nhàm chán) */
+    var tries = 0;
+    while (lastRightPos.length >= 2 && lastRightPos[lastRightPos.length - 1] === pos && lastRightPos[lastRightPos.length - 2] === pos && tries < 6) {
+      opts = shuffle(opts); pos = opts.indexOf(word); tries++;
+    }
+    lastRightPos.push(pos);
+    if (lastRightPos.length > 4) lastRightPos.shift();
+    return opts.map(function (w) { return { word: w, text: w[field], right: w === word }; });
   }
   function uid() {
     var u = window.currentUser || (window.otter2Account && window.otter2Account.user) || null;
@@ -246,6 +263,13 @@
     try {
       var a = new Audio("assets/index2/sfx/ttc-applause.mp3");
       a.volume = 0.7; a.play().catch(function () {});
+      // vỗ tay ngắn gọn ~2,5 giây rồi tắt dần (Anh Huy góp ý 2026-12-12: đừng dài)
+      setTimeout(function () {
+        var fade = setInterval(function () {
+          a.volume = Math.max(0, a.volume - 0.1);
+          if (a.volume <= 0) { clearInterval(fade); try { a.pause(); } catch (e) {} }
+        }, 60);
+      }, 2200);
     } catch (e) {}
     [523, 659, 784, 1046].forEach(function (f, i) {
       setTimeout(function () { beep(f, 0.24, "triangle", 0.09); }, i * 130);
@@ -629,8 +653,19 @@
   /* ---------------- khung toàn màn hình ---------------- */
   var S = {
     level: 1, premium: false, view: "map",
-    learn: null, battle: null, challenge: null, timers: []
+    learn: null, battle: null, challenge: null, timers: [],
+    diff: (function () { try { return localStorage.getItem("ttc_game_diff") === "easy" ? "easy" : "hard"; } catch (e) { return "hard"; } })()
   };
+  function setDiff(d) {
+    S.diff = d === "easy" ? "easy" : "hard";
+    try { localStorage.setItem("ttc_game_diff", S.diff); } catch (e) {}
+    paintDiff();
+  }
+  function paintDiff() {
+    var e = document.getElementById("ttgDiffEasy"), h = document.getElementById("ttgDiffHard");
+    if (e) e.classList.toggle("ttg-cur", S.diff === "easy");
+    if (h) h.classList.toggle("ttg-cur", S.diff === "hard");
+  }
   function clearTimers() {
     S.timers.forEach(function (t) { clearInterval(t); clearTimeout(t); });
     S.timers = [];
@@ -651,6 +686,7 @@
         '<span class="ttg-pill">🏅 <b id="ttgHudScore">0</b> điểm</span>' +
         '<button type="button" class="ttg-hud-btn" id="ttgHudChallenge">⏱️ Thách đấu</button>' +
         '<button type="button" class="ttg-hud-btn" id="ttgHudBoard">🏆 Xếp hạng</button>' +
+        '<span class="ttg-diff-group" role="group" aria-label="Mức thi"><button type="button" class="ttg-hud-btn ttg-diff-btn" id="ttgDiffEasy">😊 Dễ</button><button type="button" class="ttg-hud-btn ttg-diff-btn" id="ttgDiffHard">🔥 Khó</button></span>' +
         '<button type="button" class="ttg-hud-btn ttg-hud-close" id="ttgHudClose">✕ Về trang chủ</button>' +
       '</div>' +
       '<div class="ttg-levelrow" id="ttgLevelRow" role="group" aria-label="Chọn cấp HSK"></div>' +
@@ -658,6 +694,9 @@
     document.body.appendChild(ov);
     $("#ttgHudClose", ov).addEventListener("click", closeGame);
     $("#ttgHudBoard", ov).addEventListener("click", function () { renderBoard(); });
+    $("#ttgDiffEasy", ov).addEventListener("click", function () { setDiff("easy"); });
+    $("#ttgDiffHard", ov).addEventListener("click", function () { setDiff("hard"); });
+    paintDiff();
     $("#ttgHudChallenge", ov).addEventListener("click", function () { startChallenge(); });
     return ov;
   }
@@ -1121,32 +1160,157 @@
   }
 
   /* ---------------- sinh câu hỏi ---------------- */
-  function distractors(level, word, field, count) {
-    var pool = levelWords(level).filter(function (w) {
-      return w !== word && w[field] && w[field] !== word[field];
+  function meaningTokens(s) {
+    return String(s || "").toLowerCase().split(/[^a-zà-ỹ]+/).filter(function (t) { return t.length >= 2; });
+  }
+  function glossSegments(s) {
+    return String(s || "").toLowerCase().split(/[;,\/]/).map(function (x) { return x.trim(); }).filter(Boolean);
+  }
+  function pinyinWithTone(s) {
+    return String(s || "").toLowerCase().replace(/u:/g, "ü").replace(/v/g, "ü").replace(/[^a-zà-ỹü]/g, "");
+  }
+  /* nhóm chữ Hán nhìn giống nhau, dễ nhầm (Anh Huy góp ý 2026-12-12) — tách sẵn một lần cho nhẹ máy */
+  var LOOK_GROUPS = "未末|日目曰|人入八|大太犬天夫|王玉主|买卖|听斤|午牛|千干于|己已巳|刀力|白百自|问间|喝渴|晴睛请清情|远运|进近|钱浅线|像象|候侯|冷泠|快块|坐座|作昨|哪那|吗妈|吧爸|他她它|的得地|在再|做作|戴带|订定|停庭|待代|望忘|想相|爱受|觉学|读续|话活|语五|说悦|认让|识织|谢射|课棵|试诚|诚城|词司|调周|谈炎|论伦|记纪|讲井|许午|评平|该孩|详样|误吴|谁难准|备条各|辨辩辫|燥躁澡|陪赔培|即既|拔拨|幕墓募暮|壁璧|赢嬴|微徽".split("|").map(function (g) { return g.split(""); });
+  function distractors(level, word, field, count, kind) {
+    var targetPyTone = pinyinWithTone(word.p);
+    /* mọi cách đọc của chữ đích trong ngân hàng (từ đa âm như 重 chóng/zhòng có 2 mục) */
+    var altPyTones = {};
+    levelWords(level).forEach(function (w) {
+      if (w.h === word.h) { var ap = pinyinWithTone(w.p); if (ap) altPyTones[ap] = 1; }
     });
+    var targetLookGroups = LOOK_GROUPS.filter(function (g) {
+      return g.some(function (c) { return String(word.h).indexOf(c) >= 0; });
+    });
+    var pool = levelWords(level).filter(function (w) {
+      if (w === word || !w[field] || w[field] === word[field]) return false;
+      /* cùng chữ Hán (mục trùng / từ đa âm trong ngân hàng) không bao giờ làm đáp án nhiễu:
+         nghĩa hay âm kia của chính chữ này cũng đúng — thành 2 đáp án đúng */
+      if (w.h === word.h) return false;
+      /* câu NGHE + câu ĐỌC: cấm đáp án nhiễu trùng bất kỳ cách đọc nào của chữ đích,
+         kể cả âm phụ (nghe "chóng" mà đáp án có 虫 thì tai chọn 虫 cũng hợp lý) */
+      if ((kind === "listen" || field === "p") && altPyTones[pinyinWithTone(w.p)]) return false;
+      return true;
+    });
+    var targetToks = meaningTokens(word.m);
+    var targetSegs = glossSegments(word.m);
     var scored = pool.map(function (w) {
       var score = Math.random() * 2;
       if (w.t && word.t && w.t === word.t) score += 3;
       if (Math.abs(String(w.h).length - String(word.h).length) === 0) score += 1.5;
-      return { w: w, score: score };
+      /* đáp án nhiễu khó đoán hơn (Anh Huy góp ý 2026-12-12): nghĩa gần nhau, âm gần nhau, chữ giống nhau */
+      var wt = meaningTokens(w.m);
+      var seenTok = {}, shared = 0;
+      wt.forEach(function (t) { if (!seenTok[t] && targetToks.indexOf(t) >= 0) { seenTok[t] = 1; shared++; } });
+      var overlap = targetToks.length ? shared / targetToks.length : 0;
+      var wLow = String(w.m || "").toLowerCase(), tLow = String(word.m || "").toLowerCase();
+      var segClash = glossSegments(w.m).some(function (s) { return targetSegs.indexOf(s) >= 0; });
+      /* đoạn nghĩa này chứa trọn đoạn nghĩa kia (vd "ra ngoài" trong "đi ra ngoài") cũng là cũng-đúng-được */
+      var segSub = targetSegs.some(function (ts) {
+        return glossSegments(w.m).some(function (ws) {
+          return ws.length >= 3 && ts.length >= 3 && (ts.indexOf(ws) >= 0 || ws.indexOf(ts) >= 0);
+        });
+      });
+      var ambiguous = overlap > 0.7 || segClash || segSub || (wLow && tLow && (wLow.indexOf(tLow) >= 0 || tLow.indexOf(wLow) >= 0));
+      if (ambiguous) score -= 1000; /* tránh đáp án cũng đúng được — mỗi câu chỉ 1 đáp án đúng */
+      else score += overlap * 12; /* nghĩa tương đồng càng cao càng khó đoán */
+      if (field === "m") {
+        var mLenRatio = Math.min(wLow.length, tLow.length) / Math.max(1, Math.max(wLow.length, tLow.length));
+        score += mLenRatio * 3; /* độ dài nghĩa gần nhau */
+        if (w.t && word.t && w.t === word.t) score += 4;
+      }
+      if (field === "p") {
+        var wp = String(w.p || "").replace(/[^a-z]/gi, "").toLowerCase();
+        var tp = String(word.p || "").replace(/[^a-z]/gi, "").toLowerCase();
+        if (wp && tp) {
+          if (wp === tp) score += 14; /* cùng âm, chỉ khác thanh điệu — khó nhất */
+          if (wp.charAt(0) === tp.charAt(0)) score += 3;
+          var pre = 0; while (pre < Math.min(wp.length, tp.length) && wp.charAt(pre) === tp.charAt(pre)) pre++;
+          score += pre * 1.6;
+          var suf = 0; while (suf < Math.min(wp.length, tp.length) && wp.charAt(wp.length - 1 - suf) === tp.charAt(tp.length - 1 - suf)) suf++;
+          score += suf * 1.2; /* cùng vận mẫu cuối */
+          score -= Math.abs(wp.length - tp.length) * 0.7;
+        }
+      }
+      if (field === "h") {
+        var sharedChar = 0;
+        String(w.h).split("").forEach(function (c) { if (String(word.h).indexOf(c) >= 0) sharedChar++; });
+        score += sharedChar * 5; /* chữ Hán có thành phần giống nhau */
+        if (String(w.h).charAt(0) === String(word.h).charAt(0)) score += 4; /* cùng chữ đầu */
+        /* chữ nhìn giống nhau (cặp dễ nhầm kinh điển) — Anh Huy góp ý 2026-12-12 */
+        targetLookGroups.forEach(function (g) {
+          if (g.some(function (c) { return String(w.h).indexOf(c) >= 0; })) score += 7;
+        });
+        /* đồng nghĩa / nghĩa gần nhau càng tốt (Anh Huy 2026-12-12) */
+        if (!ambiguous) score += overlap * 10;
+        var wv = String(w.v || "").toLowerCase(), tv = String(word.v || "").toLowerCase();
+        if (wv && tv && wv.charAt(0) === tv.charAt(0)) score += 1.5;
+      }
+      if (kind === "listen") {
+        /* câu nghe khó ở ÂM: ưu tiên âm gần giống nhưng khác thanh điệu (tai vẫn phân biệt được) */
+        var lp = String(w.p || "").replace(/[^a-z]/gi, "").toLowerCase();
+        var ltp = String(word.p || "").replace(/[^a-z]/gi, "").toLowerCase();
+        if (lp && ltp) {
+          if (lp === ltp) score += 12; /* cùng âm, chỉ khác thanh điệu */
+          var lpre = 0; while (lpre < Math.min(lp.length, ltp.length) && lp.charAt(lpre) === ltp.charAt(lpre)) lpre++;
+          score += lpre * 1.4;
+          var lsuf = 0; while (lsuf < Math.min(lp.length, ltp.length) && lp.charAt(lp.length - 1 - lsuf) === ltp.charAt(ltp.length - 1 - lsuf)) lsuf++;
+          score += lsuf * 1.1;
+          score -= Math.abs(lp.length - ltp.length) * 0.7;
+        }
+      }
+      return { w: w, score: score, ambiguous: ambiguous };
     }).sort(function (a, b) { return b.score - a.score; });
     var out = [], seen = {};
     seen[word[field]] = 1;
-    for (var i = 0; i < scored.length && out.length < count; i++) {
-      var v = scored[i].w[field];
+    /* đáp án nhiễu phải CÙNG SỐ CHỮ với đáp án đúng (Anh Huy góp ý 2026-12-12: khác độ dài là đoán ra ngay) */
+    /* đáp án "cũng đúng được" bị loại hẳn, chỉ dùng khi ngân hàng cạn đáp án sạch */
+    var clean = scored.filter(function (s) { return !s.ambiguous; });
+    var ordered;
+    if (S.diff === "easy") {
+      /* mức DỄ (đã nâng độ khó 2026-12-12 — người dùng chê dễ quá): nhiễu cùng số chữ và
+         tương đồng ở mức TRUNG BÌNH — không còn đáp án khác hẳn dễ loại trừ, nhưng chưa tới mức
+         gần giống của mức Khó */
+      var asc = clean.slice().sort(function (a, b) { return a.score - b.score; });
+      var sameLenAsc = asc.filter(function (s) { return String(s.w.h).length === String(word.h).length; });
+      var base = sameLenAsc.length >= count ? sameLenAsc : asc;
+      var start = Math.floor(base.length * 0.45);
+      ordered = base.slice(start).concat(base.slice(0, start))
+        .concat(scored.filter(function (s) { return s.ambiguous; }));
+    } else {
+      /* mức KHÓ: MỌI loại câu (chữ Hán, pinyin, nghĩa, nghe) đều phải tương đồng với đáp án đúng
+         (Anh Huy chốt 2026-12-12) — cùng số chữ + điểm tương đồng cao nhất; đủ ứng viên tương đồng
+         thật sự thì loại hẳn ứng viên không giống gì */
+      var sameLen = clean.filter(function (s) { return String(s.w.h).length === String(word.h).length; });
+      var poolHard = sameLen.concat(clean.filter(function (s) { return String(s.w.h).length !== String(word.h).length; }));
+      var similar = poolHard.filter(function (s) { return s.score >= 3; });
+      ordered = (similar.length >= count ? similar : poolHard)
+        .concat(scored.filter(function (s) { return s.ambiguous; }));
+    }
+    /* đảo lộn đáp án nhiễu: bốc ngẫu nhiên trong nhóm ứng viên tốt nhất thay vì luôn 3 cái đầu
+       (khách chê xếp A B C D nhàm chán — Anh Huy 2026-12-12) */
+    var win = Math.min(ordered.length, count + 4);
+    ordered = shuffle(ordered.slice(0, win)).concat(ordered.slice(win));
+    var usedSound = {};
+    if (kind === "listen") { Object.keys(altPyTones).forEach(function (k) { usedSound[k] = 1; }); }
+    for (var i = 0; i < ordered.length && out.length < count; i++) {
+      var v = ordered[i].w[field];
       if (seen[v]) continue;
+      /* câu NGHE: hai đáp án không được đọc giống hệt nhau (待/戴 cùng dài — Anh Huy góp ý 2026-12-12);
+         chỉ giữ âm GẦN giống (khác thanh điệu / khác âm đầu) để khó mà công bằng */
+      if (kind === "listen") {
+        var snd = pinyinWithTone(ordered[i].w.p);
+        if (snd && usedSound[snd]) continue;
+        if (snd) usedSound[snd] = 1;
+      }
       seen[v] = 1;
-      out.push(scored[i].w);
+      out.push(ordered[i].w);
     }
     return out;
   }
   function makeQuestion(level, word, kind) {
     var field = kind === "meaning" ? "m" : kind === "pinyin" ? "p" : "h";
-    var ds = distractors(level, word, field, 3);
-    var options = shuffle([word].concat(ds)).map(function (w) {
-      return { word: w, text: w[field], right: w === word };
-    });
+    var ds = distractors(level, word, field, 3, kind);
+    var options = shuffleOptions(word, ds, field);
     return { word: word, kind: kind, options: options, answered: false, firstTry: null };
   }
   function questionKinds(n) {
@@ -1190,11 +1354,11 @@
     S.battle = {
       power: power, style: monsterStyle(theme),
       kind: kind, node: opts.node, region: opts.region, theme: theme, title: title,
-      queue: words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); }),
+      queue: shuffle(words.map(function (w, i) { return makeQuestion(level, w, kinds[i]); })),
       total: words.length, hp: words.length, hearts: 3,
       firstTryRight: 0, answeredCount: 0, speedBonus: 0, expGained: 0,
       firstPass: firstPass, recKey: recKey, startedAt: Date.now(),
-      perQuestionSec: kind === "boss" ? 15 : 20, locked: false, done: false
+      perQuestionSec: kind === "boss" ? 15 : 20, locked: false, done: false, mistakes: []
     };
     S.view = "battle";
     paintHud();
@@ -1206,7 +1370,6 @@
     return '<div class="ttg-battle" style="background:' + B.theme.battle + '">' +
       '<div class="ttg-battle-top">' +
       '<span class="ttg-hearts" id="ttgHearts"></span>' +
-      '<div class="ttg-timer-track"><div class="ttg-timer-fill" id="ttgTimerFill" style="width:100%"></div></div>' +
       '<span class="ttg-pill" id="ttgBattleProg"></span>' +
       '<button type="button" class="ttg-hud-btn" data-ttg-quit>🏳️ Rút lui</button></div>' +
       '<div class="ttg-monster" id="ttgMonster">' +
@@ -1221,6 +1384,7 @@
       '<div class="ttg-weapon-chip">' + B.style.weapon + " Vũ khí: " + esc(B.style.weaponName) + (B.kind === "boss" ? " · loạt 3 tia!" : "") + "</div>" +
       '<div class="ttg-hp-track"><div class="ttg-hp-fill" id="ttgHpFill"></div></div>' +
       '<div class="ttg-hp-txt" id="ttgHpTxt"></div></div>' +
+      '<div class="ttg-timer-row"><div class="ttg-timer-track"><div class="ttg-timer-fill" id="ttgTimerFill" style="width:100%"></div></div><span class="ttg-timer-sec" id="ttgTimerSec"></span></div>' +
       '<div class="ttg-qcard" id="ttgQCard"></div></div>';
   }
   function renderBattle() {
@@ -1259,17 +1423,17 @@
     if (q.kind === "meaning") {
       return '<div class="ttg-qkind">Từ này nghĩa là gì?</div><div class="ttg-qprompt">' +
         '<div class="ttg-q-hanzi' + (w.h.length > 2 ? " ttg-long" : "") + '">' + esc(w.h) + "</div>" +
-        '<div class="ttg-q-sub">' + esc(w.p) + (w.v ? " · " + esc(w.v) : "") + "</div></div>";
+        "</div>";
     }
     if (q.kind === "hanzi") {
       return '<div class="ttg-qkind">Chọn chữ Hán đúng nghĩa</div><div class="ttg-qprompt">' +
         '<div class="ttg-q-text">“' + esc(w.m) + '”</div>' +
-        '<div class="ttg-q-sub">Gợi ý Hán-Việt: ' + esc(w.v || "—") + "</div></div>";
+        '<div class="ttg-q-sub">Chọn chữ Hán có nghĩa như trên</div></div>';
     }
     if (q.kind === "pinyin") {
       return '<div class="ttg-qkind">Từ này đọc là gì?</div><div class="ttg-qprompt">' +
         '<div class="ttg-q-hanzi' + (w.h.length > 2 ? " ttg-long" : "") + '">' + esc(w.h) + "</div>" +
-        '<div class="ttg-q-sub">Nghĩa: ' + esc(w.m) + "</div></div>";
+        "</div>";
     }
     return '<div class="ttg-qkind">Nghe và chọn chữ đúng</div><div class="ttg-qprompt">' +
       '<button type="button" class="ttg-listen-btn" data-ttg-listen style="font-size:17px;padding:12px 26px">🔊 Nghe phát âm</button>' +
@@ -1293,7 +1457,7 @@
         var inner = q.kind === "hanzi" || q.kind === "listen"
           ? '<span class="ttg-opt-hanzi">' + esc(o.text) + "</span>"
           : esc(o.text);
-        return '<button type="button" class="ttg-opt" data-ttg-opt="' + i + '">' + inner + "</button>";
+        return '<button type="button" class="ttg-opt" data-ttg-opt="' + i + '"><span class="ttg-opt-num">' + (i + 1) + "</span>" + inner + "</button>";
       }).join("") + "</div>" +
       '<div class="ttg-feedback" id="ttgFeedback"></div>';
     var listen = $("[data-ttg-listen]", card);
@@ -1313,6 +1477,8 @@
         fill.style.width = Math.max(0, left / totalMs * 100) + "%";
         fill.classList.toggle("ttg-low", left < 5000);
       }
+      var secEl = document.getElementById("ttgTimerSec");
+      if (secEl) secEl.textContent = "⏱️ " + Math.max(0, Math.ceil(left / 1000)) + "s";
       if (left <= 0) {
         clearInterval(tick);
         if (!B.locked && !B.done) answerQuestion(-1);
@@ -1497,6 +1663,11 @@
       }
     } else {
       B.hearts -= 1;
+      /* ghi lại lỗi sai để tổng kết cuối trận (Anh Huy góp ý 2026-12-12) */
+      if (!B.mistakes.some(function (m) { return m.word === q.word; })) {
+        var rightOpt = q.options.filter(function (o) { return o.right; })[0];
+        B.mistakes.push({ word: q.word, kind: q.kind, chosen: timedOut ? null : (q.options[optIdx] ? q.options[optIdx].text : ""), right: rightOpt ? rightOpt.text : "" });
+      }
       var lostHeart = B.hearts; /* vị trí tim vừa mất (0-based) */
       monsterAttackFx(function () {
         paintBattleHud();
@@ -1621,8 +1792,23 @@
       (won ? "" : '<button type="button" class="ttg-btn ttg-btn-main" data-ttg-relearn>📖 Học lại bài</button>') +
       '<button type="button" class="ttg-btn ttg-btn-battle" data-ttg-retry>' + (won ? "⚔️ Đấu lại nâng sao" : "🔁 Đấu lại") + "</button>" +
       (finishedLevel ? "" : '<button type="button" class="ttg-btn ttg-btn-ghost" data-ttg-backmap>🗺️ Về bản đồ</button>') +
-      "</div></div></div>";
+      "</div>" +
+      (B.mistakes && B.mistakes.length
+        ? '<div class="ttg-mistakes"><h3>📝 Tổng kết lỗi sai (' + B.mistakes.length + ' từ) — ôn lại mấy từ này nhé!</h3>' +
+          B.mistakes.map(function (m) {
+            var w = m.word;
+            return '<div class="ttg-mistake"><div class="ttg-mistake-head"><span class="ttg-mistake-h">' + esc(w.h) + '</span>' +
+              '<span class="ttg-mistake-p">' + esc(w.p) + (w.v ? ' · <span class="ttc-han-viet">' + esc(w.v) + "</span>" : "") + "</span>" +
+              '<button type="button" class="ttg-listen-btn ttg-mistake-say" data-ttg-say="' + esc(w.h) + '">🔊 Nghe</button></div>' +
+              '<div class="ttg-mistake-m">' + esc(w.m) + "</div>" +
+              '<div class="ttg-mistake-line">' + (m.chosen === null ? "⏰ Bạn đã hết giờ" : "❌ Bạn đã chọn: <b>" + esc(m.chosen) + "</b>") + " · ✅ Đáp án đúng: <b>" + esc(m.right) + "</b></div></div>";
+          }).join("") + "</div>"
+        : "")  +
+      "</div></div>";
     scroll.scrollTop = 0;
+    Array.prototype.forEach.call(scroll.querySelectorAll("[data-ttg-say]"), function (b) {
+      b.addEventListener("click", function () { speakZh(b.getAttribute("data-ttg-say")); });
+    });
     if (won) { confetti(); sfxWin(); }
     if (won) {
       var boardEl = document.getElementById("ttgResultBoard");
