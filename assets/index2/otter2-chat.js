@@ -330,6 +330,7 @@ function closeChat(){
         TTC_CHAT.currentRoom.id,
         latestSeenStamp() || new Date().toISOString()
       );
+      clearRoomUnread(TTC_CHAT.currentRoom.id);
     }
 
     TTC_CHAT.roomUnread = 0;
@@ -424,12 +425,16 @@ function renderRooms(){
       "ttc-chat-room" +
       (TTC_CHAT.currentRoom?.id === room.id
         ? " active"
+        : "") +
+      (roomBangHTML(room.id)
+        ? " has-unread"
         : "");
 
     button.dataset.roomId = room.id;
 
     button.innerHTML =
-      escapeHTML(room.name);
+      escapeHTML(room.name) +
+      roomBangHTML(room.id);
 
     button.onclick = () =>
       selectRoom(room);
@@ -465,6 +470,9 @@ async function selectRoom(room){
     '<div class="ttc-chat-empty">Đang tải tin nhắn... 💬</div>';
 
   await loadMessages();
+
+  /* Nhấn vào phòng xem = đã đọc: dấu "!" của phòng tự mất. */
+  clearRoomUnread(room.id);
 
   await subscribeRealtime();
 
@@ -3597,6 +3605,82 @@ function markRoomRead(roomId, iso){
 
 }
 
+/* Số tin chưa đọc theo từng phòng (người khác gửi).
+   Phòng nào có số > 0 thì nút phòng hiện dấu "!" đỏ để
+   dễ tìm; nhấn vào phòng xem thì clearRoomUnread xóa dấu. */
+const chatRoomUnread = {};
+
+function recountChatUnread(){
+
+  let total = 0;
+
+  for(const k in chatRoomUnread){
+    total += Number(chatRoomUnread[k] || 0);
+  }
+
+  TTC_CHAT.unread = total;
+
+}
+
+function roomBangHTML(roomId){
+
+  const n =
+    Number(chatRoomUnread[String(roomId)] || 0);
+
+  const isCurrent =
+    TTC_CHAT.currentRoom &&
+    String(TTC_CHAT.currentRoom.id) === String(roomId);
+
+  if(n > 0 && !isCurrent){
+    return '<span class="ttc-chat-room-bang" aria-label="Có tin nhắn mới">!</span>';
+  }
+
+  return "";
+
+}
+
+function paintRoomUnreadMarks(){
+
+  if(!roomList) return;
+
+  roomList
+    .querySelectorAll(".ttc-chat-room")
+    .forEach(function(btn){
+
+      const want = roomBangHTML(btn.dataset.roomId);
+
+      const existing =
+        btn.querySelector(".ttc-chat-room-bang");
+
+      if(want && !existing){
+        btn.insertAdjacentHTML("beforeend", want);
+        btn.classList.add("has-unread");
+      }else if(!want && existing){
+        existing.remove();
+        btn.classList.remove("has-unread");
+      }
+
+    });
+
+}
+
+function clearRoomUnread(roomId){
+
+  if(roomId == null) return;
+
+  const key = String(roomId);
+
+  if(chatRoomUnread[key]){
+    delete chatRoomUnread[key];
+    recountChatUnread();
+  }
+
+  paintRoomUnreadMarks();
+  syncNavChatBadge();
+
+}
+
+
 function markAllRoomsRead(){
 
   const uid = chatCurrentUserId();
@@ -3678,10 +3762,18 @@ function hideChatNotification(){
 
   if(dot) dot.classList.remove("show");
 
-  /* Mở chat = đã xem: ghi mốc đã đọc bền vững cho mọi phòng
-     và xóa badge. */
-  markAllRoomsRead();
-  TTC_CHAT.unread = 0;
+  /* Mở chat: chỉ phòng đang xem được coi là đã đọc.
+     Phòng khác còn tin chưa đọc giữ dấu "!" để dễ tìm,
+     nhấn vào phòng đó xem thì dấu tự mất. Badge trên
+     nút Chat tự ẩn khi khung chat đang mở. */
+  if(TTC_CHAT.currentRoom){
+    markRoomRead(
+      TTC_CHAT.currentRoom.id,
+      latestSeenStamp() || new Date().toISOString()
+    );
+    clearRoomUnread(TTC_CHAT.currentRoom.id);
+  }
+
   TTC_CHAT.roomUnread = 0;
   syncNavChatBadge();
 
@@ -3805,11 +3897,10 @@ async function startChatNotificationWatcher(){
     const tick =
       async () => {
 
-        /* Chat đang mở: room handler lo tin trong khung;
-           mốc các phòng khác giữ nguyên để đóng chat xong
-           vẫn đếm được tin đến trong lúc chat mở. */
-        if(ticking ||
-           chat.classList.contains("ttc-chat-open")){
+        /* Chat đang mở vẫn quét các phòng KHÁC để gắn dấu
+           "!" ngay trong lúc đang chat; riêng phòng đang
+           xem do room handler lo (bỏ qua ở vòng lặp dưới). */
+        if(ticking){
           return;
         }
 
@@ -3827,6 +3918,12 @@ async function startChatNotificationWatcher(){
               if(!chatWatcherStamps[roomId]){
                 chatWatcherStamps[roomId] =
                   new Date().toISOString();
+                continue;
+              }
+
+              if(chat.classList.contains("ttc-chat-open") &&
+                 TTC_CHAT.currentRoom &&
+                 String(TTC_CHAT.currentRoom.id) === roomId){
                 continue;
               }
 
@@ -3849,10 +3946,12 @@ async function startChatNotificationWatcher(){
 
               }
 
-              /* Người dùng vừa mở chat trong lúc đang tải:
-                 openChat đã xóa badge + ghi mốc đã đọc,
-                 không cộng số cũ quay lại nữa. */
-              if(chat.classList.contains("ttc-chat-open")){
+              /* Người dùng vừa chuyển sang xem chính phòng
+                 này trong lúc đang tải: tin sẽ được room
+                 handler nạp + ghi mốc đã đọc, không gắn "!". */
+              if(chat.classList.contains("ttc-chat-open") &&
+                 TTC_CHAT.currentRoom &&
+                 String(TTC_CHAT.currentRoom.id) === roomId){
                 continue;
               }
 
@@ -3864,11 +3963,15 @@ async function startChatNotificationWatcher(){
 
               if(fromOthers.length){
 
-                TTC_CHAT.unread =
-                  Number(TTC_CHAT.unread || 0) +
+                chatRoomUnread[roomId] =
+                  Number(chatRoomUnread[roomId] || 0) +
                   fromOthers.length;
 
+                recountChatUnread();
+
                 showChatNotification();
+
+                paintRoomUnreadMarks();
 
               }
 
