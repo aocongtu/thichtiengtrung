@@ -116,6 +116,12 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
     const KEY_DIRECTION =
       "ttc_example_auto_v2_direction";
 
+    const KEY_PINYIN =
+      "ttc_example_auto_v2_pinyin";
+
+    const KEY_MEANING =
+      "ttc_example_auto_v2_meaning";
+
 
     function indexKey(hsk){
 
@@ -169,9 +175,14 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
      * dòng pinyin trước đây; nút gạt chỉ đổi biến này.
      */
 
-    let pinyinOn = true;
+    /* Ghi nhớ lựa chọn của học viên: tắt pinyin/nghĩa
+       để tự kiểm tra thì lần sau mở lại vẫn tắt. */
 
-    let meaningOn = true;
+    let pinyinOn =
+      localStorage.getItem(KEY_PINYIN) !== "0";
+
+    let meaningOn =
+      localStorage.getItem(KEY_MEANING) !== "0";
 
 
     /*
@@ -1619,6 +1630,13 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
 
           pinyinOn = !pinyinOn;
 
+          try{
+            localStorage.setItem(
+              KEY_PINYIN,
+              pinyinOn ? "1" : "0"
+            );
+          }catch(e){}
+
           updatePinyinToggle();
 
           render();
@@ -1667,6 +1685,13 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
         function(){
 
           meaningOn = !meaningOn;
+
+          try{
+            localStorage.setItem(
+              KEY_MEANING,
+              meaningOn ? "1" : "0"
+            );
+          }catch(e){}
 
           if(meaningOn){
 
