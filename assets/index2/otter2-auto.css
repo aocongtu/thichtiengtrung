@@ -38,7 +38,7 @@
   white-space:nowrap;
 }
 
-#autoLearningPinyin[hidden],#ttcEA2Pinyin[hidden]{display:none !important;}
+#autoLearningPinyin[hidden],#ttcEA2Pinyin[hidden],#autoLearningMeaning[hidden],#ttcEA2Meaning[hidden]{display:none !important;}
 
 @media(max-width:600px){
   .auto-learning{padding:14px;}
