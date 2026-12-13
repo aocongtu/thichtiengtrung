@@ -93,6 +93,9 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
     const pinyinToggle =
       $("ttcEA2PinyinToggle");
 
+    const meaningToggle =
+      $("ttcEA2MeaningToggle");
+
     const collapseToggle =
       $("ttcEA2CollapseToggle");
 
@@ -167,6 +170,8 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
      */
 
     let pinyinOn = true;
+
+    let meaningOn = true;
 
 
     /*
@@ -471,7 +476,7 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
 
 
       meaning.textContent =
-        showMeaning
+        (showMeaning && meaningOn)
           ? String(
               w.exampleMeaning || ""
             )
@@ -1625,6 +1630,61 @@ if(window.__OTTER2_AUTO_EA2__) return; window.__OTTER2_AUTO_EA2__=true;
 
 
     updatePinyinToggle();
+
+
+    /* =======================================================
+       🇻🇳 NGHĨA TIẾNG VIỆT — NÚT BẬT/TẮT TRÊN TOPBAR
+       (Anh Huy yêu cầu 2026-12-13: nút nghĩa ở phía phải,
+       đối diện nút pinyin; mặc định MỞ. Bật lại thì hiện
+       nghĩa ngay, tắt thì ẩn dòng nghĩa.)
+       ======================================================= */
+
+    function updateMeaningToggle(){
+
+      if(!meaningToggle){
+
+        return;
+
+      }
+
+      meaningToggle.setAttribute(
+        "aria-pressed",
+        meaningOn ? "true" : "false"
+      );
+
+      meaningToggle.textContent =
+        meaningOn
+          ? "nghĩa：mở"
+          : "nghĩa：đóng";
+
+    }
+
+
+    if(meaningToggle){
+
+      meaningToggle.addEventListener(
+        "click",
+        function(){
+
+          meaningOn = !meaningOn;
+
+          if(meaningOn){
+
+            showMeaning = true;
+
+          }
+
+          updateMeaningToggle();
+
+          render();
+
+        }
+      );
+
+    }
+
+
+    updateMeaningToggle();
 
 
     /* =======================================================
