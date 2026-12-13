@@ -28,7 +28,7 @@
   <link rel="stylesheet" href="assets/index2/otter2-aichat.css" />
   <link rel="stylesheet" href="assets/index2/otter2-theme.css" />
   <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=1" />
-  <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=1" />
+  <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=2" />
 <style id="otter2-css">
     :root{
       --otter2-red:#F97316;
@@ -4605,10 +4605,10 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/otter2-practice-typing.js"></script>
   <script defer src="assets/index2/otter2-practice-match.js"></script>
   <script defer src="assets/index2/otter2-practice-reflex.js"></script>
-  <script defer src="assets/index2/otter2-auto-shells.js?v=1"></script>
+  <script defer src="assets/index2/otter2-auto-shells.js?v=2"></script>
   <script defer src="assets/index2/otter2-auto.js"></script>
-  <script defer src="assets/index2/otter2-auto-vocab.js?v=1"></script>
-  <script defer src="assets/index2/otter2-auto-example.js?v=1"></script>
+  <script defer src="assets/index2/otter2-auto-vocab.js?v=2"></script>
+  <script defer src="assets/index2/otter2-auto-example.js?v=2"></script>
   <script defer src="assets/index2/otter2-push.js?v=2"></script>
 
   <!-- ========== OTTER2 LEARN4 + GRAMMAR EMBEDDED ========== -->
@@ -24730,6 +24730,7 @@ body #ttcExampleAutoV2.otter2-auto-fs-open{
 }
 #autoLearning.otter2-auto-fs-open .ttc-auto-pinyin-toggle,
 #autoLearning.otter2-auto-fs-open .ttc-auto-collapse-toggle,
+#autoLearning.otter2-auto-fs-open .ttc-auto-meaning-toggle,
 #ttcExampleAutoV2.otter2-auto-fs-open .ea2-top-toggle{
   border-radius:999px !important;
   min-height:38px !important;
@@ -24748,6 +24749,14 @@ body #ttcExampleAutoV2.otter2-auto-fs-open{
 #autoLearning.otter2-auto-fs-open .ttc-auto-pinyin-toggle{
   position:absolute !important;
   left:0 !important;
+  top:50% !important;
+  transform:translateY(-50%) !important;
+}
+/* nút nghĩa (2026-12-13): ghim sát phải, đối diện nút pinyin —
+   class riêng để không bị rule ghim-trái của pinyin kéo theo */
+#autoLearning.otter2-auto-fs-open .ttc-auto-meaning-toggle{
+  position:absolute !important;
+  right:0 !important;
   top:50% !important;
   transform:translateY(-50%) !important;
 }
@@ -24915,6 +24924,13 @@ body #ttcExampleAutoV2.otter2-auto-fs-open{
 #ttcExampleAutoV2.otter2-auto-fs-open #ttcEA2PinyinToggle{
   position:absolute !important;
   left:0 !important;
+  top:50% !important;
+  transform:translateY(-50%) !important;
+}
+/* nút nghĩa câu ví dụ (2026-12-13): ghim sát phải, đối diện pinyin */
+#ttcExampleAutoV2.otter2-auto-fs-open #ttcEA2MeaningToggle{
+  position:absolute !important;
+  right:0 !important;
   top:50% !important;
   transform:translateY(-50%) !important;
 }
