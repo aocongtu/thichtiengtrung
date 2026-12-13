@@ -25,7 +25,7 @@
   margin-bottom:15px;
 }
 
-.ttc-auto-pinyin-toggle,.ttc-auto-collapse-toggle{
+.ttc-auto-pinyin-toggle,.ttc-auto-collapse-toggle,.ttc-auto-meaning-toggle{
   flex:0 0 auto;
   min-height:34px;
   padding:6px 9px !important;
@@ -44,7 +44,7 @@
   .auto-learning{padding:14px;}
   .ttc-auto-topbar{gap:5px;}
   .auto-learning h2{font-size:17px;}
-  .ttc-auto-pinyin-toggle,.ttc-auto-collapse-toggle{padding:6px 7px !important;font-size:11px !important;}
+  .ttc-auto-pinyin-toggle,.ttc-auto-collapse-toggle,.ttc-auto-meaning-toggle{padding:6px 7px !important;font-size:11px !important;}
 }
 
 .auto-learning-word{
