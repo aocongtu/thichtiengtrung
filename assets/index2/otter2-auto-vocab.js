@@ -305,7 +305,10 @@ let autoLearningDirection =
    báo 2026-12-03 ("lỗi bật pin như đợt trước"). Mặc
    định MỞ, khớp cách render vẫn luôn hiện pinyin.
    ========================================================= */
-let autoLearningPinyinOn = true;
+/* Ghi nhớ lựa chọn của học viên: tắt pinyin để tự
+   kiểm tra trí nhớ thì lần sau mở lại vẫn tắt. */
+let autoLearningPinyinOn =
+  localStorage.getItem("ttc_auto_learning_pinyin") !== "0";
 
 /* =========================================================
    🇻🇳 NGHĨA TIẾNG VIỆT — NÚT BẬT/TẮT TRÊN TOPBAR
@@ -313,7 +316,10 @@ let autoLearningPinyinOn = true;
    đối diện nút pinyin — soi gương cách nút pinyin hoạt
    động; mặc định MỞ.)
    ========================================================= */
-let autoLearningMeaningOn = true;
+/* Ghi nhớ lựa chọn: ẩn nghĩa để tự đoán thì lần sau
+   mở lại vẫn ẩn, học viên không phải tắt lại mỗi lần. */
+let autoLearningMeaningOn =
+  localStorage.getItem("ttc_auto_learning_meaning") !== "0";
 
 function syncAutoLearningMeaningToggle(){
   const btn =
@@ -334,6 +340,12 @@ function syncAutoLearningMeaningToggle(){
       btn.dataset.ttcMeaningBound = "1";
       btn.addEventListener("click", function(){
         autoLearningMeaningOn = !autoLearningMeaningOn;
+        try{
+          localStorage.setItem(
+            "ttc_auto_learning_meaning",
+            autoLearningMeaningOn ? "1" : "0"
+          );
+        }catch(e){}
         syncAutoLearningMeaningToggle();
       });
     }
@@ -359,6 +371,12 @@ function syncAutoLearningPinyinToggle(){
       btn.dataset.ttcPinyinBound = "1";
       btn.addEventListener("click", function(){
         autoLearningPinyinOn = !autoLearningPinyinOn;
+        try{
+          localStorage.setItem(
+            "ttc_auto_learning_pinyin",
+            autoLearningPinyinOn ? "1" : "0"
+          );
+        }catch(e){}
         syncAutoLearningPinyinToggle();
       });
     }
