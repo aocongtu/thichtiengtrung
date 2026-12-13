@@ -48,8 +48,9 @@
        một lát") luôn hiện đủ và bấm được, launcher vẫn nguyên vẹn bên dưới
        panel; đóng panel thì mọi thứ như cũ. */
     var css = [
-      ".guide-roam{position:fixed;left:0;top:0;z-index:90;width:94px;pointer-events:none;will-change:transform;transition:opacity .25s ease}",
-      "@media (max-width:720px){.guide-roam{width:55px}}",
+      /* KÍCH THƯỚC BÉ KHÔNG ĐỔI THEO ZOOM (chủ web dặn 2026-12-13): bé + bong bóng đo bằng vmin/em thay vì px/rem — zoom trình duyệt (Ctrl+/−) thu viewport CSS nên kích thước vật lý giữ nguyên; pinch-zoom được JS bù bằng counter-scale trong applyPos(). font-size của .guide-roam là gốc em cho toàn bộ cụm bé (badge, bóng, bụi, bong bóng). */
+      ".guide-roam{position:fixed;left:0;top:0;z-index:90;width:10vmin;font-size:1.35vmin;transform-origin:50% 100%;pointer-events:none;will-change:transform;transition:opacity .25s ease}",
+      "@media (max-width:720px){.guide-roam{width:14vmin;font-size:3.44vmin}}",
       ".guide-roam.guide-scrolling{opacity:.45}",
       ".guide-roam.guide-scrolling .guide-otter{scale:.85}",
       "@media (max-width:720px){.guide-roam.guide-scrolling .guide-otter{scale:.8}}",
@@ -58,26 +59,26 @@
       "@media (max-width:720px){.guide-otter{scale:1}}",
       ".guide-otter .guide-body{display:block;position:relative;transform-origin:50% 92%;animation:guideOtterIdle 2.6s ease-in-out infinite}",
       ".guide-otter.guide-face-left .guide-body{scale:-1 1}",
-      ".guide-otter img{width:100%;height:auto;display:block;filter:drop-shadow(0 5px 8px rgba(25,25,33,.28))}",
-      ".guide-otter-shadow{position:absolute;left:15%;right:15%;bottom:-5px;height:12px;border-radius:50%;background:rgba(25,25,33,.20);filter:blur(3px);pointer-events:none}",
-      ".guide-otter .guide-badge{position:absolute;top:2px;right:6px;min-width:25px;height:25px;padding:0 6px;border-radius:999px;background:#d63a2f;color:#fff;font-size:.8rem;font-weight:800;display:grid;place-items:center;border:2px solid #fff;z-index:2}",
+      ".guide-otter img{width:100%;height:auto;display:block;filter:drop-shadow(0 .37em .6em rgba(25,25,33,.28))}",
+      ".guide-otter-shadow{position:absolute;left:15%;right:15%;bottom:-.37em;height:.9em;border-radius:50%;background:rgba(25,25,33,.20);filter:blur(.22em);pointer-events:none}",
+      ".guide-otter .guide-badge{position:absolute;top:.15em;right:.45em;min-width:1.86em;height:1.86em;padding:0 .45em;border-radius:999px;background:#d63a2f;color:#fff;font-size:.95em;font-weight:800;display:grid;place-items:center;border:.15em solid #fff;z-index:2}",
       ".guide-roam.guide-is-running .guide-body{animation:guideOtterRun .26s ease-in-out infinite}",
       ".guide-roam.guide-is-jumping .guide-body{animation:guideOtterJump .62s ease}",
-      "@keyframes guideOtterIdle{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-4px) rotate(-1.2deg)}}",
-      "@keyframes guideOtterRun{0%,100%{transform:translateY(0) rotate(-3.5deg)}50%{transform:translateY(-10px) rotate(3.5deg)}}",
-      "@keyframes guideOtterJump{0%{transform:translateY(0)}35%{transform:translateY(-30px) rotate(-4deg)}70%{transform:translateY(0)}85%{transform:translateY(-9px)}100%{transform:translateY(0)}}",
-      ".guide-dust{position:absolute;bottom:0;left:8px;width:10px;height:10px;border-radius:50%;background:#8a877e;opacity:0;pointer-events:none}",
-      ".guide-dust.guide-d2{left:26px}.guide-dust.guide-d3{left:44px}",
+      "@keyframes guideOtterIdle{0%,100%{transform:translateY(0) rotate(0deg)}50%{transform:translateY(-.3em) rotate(-1.2deg)}}",
+      "@keyframes guideOtterRun{0%,100%{transform:translateY(0) rotate(-3.5deg)}50%{transform:translateY(-.75em) rotate(3.5deg)}}",
+      "@keyframes guideOtterJump{0%{transform:translateY(0)}35%{transform:translateY(-2.24em) rotate(-4deg)}70%{transform:translateY(0)}85%{transform:translateY(-.67em)}100%{transform:translateY(0)}}",
+      ".guide-dust{position:absolute;bottom:0;left:.6em;width:.75em;height:.75em;border-radius:50%;background:#8a877e;opacity:0;pointer-events:none}",
+      ".guide-dust.guide-d2{left:1.94em}.guide-dust.guide-d3{left:3.28em}",
       ".guide-roam.guide-is-running .guide-dust{animation:guideDustPuff .38s linear infinite}",
       ".guide-roam.guide-is-running .guide-dust.guide-d2{animation-delay:.13s}",
       ".guide-roam.guide-is-running .guide-dust.guide-d3{animation-delay:.25s}",
-      "@keyframes guideDustPuff{0%{opacity:.45;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-18px,-14px) scale(1.6)}}",
-      ".guide-bubble{position:absolute;bottom:calc(100% + 12px);right:-4px;width:238px;max-width:78vw;background:#fff;border:1px solid #e3e0d8;border-radius:16px 16px 4px 16px;box-shadow:0 14px 40px rgba(25,25,33,.22);padding:11px 32px 11px 13px;pointer-events:auto;color:#23222b}",
+      "@keyframes guideDustPuff{0%{opacity:.45;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-1.34em,-1.04em) scale(1.6)}}",
+      ".guide-bubble{position:absolute;bottom:calc(100% + .9em);right:-.3em;width:17.8em;max-width:78vw;background:#fff;border:1px solid #e3e0d8;border-radius:1.2em 1.2em .3em 1.2em;box-shadow:0 1.04em 3em rgba(25,25,33,.22);padding:.82em 2.4em .82em .97em;pointer-events:auto;color:#23222b}",
       ".guide-bubble[hidden]{display:none}",
-      ".guide-roam.guide-bubble-left .guide-bubble{border-radius:16px 16px 16px 4px}",
-      ".guide-bubble p{margin:0;font-size:.84rem;font-weight:600;line-height:1.5}",
-      ".guide-bubble .guide-hint{display:block;margin-top:5px;font-size:.72rem;font-weight:700;color:#d63a2f}",
-      ".guide-bubble-x{position:absolute;top:2px;right:4px;border:0;background:transparent;color:#8a877e;font-size:.95rem;line-height:1;min-height:2rem;width:2rem;padding:0;cursor:pointer}",
+      ".guide-roam.guide-bubble-left .guide-bubble{border-radius:1.2em 1.2em 1.2em .3em}",
+      ".guide-bubble p{margin:0;font-size:1em;font-weight:600;line-height:1.5}",
+      ".guide-bubble .guide-hint{display:block;margin-top:.37em;font-size:.86em;font-weight:700;color:#d63a2f}",
+      ".guide-bubble-x{position:absolute;top:.15em;right:.3em;border:0;background:transparent;color:#8a877e;font-size:1.13em;line-height:1;min-height:2.4em;width:2.4em;padding:0;cursor:pointer}",
       ".guide-wrap{position:fixed;right:16px;bottom:calc(80px + env(safe-area-inset-bottom,0px));z-index:95;pointer-events:none}",
       ".guide-panel{pointer-events:auto;width:min(336px,calc(100vw - 24px));max-height:calc(100vh - 176px - env(safe-area-inset-bottom,0px));overflow-y:auto;background:#fff;border:1px solid #e3e0d8;border-radius:20px;box-shadow:0 18px 50px rgba(25,25,33,.25);padding:16px;color:#23222b}",
       ".guide-panel[hidden]{display:none}",
@@ -824,10 +825,35 @@
         } catch (eTk) {}
         return 4;
       }
-      var m = window.innerWidth <= 720 ? 8 : 12; return Math.max(6, window.innerHeight - roamH() - m);
+      /* Neo đáy phải né thanh điều hướng dưới trên điện thoại: đo chiều cao
+         thật của #ttcShellBottomBar (56px + safe-area) rồi cộng vào lề, để bé
+         đứng TRÊN thanh điều hướng thay vì đè lên mục "Hỏi Bé" (phát hiện
+         khi kiểm chứng 2026-12-13). Thanh ẩn (desktop) -> cao 0, giữ lề cũ. */
+      var bbH = 0;
+      try {
+        var bb = document.getElementById("ttcShellBottomBar");
+        if (bb) { var br = bb.getBoundingClientRect(); if (br && br.height > 0) bbH = Math.round(br.height); }
+      } catch (eBB) {}
+      var m = (window.innerWidth <= 720 ? 8 : 12) + bbH; return Math.max(6, window.innerHeight - roamH() - m);
     }
     function dockX(side) { return side === "left" ? 12 : Math.max(8, window.innerWidth - roamW() - 14); }
-    function applyPos() { roam.style.transform = "translate(" + pos.x + "px," + pos.y + "px)"; }
+    /* Bù pinch-zoom: khi người dùng chụm phóng to (visualViewport.scale > 1),
+       thu cụm bé theo nghịch đảo tỉ lệ để kích thước vật lý của bé + bong bóng
+       giữ nguyên; transform-origin 50% 100% (chân bé) nên chân bé đứng yên tại
+       vị trí layout. Zoom Ctrl+/− không đổi visualViewport.scale — phần đó đã
+       được CSS vmin/em lo. offsetWidth/offsetHeight không đổi theo transform
+       nên mọi phép đo di chuyển/bong bóng vẫn đúng trong hệ layout px. */
+    var pinchK = 1;
+    function applyPos() { roam.style.transform = "translate(" + pos.x + "px," + pos.y + "px) scale(" + pinchK + ")"; }
+    if (window.visualViewport) {
+      var onVVZoom = function () {
+        var sc = window.visualViewport.scale || 1;
+        var k = sc > 0 ? 1 / sc : 1;
+        if (Math.abs(k - pinchK) > 0.001) { pinchK = k; applyPos(); placeBubble(); }
+      };
+      window.visualViewport.addEventListener("resize", onVVZoom);
+      window.visualViewport.addEventListener("scroll", onVVZoom);
+    }
     function setFace(dx) {
       if (dx < -4) otterBtn.classList.add("guide-face-left");
       else if (dx > 4) otterBtn.classList.remove("guide-face-left");
@@ -2393,32 +2419,32 @@
       var zoneStyle = document.createElement("style");
       zoneStyle.id = "guide-zone-style";
       zoneStyle.textContent =
-        "[data-guide-root].guide-zone-auto .guide-roam{z-index:200050 !important;width:70px}" +
+        "[data-guide-root].guide-zone-auto .guide-roam{z-index:200050 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-auto .guide-wrap{z-index:200051 !important}" +
         "[data-guide-root].guide-zone-auto .guide-restore{z-index:200050 !important}" +
         "[data-guide-root].guide-zone-auto .guide-spot-overlay{z-index:200049 !important}" +
-        "[data-guide-root].guide-zone-ach .guide-roam{z-index:1000070 !important;width:70px}" +
+        "[data-guide-root].guide-zone-ach .guide-roam{z-index:1000070 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-ach .guide-wrap{z-index:1000071 !important}" +
         "[data-guide-root].guide-zone-ach .guide-restore{z-index:1000070 !important}" +
         "[data-guide-root].guide-zone-ach .guide-spot-overlay{z-index:1000069 !important}" +
-        "[data-guide-root].guide-zone-write .guide-roam{z-index:100010 !important;width:70px}" +
+        "[data-guide-root].guide-zone-write .guide-roam{z-index:100010 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-write .guide-wrap{z-index:100011 !important}" +
         "[data-guide-root].guide-zone-write .guide-restore{z-index:100010 !important}" +
         "[data-guide-root].guide-zone-write .guide-spot-overlay{z-index:100009 !important}" +
-        "[data-guide-root].guide-zone-exam .guide-roam{z-index:1000210 !important;width:70px}" +
+        "[data-guide-root].guide-zone-exam .guide-roam{z-index:1000210 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-exam .guide-wrap{z-index:1000211 !important}" +
         "[data-guide-root].guide-zone-exam .guide-restore{z-index:1000210 !important}" +
         "[data-guide-root].guide-zone-exam .guide-spot-overlay{z-index:1000209 !important}" +
-        "[data-guide-root].guide-zone-story .guide-roam{z-index:1000212 !important;width:70px}" +
+        "[data-guide-root].guide-zone-story .guide-roam{z-index:1000212 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-story .guide-wrap{z-index:1000213 !important}" +
         "[data-guide-root].guide-zone-story .guide-restore{z-index:1000212 !important}" +
         "[data-guide-root].guide-zone-story .guide-spot-overlay{z-index:1000211 !important}" +
-        "[data-guide-root].guide-zone-vocab .guide-roam{z-index:12100 !important;width:70px}" +
+        "[data-guide-root].guide-zone-vocab .guide-roam{z-index:12100 !important;width:7.5vmin}" +
         "[data-guide-root].guide-zone-vocab .guide-wrap{z-index:12101 !important}" +
         "[data-guide-root].guide-zone-vocab .guide-restore{z-index:12100 !important}" +
         "[data-guide-root].guide-zone-vocab .guide-spot-overlay{z-index:12099 !important}" +
         "@media (max-width:720px){" +
-        "[data-guide-root].guide-zone-auto .guide-roam,[data-guide-root].guide-zone-ach .guide-roam,[data-guide-root].guide-zone-write .guide-roam,[data-guide-root].guide-zone-exam .guide-roam,[data-guide-root].guide-zone-story .guide-roam,[data-guide-root].guide-zone-vocab .guide-roam{width:59px}}" +
+        "[data-guide-root].guide-zone-auto .guide-roam,[data-guide-root].guide-zone-ach .guide-roam,[data-guide-root].guide-zone-write .guide-roam,[data-guide-root].guide-zone-exam .guide-roam,[data-guide-root].guide-zone-story .guide-roam,[data-guide-root].guide-zone-vocab .guide-roam{width:15vmin}}" +
         /* Roaming trong zone đưa bé lên gần mép trên được: bong bóng lật
            XUỐNG dưới bé (placeBubble gắn .guide-bubble-below) — cùng kiểu
            với rule fs của lộ trình trong #guide-fs-style. */
@@ -2623,13 +2649,13 @@
       var fsStyle = document.createElement("style");
       fsStyle.id = "guide-fs-style";
       fsStyle.textContent =
-        "body.ttc-path-fs-lock .guide-roam{z-index:2147483000 !important;width:70px}" +
+        "body.ttc-path-fs-lock .guide-roam{z-index:2147483000 !important;width:7.5vmin}" +
         "body.ttc-path-fs-lock .guide-wrap{z-index:2147483001 !important}" +
         "body.ttc-path-fs-lock .guide-restore{z-index:2147483000 !important}" +
         "body.ttc-path-fs-lock .guide-spot-overlay{z-index:2147482999 !important}" +
-        "body.ttc-path-fs-lock .guide-bubble{bottom:auto;top:calc(100% + 10px);border-radius:16px 4px 16px 16px}" +
-        "body.ttc-path-fs-lock .guide-roam.guide-bubble-left .guide-bubble{border-radius:4px 16px 16px 16px}" +
-        "@media (max-width:720px){body.ttc-path-fs-lock .guide-roam{width:59px}}";
+        "body.ttc-path-fs-lock .guide-bubble{bottom:auto;top:calc(100% + .75em);border-radius:1.2em .3em 1.2em 1.2em}" +
+        "body.ttc-path-fs-lock .guide-roam.guide-bubble-left .guide-bubble{border-radius:.3em 1.2em 1.2em 1.2em}" +
+        "@media (max-width:720px){body.ttc-path-fs-lock .guide-roam{width:15vmin}}";
       document.head.appendChild(fsStyle);
       var wasFs = false;
       setInterval(function () {
