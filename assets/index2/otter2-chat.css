@@ -200,6 +200,12 @@
   font-weight:700;
 }
 
+.ttc-chat-room{position:relative}
+.ttc-chat-room.has-unread{font-weight:700;padding-right:32px}
+.ttc-chat-room-bang{position:absolute;right:8px;top:50%;transform:translateY(-50%);width:18px;height:18px;border-radius:50%;background:#e11d48;color:#fff;font-size:12px;font-weight:800;line-height:1;display:inline-flex;align-items:center;justify-content:center;box-shadow:0 1px 4px rgba(225,29,72,.45);animation:ttcChatBangPulse 1.6s ease-in-out infinite}
+@keyframes ttcChatBangPulse{0%,100%{transform:translateY(-50%) scale(1)}50%{transform:translateY(-50%) scale(1.18)}}
+@media (prefers-reduced-motion: reduce){.ttc-chat-room-bang{animation:none}}
+
 .ttc-chat-room small{
   display:block;
   color:var(--ttc-muted);
