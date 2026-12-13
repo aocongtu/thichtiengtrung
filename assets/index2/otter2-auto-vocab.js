@@ -307,6 +307,39 @@ let autoLearningDirection =
    ========================================================= */
 let autoLearningPinyinOn = true;
 
+/* =========================================================
+   🇻🇳 NGHĨA TIẾNG VIỆT — NÚT BẬT/TẮT TRÊN TOPBAR
+   (Anh Huy yêu cầu 2026-12-13: nút nghĩa ở phía phải,
+   đối diện nút pinyin — soi gương cách nút pinyin hoạt
+   động; mặc định MỞ.)
+   ========================================================= */
+let autoLearningMeaningOn = true;
+
+function syncAutoLearningMeaningToggle(){
+  const btn =
+    document.getElementById("autoLearningMeaningToggle");
+  const meaningEl =
+    document.getElementById("autoLearningMeaning");
+  if(meaningEl){
+    meaningEl.hidden = !autoLearningMeaningOn;
+  }
+  if(btn){
+    btn.setAttribute(
+      "aria-pressed",
+      autoLearningMeaningOn ? "true" : "false"
+    );
+    btn.textContent =
+      autoLearningMeaningOn ? "nghĩa：mở" : "nghĩa：đóng";
+    if(!btn.dataset.ttcMeaningBound){
+      btn.dataset.ttcMeaningBound = "1";
+      btn.addEventListener("click", function(){
+        autoLearningMeaningOn = !autoLearningMeaningOn;
+        syncAutoLearningMeaningToggle();
+      });
+    }
+  }
+}
+
 function syncAutoLearningPinyinToggle(){
   const btn =
     document.getElementById("autoLearningPinyinToggle");
@@ -1497,6 +1530,7 @@ function initAutoLearning(){
   loadAutoLearningPosition();
   renderAutoLearningWord();
   syncAutoLearningPinyinToggle();
+  syncAutoLearningMeaningToggle();
   updateAutoLearningDirectionButton();
 }
 
