@@ -261,15 +261,12 @@
   function sfxWin() {
     if (sfxMuted()) return;
     try {
-      var a = new Audio("assets/index2/sfx/ttc-applause.mp3");
+      var a = new Audio("assets/index2/sfx/ttc-applause-v2.mp3");
       a.volume = 0.7; a.play().catch(function () {});
-      // vỗ tay ngắn gọn ~2,5 giây rồi tắt dần (Anh Huy góp ý 2026-12-12: đừng dài)
-      setTimeout(function () {
-        var fade = setInterval(function () {
-          a.volume = Math.max(0, a.volume - 0.1);
-          if (a.volume <= 0) { clearInterval(fade); try { a.pause(); } catch (e) {} }
-        }, 60);
-      }, 2200);
+      /* vỗ tay cắt sẵn 2,6 giây, tắt dần sẵn trong file (Anh Huy góp ý 2026-12-13:
+         trên iPhone chỉnh volume không ăn nên bản cũ kêu đủ 10 giây — cắt cứng ở file
+         và dừng thẳng bằng pause cho chắc mọi máy) */
+      setTimeout(function () { try { a.pause(); } catch (e) {} }, 2600);
     } catch (e) {}
     [523, 659, 784, 1046].forEach(function (f, i) {
       setTimeout(function () { beep(f, 0.24, "triangle", 0.09); }, i * 130);
@@ -1212,6 +1209,52 @@
   function pinyinWithTone(s) {
     return String(s || "").toLowerCase().replace(/u:/g, "ü").replace(/v/g, "ü").replace(/[^a-zà-ỹü]/g, "");
   }
+  /* âm dễ nhầm cho người học (Anh Huy 2026-12-13: câu vẫn dễ chọn — tăng bẫy âm):
+     zh/z, ch/c, sh/s, n/l, bật hơi b/p d/t g/k, vận -n/-ng, u/ü */
+  function pyToneless(p) {
+    return String(p || "").toLowerCase()
+      .replace(/[āáǎà]/g, "a").replace(/[ēéěè]/g, "e").replace(/[īíǐì]/g, "i")
+      .replace(/[ōóǒò]/g, "o").replace(/[ūúǔù]/g, "u").replace(/[ǖǘǚǜü]/g, "v")
+      .replace(/[^a-z]/g, "");
+  }
+  function pyInitial(t) { var m = t.match(/^(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])/); return m ? m[1] : ""; }
+  var CONF_INIT = { zh: "z", z: "zh", ch: "c", c: "ch", sh: "s", s: "sh", n: "l", l: "n", r: "l", b: "p", p: "b", d: "t", t: "d", g: "k", k: "g", j: "q", q: "j", x: "q" };
+  function pySyllables(t) {
+    var out = [], pos = 0, m;
+    var re = /(zh|ch|sh|[bpmfdtnlgkhjqxrzcsyw])?(iang|iong|uang|iao|ian|uai|uan|ang|eng|ong|ai|ei|ao|ou|an|en|er|ia|ie|iu|in|ing|ua|uo|ui|un|ve|van|vn|a|o|e|i|u|v)/g;
+    while ((m = re.exec(t)) !== null) {
+      if (m.index !== pos) break;
+      out.push(m[0]); pos = re.lastIndex;
+      if (pos >= t.length) break;
+    }
+    if (pos < t.length) out.push(t.slice(pos));
+    return out.filter(Boolean);
+  }
+  function syllableNear(a, b) {
+    if (a === b) return 7;
+    var ia = pyInitial(a), ib = pyInitial(b);
+    var fa = a.slice(ia.length), fb = b.slice(ib.length);
+    var s = 0;
+    if (CONF_INIT[ia] && CONF_INIT[ia] === ib) s += 3; /* cặp âm đầu dễ nhầm */
+    if (fa && fa === fb) s += 4; /* cùng vận mẫu */
+    else if (fa && fb && fa.replace(/g$/, "") === fb.replace(/g$/, "") && (fa.slice(-2) === "ng" || fb.slice(-2) === "ng")) s += 3; /* -n / -ng */
+    else if (fa && fb && fa.replace(/v/g, "u") === fb.replace(/v/g, "u")) s += 3; /* u / ü */
+    if (ia && ia === ib) s += 1.5;
+    return s;
+  }
+  function soundConfuseScore(wp, tp) {
+    var a = pyToneless(wp), b = pyToneless(tp);
+    if (!a || !b) return 0;
+    if (a === b) return 16; /* cùng âm, chỉ khác thanh điệu */
+    var sa = pySyllables(a), sb = pySyllables(b);
+    var s = 0, n = Math.min(sa.length, sb.length);
+    for (var i = 0; i < n; i++) s += syllableNear(sa[i], sb[i]);
+    if (sa.length && sb.length) s += syllableNear(sa[sa.length - 1], sb[sb.length - 1]) * 0.7; /* vần cuối */
+    if (sa.length === sb.length) s += 2; /* cùng số âm tiết */
+    return s;
+  }
+  /* họ chữ cùng thành phần biểu âm (青→清请情晴…): mặt chữ + âm đều gần nhau */
+  var PHON_GROUPS = "青清请情晴睛精|包抱饱跑炮泡|方房放防访纺|占站战沾粘|寺等持诗特待|易踢汤场扬|皮被破波坡披|尚常堂掌尝|斤新近听欣|反饭板返贩|古故估固姑苦|可何河歌哥|马妈吗码骂|巴把爸吧爬疤|白百拍怕柏伯|生姓星性胜牲|正证整政征症|工功攻红空贡|中钟种重冲肿|分份纷粉芬|交校效较胶郊|且姐借租组祖|者这着都著|京景惊影|良粮浪娘狼|羊洋样养氧|票漂飘瓢|冬终疼|永泳咏|令领冷零龄铃|昌唱倡猖|采菜彩踩睬|干赶杆汗竿|旦但担胆坦|尧浇烧晓绕|少抄炒吵妙秒|昔借错惜腊|夬决快块缺|监蓝篮览滥|扁遍编骗篇偏|曾增层赠憎|卖读续赎|亥该孩核刻咳|曷渴喝揭歇|仑论伦轮抡|圭挂桂街鞋|仓枪抢创苍|乔桥骄娇轿|兆跳桃逃挑".split("|").map(function (g) { return g.split(""); });
   /* nhóm chữ Hán nhìn giống nhau, dễ nhầm (Anh Huy góp ý 2026-12-12) — tách sẵn một lần cho nhẹ máy */
   var LOOK_GROUPS = "未末|日目曰|人入八|大太犬天夫|王玉主|买卖|听斤|午牛|千干于|己已巳|刀力|白百自|问间|喝渴|晴睛请清情|远运|进近|钱浅线|像象|候侯|冷泠|快块|坐座|作昨|哪那|吗妈|吧爸|他她它|的得地|在再|做作|戴带|订定|停庭|待代|望忘|想相|爱受|觉学|读续|话活|语五|说悦|认让|识织|谢射|课棵|试诚|诚城|词司|调周|谈炎|论伦|记纪|讲井|许午|评平|该孩|详样|误吴|谁难准|备条各|辨辩辫|燥躁澡|陪赔培|即既|拔拨|幕墓募暮|壁璧|赢嬴|微徽".split("|").map(function (g) { return g.split(""); });
   /* bản đồ đồng nghĩa ngữ nghĩa (LLM rerank 2026-12-13): entry_id -> [entry_id gần nghĩa...] */
@@ -1244,6 +1287,9 @@
     var targetLookGroups = LOOK_GROUPS.filter(function (g) {
       return g.some(function (c) { return String(word.h).indexOf(c) >= 0; });
     });
+    var targetPhonGroups = PHON_GROUPS.filter(function (g) {
+      return g.some(function (c) { return String(word.h).indexOf(c) >= 0; });
+    });
     function poolFilter(w) {
       if (w === word || !w[field] || w[field] === word[field]) return false;
       /* cùng chữ Hán (mục trùng / từ đa âm trong ngân hàng) không bao giờ làm đáp án nhiễu:
@@ -1258,7 +1304,7 @@
     /* đồng nghĩa thật sự thường nằm ở cấp khác (危险 HSK4 ~ 危急 HSK6): mượn thêm ứng viên
        từ các cấp lân cận cho câu nghĩa/chữ Hán ở mức Khó (Anh Huy: đồng nghĩa càng tốt) */
     if (S.diff === "hard" && (field === "m" || field === "h")) {
-      [level - 2, level - 1, level + 1, level + 2].forEach(function (lv) {
+      [level - 3, level - 2, level - 1, level + 1, level + 2, level + 3].forEach(function (lv) {
         if (lv >= 1 && lv <= 9) pool = pool.concat(levelWords(lv).filter(poolFilter));
       });
     }
@@ -1293,7 +1339,7 @@
     var targetIdf = idfSum(targetToks);
     var targetSegs = glossSegments(word.m);
     var scored = pool.map(function (w) {
-      var score = Math.random() * 0.6;
+      var score = Math.random() * (S.diff === "hard" ? 0.25 : 0.6);
       if (w.t && word.t && w.t === word.t) score += 3;
       if (Math.abs(String(w.h).length - String(word.h).length) === 0) score += 1.5;
       /* đáp án nhiễu khó đoán hơn (Anh Huy góp ý 2026-12-12): nghĩa gần nhau, âm gần nhau, chữ giống nhau */
@@ -1321,15 +1367,21 @@
       var ambiguous = overlap > 0.7 || segClash || segSub || (wLow && tLow && (wLow.indexOf(tLow) >= 0 || tLow.indexOf(wLow) >= 0));
       if (ambiguous) score -= 1000; /* tránh đáp án cũng đúng được — mỗi câu chỉ 1 đáp án đúng */
       else score += overlap * 90 + segBoost; /* đồng nghĩa / nghĩa tương đồng càng cao càng khó đoán */
+      var mapBonus = 0;
       if (synRank && !ambiguous && synRank[String(w.entry_id || "")] !== undefined) {
-        score += 80 - synRank[String(w.entry_id || "")] * 3; /* đồng nghĩa thật sự theo bản đồ LLM — ưu tiên cao nhất ở mức Khó */
+        mapBonus = 80 - synRank[String(w.entry_id || "")] * 3; /* đồng nghĩa thật sự theo bản đồ LLM — ưu tiên cao nhất ở mức Khó */
+        score += mapBonus;
       }
+      var sem = ambiguous ? 0 : (overlap * 90 + segBoost + mapBonus); /* điểm ngữ nghĩa thật — tách khỏi điểm loại từ/độ dài */
+      var sndRaw = soundConfuseScore(w.p, word.p);
+      var snd = sndRaw + ((pyToneless(w.p) && pyToneless(w.p) === pyToneless(word.p)) ? 10 : 0); /* điểm gần âm — mặt khó của câu pinyin/nghe */
+      var vis = 0; /* điểm gần mặt chữ — mặt khó của câu chữ Hán */
       if (field === "m") {
         var mLenRatio = Math.min(wLow.length, tLow.length) / Math.max(1, Math.max(wLow.length, tLow.length));
         score += mLenRatio * 5; /* độ dài nghĩa gần nhau — đáp án đúng không nổi bật vì dài/ngắn khác hẳn */
         if (w.t && word.t && w.t === word.t) score += 5; /* cùng loại từ */
         if (glossSegments(w.m).length === targetSegs.length) score += 3; /* cùng số đoạn nghĩa */
-        if (S.diff === "hard" && mLenRatio < 0.45) score -= 8; /* mức Khó: loại nghĩa quá ngắn/dài lệch hẳn */
+        if (S.diff === "hard" && mLenRatio < 0.5) score -= 14; /* mức Khó: loại nghĩa quá ngắn/dài lệch hẳn */
       }
       if (field === "p") {
         var wp = String(w.p || "").replace(/[^a-z]/gi, "").toLowerCase();
@@ -1342,19 +1394,28 @@
           var suf = 0; while (suf < Math.min(wp.length, tp.length) && wp.charAt(wp.length - 1 - suf) === tp.charAt(tp.length - 1 - suf)) suf++;
           score += suf * 1.2; /* cùng vận mẫu cuối */
           score -= Math.abs(wp.length - tp.length) * 0.7;
+          score += sndRaw * (S.diff === "hard" ? 1.4 : 1); /* bẫy âm đầu/vận dễ nhầm */
         }
       }
       if (field === "h") {
         var sharedChar = 0;
         String(w.h).split("").forEach(function (c) { if (String(word.h).indexOf(c) >= 0) sharedChar++; });
-        score += sharedChar * 5; /* chữ Hán có thành phần giống nhau */
-        if (String(w.h).charAt(0) === String(word.h).charAt(0)) score += 4; /* cùng chữ đầu */
+        vis += sharedChar * 5; /* chữ Hán có thành phần giống nhau */
+        if (String(w.h).charAt(0) === String(word.h).charAt(0)) vis += 4; /* cùng chữ đầu */
         /* chữ nhìn giống nhau (cặp dễ nhầm kinh điển) — Anh Huy góp ý 2026-12-12 */
         targetLookGroups.forEach(function (g) {
-          if (g.some(function (c) { return String(w.h).indexOf(c) >= 0; })) score += 7;
+          if (g.some(function (c) { return String(w.h).indexOf(c) >= 0; })) vis += 7;
         });
+        /* họ biểu âm: chữ cùng thành phần đọc (清/请/情…) — mặt chữ và âm đều gần */
+        var phonHit = 0;
+        targetPhonGroups.forEach(function (g) {
+          if (g.some(function (c) { return String(w.h).indexOf(c) >= 0; })) phonHit++;
+        });
+        vis += Math.min(18, phonHit * 9);
+        if (String(w.h).length > 1 && String(word.h).length > 1 && String(w.h).charAt(1) === String(word.h).charAt(1)) vis += 3; /* cùng chữ thứ hai */
+        score += vis;
         /* đồng nghĩa / nghĩa gần nhau càng tốt (Anh Huy 2026-12-12) */
-        if (!ambiguous) score += overlap * 10;
+        if (!ambiguous) score += overlap * 20 + segBoost * 0.5; /* mặt chữ gần + nghĩa gần — khó chọn gấp đôi */
         var wv = String(w.v || "").toLowerCase(), tv = String(word.v || "").toLowerCase();
         if (wv && tv && wv.charAt(0) === tv.charAt(0)) score += 1.5;
       }
@@ -1369,9 +1430,10 @@
           var lsuf = 0; while (lsuf < Math.min(lp.length, ltp.length) && lp.charAt(lp.length - 1 - lsuf) === ltp.charAt(ltp.length - 1 - lsuf)) lsuf++;
           score += lsuf * 1.1;
           score -= Math.abs(lp.length - ltp.length) * 0.7;
+          score += sndRaw * (S.diff === "hard" ? 1.4 : 1); /* bẫy âm đầu/vận dễ nhầm */
         }
       }
-      return { w: w, score: score, ambiguous: ambiguous };
+      return { w: w, score: score, ambiguous: ambiguous, sem: sem, snd: snd, vis: vis };
     }).sort(function (a, b) { return b.score - a.score; });
     var out = [], seen = {};
     seen[word[field]] = 1;
@@ -1393,8 +1455,27 @@
       /* mức KHÓ: MỌI loại câu (chữ Hán, pinyin, nghĩa, nghe) đều phải tương đồng với đáp án đúng
          (Anh Huy chốt 2026-12-12) — cùng số chữ + điểm tương đồng cao nhất; đủ ứng viên tương đồng
          thật sự thì loại hẳn ứng viên không giống gì */
-      var sameLen = clean.filter(function (s) { return String(s.w.h).length === String(word.h).length; });
-      var poolHard = sameLen.concat(clean.filter(function (s) { return String(s.w.h).length !== String(word.h).length; }));
+      /* đồng nghĩa thật sự đi trước: đủ ứng viên bản đồ qua cổng một-đáp-án thì chỉ dùng
+         nhóm đó; thiếu thì bản đồ đứng đầu rồi mới tới ứng viên tương đồng khác */
+      var mapClean = synRank ? clean.filter(function (s) { return synRank[String(s.w.entry_id || "")] !== undefined; }) : [];
+      var restClean = clean.filter(function (s) { return mapClean.indexOf(s) < 0; });
+      function lenEq(s) { return String(s.w.h).length === String(word.h).length; }
+      /* cùng số chữ là luật cứng (Anh Huy 2026-12-12) — đứng trên cả ưu tiên đồng nghĩa:
+         tầng 1 đồng nghĩa cùng số chữ · tầng 2 ứng viên sạch khác cùng số chữ ·
+         tầng 3 đồng nghĩa khác số chữ · tầng 4 còn lại */
+      /* tầng 2 = ứng viên khó thật theo đúng mặt của loại câu: nghĩa->ngữ nghĩa, pinyin/nghe->âm, chữ Hán->mặt chữ (+ngữ nghĩa phụ) */
+      var keyOf = kind === "listen" ? function (s) { return s.snd || 0; }
+        : field === "m" ? function (s) { return s.sem || 0; }
+        : field === "h" ? function (s) { return (s.vis || 0) + (s.sem || 0) * 0.3; }
+        : function (s) { return s.snd || 0; };
+      var semSL = restClean.filter(function (s) { return lenEq(s) && keyOf(s) > 0; }).sort(function (a, b) { return keyOf(b) - keyOf(a); });
+      var restSL = restClean.filter(function (s) { return lenEq(s) && !(keyOf(s) > 0); });
+      var semDL = restClean.filter(function (s) { return !lenEq(s) && keyOf(s) > 0; }).sort(function (a, b) { return keyOf(b) - keyOf(a); });
+      var restDL = restClean.filter(function (s) { return !lenEq(s) && !(keyOf(s) > 0); });
+      var poolHard = mapClean.filter(lenEq)
+        .concat(semSL).concat(restSL)
+        .concat(mapClean.filter(function (s) { return !lenEq(s); }))
+        .concat(semDL).concat(restDL);
       var similar = poolHard.filter(function (s) { return s.score >= 3; });
       ordered = (similar.length >= count ? similar : poolHard)
         .concat(scored.filter(function (s) { return s.ambiguous; }));
@@ -1404,7 +1485,7 @@
     /* chỉ xáo trong nhóm ứng viên gần bằng điểm cao nhất — không pha loãng độ tương đồng */
     var topScore = ordered.length ? ordered[0].score : 0;
     var win = 0;
-    while (win < ordered.length && win < count + 2 && ordered[win].score >= topScore * 0.8) win++;
+    while (win < ordered.length && win < count + 1 && ordered[win].score >= topScore * 0.9) win++;
     if (win < count) win = Math.min(ordered.length, count);
     ordered = shuffle(ordered.slice(0, win)).concat(ordered.slice(win));
     var usedSound = {};
