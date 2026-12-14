@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="assets/index2/otter2-chat.css?v=1" />
   <link rel="stylesheet" href="assets/index2/otter2-aichat.css" />
   <link rel="stylesheet" href="assets/index2/otter2-theme.css" />
-  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=4" />
+  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=7" />
   <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=2" />
 <style id="otter2-css">
     :root{
@@ -4593,7 +4593,7 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/otter2-pwa.js"></script>
   <script defer src="assets/index2/otter2-aichat-tts.js"></script>
   <script defer src="assets/index2/otter2-aichat.js"></script>
-  <script defer src="assets/index2/otter2-shell.js?v=48"></script>
+  <script defer src="assets/index2/otter2-shell.js?v=49"></script>
   <script defer src="assets/index2/otter2-readingroom.js"></script>
   <script defer src="assets/index2/otter2-vocabroom.js"></script>
   <script defer src="assets/index2/otter2-hoc-tu-vung.js?v=15"></script>
@@ -5400,6 +5400,9 @@ window.OTTER2_HSK_MANIFEST = {
   <div class="flashcard-header">
 
     <button type="button" id="flashcardPinyinToggle" class="ttc-pinyin-toggle" aria-pressed="true" onclick="toggleFlashcardPinyin()">pinyin：mở</button>
+    <button type="button" id="flashcardMeaningToggle" class="ttc-pinyin-toggle ttc-meaning-toggle" aria-pressed="true" onclick="toggleFlashcardMeaning()">nghĩa：mở</button>
+    <button type="button" id="flashcardHanVietToggle" class="ttc-pinyin-toggle" aria-pressed="true" onclick="toggleFlashcardHanViet()">hán tự：mở</button>
+    <button type="button" id="flashcardVoiceButton" class="ttc-pinyin-toggle ttc-voice-toggle" aria-haspopup="dialog" onclick="openFlashcardVoiceSystem()">🎙️ Giọng đọc</button>
 
     <div class="flashcard-title">
       🃏 FLASHCARD
@@ -5551,48 +5554,6 @@ window.OTTER2_HSK_MANIFEST = {
              📝 VÍ DỤ — ĐƯA LÊN ĐẦU MẶT SAU
              ================================================= -->
 
-        <div class="flashcard-detail-box">
-
-          <div class="flashcard-detail-title">
-            📝 VÍ DỤ
-          </div>
-
-          <div
-            id="flashcardExampleChinese"
-            class="flashcard-example-chinese"
-          >
-            —
-          </div>
-
-          <div
-            id="flashcardExamplePinyin"
-            class="flashcard-example-pinyin"
-          >
-            —
-          </div>
-
-          <div
-            id="flashcardExampleMeaning"
-            class="flashcard-example-meaning"
-          >
-            —
-          </div>
-
-          <button
-            type="button"
-            class="flashcard-example-audio"
-            onclick="playFlashcardExampleAudio()"
-          >
-            🔊 Nghe câu ví dụ
-          </button>
-
-        </div>
-
-
-        <!-- =================================================
-             🇻🇳 THÔNG TIN CƠ BẢN
-             ================================================= -->
-
         <div class="flashcard-info-grid">
 
           <div class="flashcard-info-item">
@@ -5650,6 +5611,44 @@ window.OTTER2_HSK_MANIFEST = {
             </div>
 
           </div>
+
+        </div>
+
+
+        <div class="flashcard-detail-box">
+
+          <div class="flashcard-detail-title">
+            📝 VÍ DỤ
+          </div>
+
+          <div
+            id="flashcardExampleChinese"
+            class="flashcard-example-chinese"
+          >
+            —
+          </div>
+
+          <div
+            id="flashcardExamplePinyin"
+            class="flashcard-example-pinyin"
+          >
+            —
+          </div>
+
+          <div
+            id="flashcardExampleMeaning"
+            class="flashcard-example-meaning"
+          >
+            —
+          </div>
+
+          <button
+            type="button"
+            class="flashcard-example-audio"
+            onclick="playFlashcardExampleAudio()"
+          >
+            🔊 Nghe câu ví dụ
+          </button>
 
         </div>
 
@@ -5798,6 +5797,17 @@ window.OTTER2_HSK_MANIFEST = {
       class="flashcard-nav-button"
     >
       Sau ➡️
+    </button>
+
+
+    <button
+      type="button"
+      id="flashcardShuffleButton"
+      onclick="shuffleFlashcard()"
+      class="flashcard-nav-button flashcard-shuffle-button"
+      aria-pressed="false"
+    >
+      🔀 Xáo trộn
     </button>
 
   </div>
@@ -19347,10 +19357,13 @@ if(!isOpen){
 
   function getFlashcardIndex(){
 
-    if(
-      typeof TTC !== "undefined" &&
-      TTC.flashcard
-    ){
+    if(typeof TTC !== "undefined"){
+
+      /* TTC.flashcard chưa từng được tạo ở đâu (2026-12-14):
+         thiếu nó thì index luôn = 0, lướt thẻ mãi vẫn 1/300. */
+      if(!TTC.flashcard){
+        TTC.flashcard = { index:0, flipped:false };
+      }
 
       return Number(
         TTC.flashcard.index || 0
@@ -19365,10 +19378,11 @@ if(!isOpen){
 
   function setFlashcardIndex(index){
 
-    if(
-      typeof TTC !== "undefined" &&
-      TTC.flashcard
-    ){
+    if(typeof TTC !== "undefined"){
+
+      if(!TTC.flashcard){
+        TTC.flashcard = { index:0, flipped:false };
+      }
 
       TTC.flashcard.index = index;
 
@@ -19902,9 +19916,12 @@ function closeFlashcardMobile(){
 
     }
 
-    [frontPinyin, backPinyin].forEach(function(el){
-      if(el) el.classList.toggle("ttc-pinyin-hidden", !ttcFlashcardPinyinVisible);
-    });
+    /* Pinyin chỉ ẩn/hiện ở MẶT TRƯỚC; mặt sau luôn có pinyin + nghĩa
+       để học viên tự kiểm tra sau khi lật (khách yêu cầu 2026-12-14). */
+    if(frontPinyin) frontPinyin.classList.toggle("ttc-pinyin-hidden", !ttcFlashcardPinyinVisible);
+    if(backPinyin) backPinyin.classList.remove("ttc-pinyin-hidden");
+    if(typeof ttcSyncFlashcardMeaningUI === "function") ttcSyncFlashcardMeaningUI();
+    if(typeof ttcSyncFlashcardHanVietUI === "function") ttcSyncFlashcardHanVietUI();
 
 
     /* =====================================================
@@ -20290,6 +20307,11 @@ const paid =
           )
 
         : [];
+
+
+    /* Đổi cấp thì về thứ tự gốc */
+    ttcFlashcardShuffled = false;
+    ttcSyncFlashcardShuffleUI();
 
 
     /* Reset vị trí */
@@ -21602,15 +21624,31 @@ function speakFlashcardText(text){
 
   try{
 
-    if(
+    /* Ưu tiên giọng người học vừa chọn trong bảng Giọng đọc:
+       tra thẳng theo tên đã lưu trong danh sách giọng đầy đủ của
+       trình duyệt (2026-12-14: đổi giọng trong bảng mà Flashcard
+       vẫn đọc giọng cũ — đường qua chineseVoice có lúc trượt khi
+       danh sách giọng nạp chưa đủ). */
+    var storedVoiceName = "";
+    try{ storedVoiceName = localStorage.getItem("ttsVoiceName") || ""; }catch(e){}
+
+    var pickedVoice = null;
+    if(storedVoiceName){
+      var allVoices = synth.getVoices();
+      for(var vi = 0; vi < allVoices.length; vi++){
+        if(allVoices[vi].name === storedVoiceName){ pickedVoice = allVoices[vi]; break; }
+      }
+    }
+
+    if(pickedVoice){
+      utterance.voice = pickedVoice;
+    }else if(
       typeof chineseVoice !==
       "undefined" &&
       chineseVoice
     ){
-
       utterance.voice =
         chineseVoice;
-
     }
 
   }catch(error){
@@ -21703,6 +21741,32 @@ function speakFlashcardText(text){
     function(){
 
       try{
+
+        /* Danh sách giọng của Chrome nạp bất đồng bộ: nếu lúc bấm
+           chưa có giọng nào, chờ voiceschanged rồi gán lại giọng
+           đã chọn trước khi đọc. */
+        if(!utterance.voice && synth.getVoices().length === 0){
+          var spoken = false;
+          var speakOnce = function(){
+            if(spoken) return;
+            spoken = true;
+            try{
+              var name2 = "";
+              try{ name2 = localStorage.getItem("ttsVoiceName") || ""; }catch(e){}
+              var vs = synth.getVoices();
+              for(var i2 = 0; i2 < vs.length; i2++){
+                if(vs[i2].name === name2){ utterance.voice = vs[i2]; break; }
+              }
+              synth.resume();
+              synth.speak(utterance);
+            }catch(error){
+              console.error("Audio speech failed:", error);
+            }
+          };
+          synth.addEventListener("voiceschanged", speakOnce, { once:true });
+          setTimeout(speakOnce, 900);
+          return;
+        }
 
         synth.resume();
 
@@ -21838,9 +21902,91 @@ function playFlashcardExampleAudio(){
       button.textContent = ttcFlashcardPinyinVisible ? "pinyin：mở" : "pinyin：tắt";
       button.setAttribute("aria-pressed", String(ttcFlashcardPinyinVisible));
     }
-    document.querySelectorAll("#flashcardSection .flashcard-pinyin, #flashcardSection .flashcard-back-pinyin").forEach(function(el){
+    /* Chỉ mặt trước; mặt sau luôn hiện pinyin + nghĩa. */
+    document.querySelectorAll("#flashcardSection .flashcard-pinyin").forEach(function(el){
       el.classList.toggle("ttc-pinyin-hidden", !ttcFlashcardPinyinVisible);
     });
+  }
+
+  /* =========================================================
+     🇻🇳 TẮT/MỞ NGHĨA TIẾNG VIỆT — CHỈ MẶT TRƯỚC
+     (khách yêu cầu 2026-12-14; mặt sau luôn có pinyin + nghĩa)
+     ========================================================= */
+  var ttcFlashcardMeaningVisible = true;
+  try{ ttcFlashcardMeaningVisible = localStorage.getItem("ttc_flashcard_meaning_visible") !== "0"; }catch(e){}
+
+  function ttcSyncFlashcardMeaningUI(){
+    var section = document.getElementById("flashcardSection");
+    if(section) section.classList.toggle("ttc-hide-front-meaning", !ttcFlashcardMeaningVisible);
+    var button = document.getElementById("flashcardMeaningToggle");
+    if(button){
+      button.textContent = ttcFlashcardMeaningVisible ? "nghĩa：mở" : "nghĩa：tắt";
+      button.setAttribute("aria-pressed", String(ttcFlashcardMeaningVisible));
+    }
+  }
+
+  function toggleFlashcardMeaning(){
+    ttcFlashcardMeaningVisible = !ttcFlashcardMeaningVisible;
+    try{ localStorage.setItem("ttc_flashcard_meaning_visible", ttcFlashcardMeaningVisible ? "1" : "0"); }catch(e){}
+    ttcSyncFlashcardMeaningUI();
+  }
+
+  /* =========================================================
+     🀄 TẮT/MỞ TÊN HÁN VIỆT — MẶT TRƯỚC (chủ web yêu cầu 2026-12-14)
+     ========================================================= */
+  var ttcFlashcardHanVietVisible = true;
+  try{ ttcFlashcardHanVietVisible = localStorage.getItem("ttc_flashcard_hanviet_visible") !== "0"; }catch(e){}
+
+  function ttcSyncFlashcardHanVietUI(){
+    var section = document.getElementById("flashcardSection");
+    if(section) section.classList.toggle("ttc-hide-hanviet", !ttcFlashcardHanVietVisible);
+    var button = document.getElementById("flashcardHanVietToggle");
+    if(button){
+      button.textContent = ttcFlashcardHanVietVisible ? "hán tự：mở" : "hán tự：tắt";
+      button.setAttribute("aria-pressed", String(ttcFlashcardHanVietVisible));
+    }
+  }
+
+  function toggleFlashcardHanViet(){
+    ttcFlashcardHanVietVisible = !ttcFlashcardHanVietVisible;
+    try{ localStorage.setItem("ttc_flashcard_hanviet_visible", ttcFlashcardHanVietVisible ? "1" : "0"); }catch(e){}
+    ttcSyncFlashcardHanVietUI();
+  }
+
+  /* =========================================================
+     🔀 XÁO TRỘN THẺ (khách yêu cầu 2026-12-14)
+     Bấm 1 lần: xáo trộn thứ tự học. Bấm nữa: về thứ tự gốc.
+     ========================================================= */
+  var ttcFlashcardShuffled = false;
+
+  function ttcSyncFlashcardShuffleUI(){
+    var button = document.getElementById("flashcardShuffleButton");
+    if(button){
+      button.textContent = ttcFlashcardShuffled ? "🔀 Đang xáo trộn" : "🔀 Xáo trộn";
+      button.setAttribute("aria-pressed", String(ttcFlashcardShuffled));
+      button.classList.toggle("is-active", ttcFlashcardShuffled);
+    }
+  }
+
+  function shuffleFlashcard(){
+    if(ttcFlashcardShuffled){
+      flashcardList = Array.isArray(words)
+        ? words.filter(function(word){ return Number(word.hsk) === flashcardHSK; })
+        : [];
+      ttcFlashcardShuffled = false;
+    }else{
+      var list = getFlashcardList().slice();
+      for(var i = list.length - 1; i > 0; i--){
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = list[i]; list[i] = list[j]; list[j] = tmp;
+      }
+      flashcardList = list;
+      ttcFlashcardShuffled = true;
+    }
+    setFlashcardIndex(0);
+    resetFlashcardFlip();
+    ttcSyncFlashcardShuffleUI();
+    renderFlashcard();
   }
 
   function toggleVocabularyPinyin(){
@@ -21904,6 +22050,22 @@ setupFlashcardMobile();
 
   window.toggleFlashcardPinyin =
     toggleFlashcardPinyin;
+
+  window.toggleFlashcardMeaning =
+    toggleFlashcardMeaning;
+
+  window.toggleFlashcardHanViet =
+    toggleFlashcardHanViet;
+
+  window.shuffleFlashcard =
+    shuffleFlashcard;
+
+  /* 🎙️ Mở hệ thống giọng đọc ngay trong Flashcard (2026-12-14):
+     bấm hộ nút giọng đọc chính của trang để mở đúng bảng chọn giọng. */
+  window.openFlashcardVoiceSystem = function(){
+    var btn = document.getElementById("otter2VoiceSystemBtn") || document.getElementById("otter2VoicePickerBtn");
+    if(btn) btn.click();
+  };
 
   window.toggleVocabularyPinyin =
     toggleVocabularyPinyin;
@@ -21987,7 +22149,14 @@ setupFlashcardMobile();
     }
   };
 
-  window.otter2OpenFlashcard = function () {
+  window.otter2OpenFlashcard = async function () {
+    /* 💎 Khóa Premium như khu Học từ vựng: khách phải đăng nhập,
+       Free học HSK 1, HSK 2–9 dành cho Premium (cổng ở changeFlashcardHSK). */
+    if (typeof window.checkPremiumAccess === "function") {
+      var __ok = false;
+      try { __ok = await window.checkPremiumAccess(1); } catch (e0) { __ok = false; }
+      if (!__ok) return;
+    }
     otter2EnsureWords();
     var sec = document.getElementById("flashcardSection");
     if (!sec) return;
@@ -23220,8 +23389,8 @@ setupFlashcardMobile();
   else init();
 })();
 </script>
-  <script src="assets/index2/otter2-hanviet-data.js" defer></script>
-  <script src="assets/index2/otter2-guide.js?v=10" defer></script>
+  <script src="assets/index2/otter2-hanviet-data.js?v=2" defer></script>
+  <script src="assets/index2/otter2-guide.js?v=11" defer></script>
 <script id="ttc-script-switch-engine">
 (function(){
   const button=document.getElementById('ttcScriptSwitch');
