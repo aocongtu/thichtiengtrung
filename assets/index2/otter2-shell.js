@@ -378,7 +378,7 @@
       ".otter2-shell{margin-bottom:calc(88px + env(safe-area-inset-bottom,0px))}",
       "body #aichatLauncher{bottom:calc(64px + env(safe-area-inset-bottom,0px))}",
       "body #homeButton{bottom:calc(122px + env(safe-area-inset-bottom,0px))}",
-      "body #guideRestore{bottom:calc(182px + env(safe-area-inset-bottom,0px))}",
+      "body #guideRestore{bottom:calc(64px + env(safe-area-inset-bottom,0px))}",
       "}",
       /* ===== V2: NGHỈ HƯU TRÌNH BÀY CŨ + TRUNG THỰC MẪU ===== */
       "#otter2-home .otter2-hero{display:none}",
