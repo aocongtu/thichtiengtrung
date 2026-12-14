@@ -49,8 +49,10 @@
        panel; đóng panel thì mọi thứ như cũ. */
     var css = [
       /* KÍCH THƯỚC BÉ KHÔNG ĐỔI THEO ZOOM (chủ web dặn 2026-12-13): bé + bong bóng đo bằng vmin/em thay vì px/rem — zoom trình duyệt (Ctrl+/−) thu viewport CSS nên kích thước vật lý giữ nguyên; pinch-zoom được JS bù bằng counter-scale trong applyPos(). font-size của .guide-roam là gốc em cho toàn bộ cụm bé (badge, bóng, bụi, bong bóng). */
-      ".guide-roam{position:fixed;left:0;top:0;z-index:90;width:10vmin;font-size:1.35vmin;transform-origin:50% 100%;pointer-events:none;will-change:transform;transition:opacity .25s ease}",
-      "@media (max-width:720px){.guide-roam{width:14vmin;font-size:3.44vmin}}",
+      /* clamp theo vh/vmin: cửa sổ hẹp mà cao (laptop thu nhỏ) không còn phóng bé to đùng như hệ số vmin riêng cho điện thoại (chủ web báo 2026-12-14). */
+      /* Bé nhỏ lại ~20% theo dặn của chủ web 2026-12-14 tối (vẫn thấy hơi to). */
+      ".guide-roam{position:fixed;left:0;top:0;z-index:90;width:clamp(7.5vmin,8.4vh,12vmin);font-size:clamp(1.05vmin,1.16vh,2.8vmin);transform-origin:50% 100%;pointer-events:none;will-change:transform;transition:opacity .25s ease}",
+      "@media (max-height:560px){.guide-roam{font-size:2.1vmin}}",
       ".guide-roam.guide-scrolling{opacity:.45}",
       ".guide-roam.guide-scrolling .guide-otter{scale:.85}",
       "@media (max-width:720px){.guide-roam.guide-scrolling .guide-otter{scale:.8}}",
@@ -107,10 +109,13 @@
       ".guide-rest{flex:1 1 100%;border:0;background:transparent;color:#8a877e;font-weight:600;font-size:.78rem;padding:6px;min-height:2.2rem;text-decoration:underline;cursor:pointer}",
       /* Nút gọi bé lui xuống hàng góc dưới cùng (chủ web dặn 2026-12-14: ở 140px che hàng từ vựng, vướng mắt) — cùng hàng với nút 🏠 (desktop bottom:20, điện thoại bottom:64) và nằm bên trái nút 🏠 (right:76 = 16 lề + 48 nút + 12 hở) nên không lơ lửng giữa màn hình nữa. */
       /* Nút gọi bé cũng đo vmin/em như cụm bé (chủ web báo 2026-12-14: phóng to trang thì nút vẫn to lên vì trước đây đo px/rem) — zoom Ctrl+/− hay chụm phóng đều giữ nguyên kích thước vật lý. Lề right/bottom giữ px để luôn thẳng hàng với nút 🏠. */
-      ".guide-restore{position:fixed;right:76px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:.5em;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:.42em .95em .42em .42em;font-weight:700;font-size:1.4vmin;box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.6em;cursor:pointer}",
+      ".guide-restore{position:fixed;right:76px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:.5em;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:.42em .95em .42em .42em;font-weight:700;font-size:clamp(1.15vmin,1.35vh,3.2vmin);box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.6em;cursor:pointer}",
       ".guide-restore[hidden]{display:none}",
       ".guide-restore img{width:2.2em;height:2.2em;border-radius:50%;object-fit:cover;object-position:center 8%;background:#fdf3ec}",
-      "@media (max-width:720px){.guide-restore{font-size:3.2vmin;bottom:calc(64px + env(safe-area-inset-bottom,0px))}}",
+      "@media (max-width:720px){.guide-restore{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}",
+      "@media (max-height:560px){.guide-restore{font-size:2.4vmin}}",
+      /* Khi nút nổi "⬆ Từ số 1" của màn Học từ vựng đang hiện, né nút gọi bé sang trái để không che nhau (2026-12-14). */
+      ".guide-restore.guide-restore-shift{right:150px}",
       ".guide-spot-overlay{position:fixed;z-index:94;border:4px solid #d63a2f;border-radius:14px;box-shadow:0 0 0 5px rgba(214,58,47,.28),0 0 34px 10px rgba(214,58,47,.45);pointer-events:none;box-sizing:border-box}",
       "@media (prefers-reduced-motion: reduce){",
       ".guide-otter .guide-body{animation:none!important}",
@@ -2641,6 +2646,15 @@
       setInterval(zoneTick, 700);
       zoneTick();
 
+      /* Né nút "⬆ Từ số 1" (#ttcTopBtn) khi nó đang hiện ở góc dưới phải. */
+      setInterval(function () {
+        try {
+          var tb = document.getElementById("ttcTopBtn");
+          var show = !!(tb && !tb.hidden && tb.offsetParent !== null);
+          if (otterRestore) otterRestore.classList.toggle("guide-restore-shift", show);
+        } catch (eSh) {}
+      }, 700);
+
       /* Phơi ra cho kiểm thử tự động + gỡ lỗi tay; vô hại khi chạy thật. */
       window.__otter2GuideZones = {
         id: function () { return activeZoneId; },
@@ -2662,7 +2676,7 @@
         "body.ttc-path-fs-lock .guide-spot-overlay{z-index:2147482999 !important}" +
         "body.ttc-path-fs-lock .guide-bubble{bottom:auto;top:calc(100% + .75em);border-radius:1.2em .3em 1.2em 1.2em}" +
         "body.ttc-path-fs-lock .guide-roam.guide-bubble-left .guide-bubble{border-radius:.3em 1.2em 1.2em 1.2em}" +
-        "@media (max-width:720px){body.ttc-path-fs-lock .guide-roam{width:15vmin}}";
+        "@media (max-width:720px){body.ttc-path-fs-lock .guide-roam{width:12vmin}}";
       document.head.appendChild(fsStyle);
       var wasFs = false;
       setInterval(function () {
