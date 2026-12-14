@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="assets/index2/otter2-chat.css?v=1" />
   <link rel="stylesheet" href="assets/index2/otter2-aichat.css" />
   <link rel="stylesheet" href="assets/index2/otter2-theme.css" />
-  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=7" />
+  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=9" />
   <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=2" />
 <style id="otter2-css">
     :root{
@@ -5808,6 +5808,15 @@ window.OTTER2_HSK_MANIFEST = {
       aria-pressed="false"
     >
       🔀 Xáo trộn
+    </button>
+
+    <button
+      type="button"
+      id="flashcardResetButton"
+      onclick="resetFlashcardProgress()"
+      class="flashcard-nav-button"
+    >
+      ↺ Học lại từ đầu
     </button>
 
   </div>
@@ -19388,6 +19397,9 @@ if(!isOpen){
 
     }
 
+    /* 💾 Lưu tiến độ mỗi khi đổi thẻ (khách yêu cầu 2026-12-14) */
+    if(typeof ttcFcSaveProgress === "function") ttcFcSaveProgress();
+
   }
 
 
@@ -20297,30 +20309,14 @@ const paid =
       level;
 
 
-    flashcardList =
-      Array.isArray(words)
-
-        ? words.filter(
-            word =>
-              Number(word.hsk) ===
-              flashcardHSK
-          )
-
-        : [];
-
-
-    /* Đổi cấp thì về thứ tự gốc */
-    ttcFlashcardShuffled = false;
-    ttcSyncFlashcardShuffleUI();
-
-
-    /* Reset vị trí */
-
-    setFlashcardIndex(0);
+    /* 💾 Học tiếp vị trí đã lưu của cấp này */
+    ttcFcRestoreLevel(level);
 
     resetFlashcardFlip();
 
     renderFlashcard();
+
+    ttcFcPullCloud(level);
 
   }
 
@@ -22000,43 +21996,167 @@ function playFlashcardExampleAudio(){
     }
   }
   /* =========================================================
+     💾 LƯU TIẾN ĐỘ FLASHCARD (khách yêu cầu 2026-12-14)
+     Lưu vị trí thẻ theo từng cấp HSK trên máy + đồng bộ tài khoản
+     (user_sync, khóa flashcard:<cấp>) khi đã đăng nhập.
+     ========================================================= */
+  var TTC_FC_PROGRESS_KEY = "ttc_flashcard_progress_v1";
+  var ttcFcPushTimer = null;
+
+  function ttcFcLoadProgress(){
+    try{
+      var all = JSON.parse(localStorage.getItem(TTC_FC_PROGRESS_KEY) || "{}");
+      if(!all || typeof all !== "object") all = {};
+      if(!all.levels || typeof all.levels !== "object") all.levels = {};
+      return all;
+    }catch(e){ return { levels:{} }; }
+  }
+
+  function ttcFcBaseList(level){
+    return Array.isArray(words)
+      ? words.filter(function(word){ return Number(word.hsk) === Number(level); })
+      : [];
+  }
+
+  function ttcFcCurrentEntry(){
+    var base = ttcFcBaseList(flashcardHSK);
+    var entry = {
+      index: getFlashcardIndex(),
+      shuffled: !!ttcFlashcardShuffled,
+      updatedAt: Date.now()
+    };
+    if(entry.shuffled){
+      entry.order = getFlashcardList().map(function(word){ return base.indexOf(word); });
+    }
+    return entry;
+  }
+
+  function ttcFcSaveProgress(){
+    try{
+      if(!getFlashcardList().length) return;
+      var all = ttcFcLoadProgress();
+      all.level = flashcardHSK;
+      all.levels[flashcardHSK] = ttcFcCurrentEntry();
+      localStorage.setItem(TTC_FC_PROGRESS_KEY, JSON.stringify(all));
+      ttcFcSchedulePush();
+    }catch(e){}
+  }
+
+  function ttcFcApplyEntry(level, entry){
+    var base = ttcFcBaseList(level);
+    ttcFlashcardShuffled = false;
+    flashcardList = base;
+    if(entry && entry.shuffled && Array.isArray(entry.order) && entry.order.length === base.length){
+      var mapped = entry.order.map(function(i){ return base[i]; }).filter(Boolean);
+      if(mapped.length === base.length){
+        flashcardList = mapped;
+        ttcFlashcardShuffled = true;
+      }
+    }
+    var idx = entry ? Number(entry.index || 0) : 0;
+    if(!(idx >= 0) || idx >= flashcardList.length) idx = 0;
+    if(typeof TTC !== "undefined"){
+      if(!TTC.flashcard) TTC.flashcard = { index:0, flipped:false };
+      TTC.flashcard.index = idx;
+    }
+    ttcSyncFlashcardShuffleUI();
+  }
+
+  function ttcFcRestoreLevel(level){
+    var all = ttcFcLoadProgress();
+    ttcFcApplyEntry(level, all.levels[level] || null);
+    all.level = level;
+    try{ localStorage.setItem(TTC_FC_PROGRESS_KEY, JSON.stringify(all)); }catch(e){}
+  }
+
+  function ttcFcCanSync(){
+    return !!(window.ttcApi && typeof window.ttcApi.query === "function" &&
+      typeof window.ttcApi.getToken === "function" && window.ttcApi.getToken() && window.currentUser);
+  }
+
+  function ttcFcSchedulePush(){
+    if(!ttcFcCanSync()) return;
+    if(ttcFcPushTimer) clearTimeout(ttcFcPushTimer);
+    ttcFcPushTimer = setTimeout(function(){
+      try{
+        var level = flashcardHSK;
+        var entry = ttcFcCurrentEntry();
+        window.ttcApi.query({ table:"user_sync", op:"upsert",
+          rows:{ sync_key:"flashcard:" + level, data: JSON.stringify(entry) } }).catch(function(){});
+      }catch(e){}
+    }, 800);
+  }
+
+  function ttcFcPullCloud(level){
+    if(!ttcFcCanSync()) return;
+    try{
+      window.ttcApi.query({ table:"user_sync", op:"select",
+        filters:{ sync_key:"flashcard:" + level }, limit:1 })
+      .then(function(rows){
+        if(!rows || !rows.length) return;
+        var cloud = null;
+        try{ cloud = JSON.parse(rows[0].data || "null"); }catch(e){}
+        if(!cloud) return;
+        var all = ttcFcLoadProgress();
+        var local = all.levels[level] || null;
+        if(!local || Number(cloud.updatedAt || 0) > Number(local.updatedAt || 0)){
+          all.levels[level] = cloud;
+          try{ localStorage.setItem(TTC_FC_PROGRESS_KEY, JSON.stringify(all)); }catch(e){}
+          if(Number(flashcardHSK) === Number(level)){
+            ttcFcApplyEntry(level, cloud);
+            resetFlashcardFlip();
+            renderFlashcard();
+          }
+        }
+      }).catch(function(){});
+    }catch(e){}
+  }
+
+  /* ↺ Học lại từ đầu: xóa tiến độ của cấp hiện tại, về thẻ 1 thứ tự gốc */
+  function resetFlashcardProgress(){
+    try{
+      var all = ttcFcLoadProgress();
+      delete all.levels[flashcardHSK];
+      all.level = flashcardHSK;
+      localStorage.setItem(TTC_FC_PROGRESS_KEY, JSON.stringify(all));
+    }catch(e){}
+    ttcFlashcardShuffled = false;
+    flashcardList = ttcFcBaseList(flashcardHSK);
+    ttcSyncFlashcardShuffleUI();
+    setFlashcardIndex(0);
+    resetFlashcardFlip();
+    renderFlashcard();
+  }
+
+  /* =========================================================
      🚀 KHỞI TẠO FLASHCARD
      ========================================================= */
 
-  function initFlashcard(){
+  async function initFlashcard(){
 
-    if(
-      typeof TTC !== "undefined" &&
-      TTC.flashcard
-    ){
-
-      TTC.flashcard.index = 0;
-
-      TTC.flashcard.flipped =
-        false;
-
+    if(typeof TTC !== "undefined"){
+      if(!TTC.flashcard) TTC.flashcard = { index:0, flipped:false };
+      TTC.flashcard.flipped = false;
     }
 
+    /* 💾 Học tiếp đúng cấp + vị trí đã lưu; cấp Premium phải còn quyền */
+    var all = ttcFcLoadProgress();
+    var level = Number(all.level) || 1;
+    if(level < 1 || level > 9) level = 1;
+    if(level >= 2){
+      var paid = false;
+      try{ paid = (typeof hasPremiumAccess === "function") ? await hasPremiumAccess() : false; }catch(e){}
+      if(!paid) level = 1;
+    }
+    flashcardHSK = level;
+    var selector = document.getElementById("flashcardHSK");
+    if(selector) selector.value = String(level);
 
-    /* Mặc định HSK 1 */
-
-    flashcardHSK = 1;
-
-
-    flashcardList =
-      Array.isArray(words)
-
-        ? words.filter(
-            word =>
-              Number(word.hsk) ===
-              flashcardHSK
-          )
-
-        : [];
-
-
+    ttcFcRestoreLevel(level);
+    resetFlashcardFlip();
     renderFlashcard();
-setupFlashcardMobile();
+    setupFlashcardMobile();
+    ttcFcPullCloud(level);
 
   }
 
@@ -22059,6 +22179,9 @@ setupFlashcardMobile();
 
   window.shuffleFlashcard =
     shuffleFlashcard;
+
+  window.resetFlashcardProgress =
+    resetFlashcardProgress;
 
   /* 🎙️ Mở hệ thống giọng đọc ngay trong Flashcard (2026-12-14):
      bấm hộ nút giọng đọc chính của trang để mở đúng bảng chọn giọng. */
