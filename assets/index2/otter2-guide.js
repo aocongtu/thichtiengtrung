@@ -109,10 +109,11 @@
       ".guide-rest{flex:1 1 100%;border:0;background:transparent;color:#8a877e;font-weight:600;font-size:.78rem;padding:6px;min-height:2.2rem;text-decoration:underline;cursor:pointer}",
       /* Nút gọi bé lui xuống hàng góc dưới cùng (chủ web dặn 2026-12-14: ở 140px che hàng từ vựng, vướng mắt) — cùng hàng với nút 🏠 (desktop bottom:20, điện thoại bottom:64) và nằm bên trái nút 🏠 (right:76 = 16 lề + 48 nút + 12 hở) nên không lơ lửng giữa màn hình nữa. */
       /* Nút gọi bé cũng đo vmin/em như cụm bé (chủ web báo 2026-12-14: phóng to trang thì nút vẫn to lên vì trước đây đo px/rem) — zoom Ctrl+/− hay chụm phóng đều giữ nguyên kích thước vật lý. Lề right/bottom giữ px để luôn thẳng hàng với nút 🏠. */
-      ".guide-restore{position:fixed;right:76px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:.5em;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:.42em .95em .42em .42em;font-weight:700;font-size:clamp(1.15vmin,1.35vh,3.2vmin);box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.6em;cursor:pointer}",
+      ".guide-restore{position:fixed;right:76px;bottom:calc(16px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:.5em;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:.42em .95em .42em .42em;font-weight:700;font-size:clamp(1.15vmin,1.35vh,3.2vmin);box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.6em;cursor:pointer}",
       ".guide-restore[hidden]{display:none}",
       ".guide-restore img{width:2.2em;height:2.2em;border-radius:50%;object-fit:cover;object-position:center 8%;background:#fdf3ec}",
-      "@media (max-width:720px){.guide-restore{bottom:calc(64px + env(safe-area-inset-bottom,0px))}}",
+      /* Cửa sổ hẹp ≤767px có thanh điều hướng dưới cùng (shell) — nút gọi bé ngồi ngay trên thanh đó, sát đáy màn hình (chủ web dặn 2026-12-14: dịch xuống phía dưới toàn màn hình). Mốc 767 khớp breakpoint thanh dưới của shell; mốc cũ 720 để lọt khoảng 721–767. */
+      "@media (max-width:767px){.guide-restore{bottom:calc(62px + env(safe-area-inset-bottom,0px))}}",
       "@media (max-height:560px){.guide-restore{font-size:2.4vmin}}",
       /* Khi nút nổi "⬆ Từ số 1" của màn Học từ vựng đang hiện, né nút gọi bé sang trái để không che nhau (2026-12-14). */
       ".guide-restore.guide-restore-shift{right:150px}",
