@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="assets/index2/otter2-chat.css?v=1" />
   <link rel="stylesheet" href="assets/index2/otter2-aichat.css" />
   <link rel="stylesheet" href="assets/index2/otter2-theme.css" />
-  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=1" />
+  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=4" />
   <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=2" />
 <style id="otter2-css">
     :root{
@@ -4593,7 +4593,7 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/otter2-pwa.js"></script>
   <script defer src="assets/index2/otter2-aichat-tts.js"></script>
   <script defer src="assets/index2/otter2-aichat.js"></script>
-  <script defer src="assets/index2/otter2-shell.js?v=46"></script>
+  <script defer src="assets/index2/otter2-shell.js?v=48"></script>
   <script defer src="assets/index2/otter2-readingroom.js"></script>
   <script defer src="assets/index2/otter2-vocabroom.js"></script>
   <script defer src="assets/index2/otter2-hoc-tu-vung.js?v=15"></script>
@@ -21386,52 +21386,15 @@ function initFlashcardMobileGestures(){
         elapsed <= 350
       ){
 
-        const now =
-          Date.now();
+        /* Chạm 1 lần là lật thẻ (2026-12-14: bỏ yêu cầu chạm đúp —
+           khách chạm 1 lần không thấy lật tưởng bị đơ). */
+        flipFlashcard();
 
+        lastTapTime = 0;
 
-        const tapGap =
-          now -
-          lastTapTime;
+        dragging = false;
 
-
-        const tapDistance =
-          Math.hypot(
-            endX -
-            lastTapX,
-
-            endY -
-            lastTapY
-          );
-
-
-        if(
-          tapGap > 0 &&
-          tapGap <= 320 &&
-          tapDistance <= 45
-        ){
-
-          flipFlashcard();
-
-          lastTapTime = 0;
-
-          dragging = false;
-
-          return;
-
-        }
-
-
-        lastTapTime =
-          now;
-
-
-        lastTapX =
-          endX;
-
-
-        lastTapY =
-          endY;
+        return;
 
       }
 
@@ -21470,6 +21433,31 @@ function initFlashcardMobileGestures(){
     },
     {
       passive:true
+    }
+  );
+
+
+  /* 🖱️ Desktop: bấm vào thẻ là lật (trừ khi bấm nút trong thẻ) */
+  card.addEventListener(
+    "click",
+    function(event){
+
+      if(window.innerWidth <= 600){
+        return;
+      }
+
+      if(
+        event.target &&
+        event.target.closest &&
+        event.target.closest(
+          "button, select, input, textarea, a"
+        )
+      ){
+        return;
+      }
+
+      flipFlashcard();
+
     }
   );
 
@@ -23233,7 +23221,7 @@ setupFlashcardMobile();
 })();
 </script>
   <script src="assets/index2/otter2-hanviet-data.js" defer></script>
-  <script src="assets/index2/otter2-guide.js?v=7" defer></script>
+  <script src="assets/index2/otter2-guide.js?v=10" defer></script>
 <script id="ttc-script-switch-engine">
 (function(){
   const button=document.getElementById('ttcScriptSwitch');
@@ -25085,6 +25073,6 @@ html[data-theme="night"] #ttcExampleAutoV2.otter2-auto-fs-open .ea2-status{color
   #ttcExampleAutoV2.otter2-auto-fs-open .ea2-btn:hover{transform:none !important;}
 }
 </style>
-<link rel="stylesheet" href="assets/index2/otter2-plain-theme.css?v=47">
+<link rel="stylesheet" href="assets/index2/otter2-plain-theme.css?v=50">
 </body>
 </html>
