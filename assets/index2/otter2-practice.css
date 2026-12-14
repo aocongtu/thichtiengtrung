@@ -1627,6 +1627,14 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
    MẶT SAU
    ========================================================= */
 
+/* Chống mặt thẻ hiện ngược gương khi backface-visibility bị trình duyệt
+   bỏ qua (Safari/iPhone, phát hiện 2026-12-14): ẩn hẳn mặt không dùng,
+   đổi mặt ở giữa vòng lật. Cơ chế lật giữ nguyên. */
+.flashcard .flashcard-back{ visibility:hidden; }
+.flashcard.is-flipped .flashcard-back{ visibility:visible; }
+.flashcard.is-flipped .flashcard-front{ visibility:hidden; }
+.flashcard .flashcard-face{ transition:visibility 0s linear .3s; }
+
 .flashcard-back{
   transform:rotateY(180deg);
 
@@ -3719,4 +3727,68 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
   overflow:auto;
   padding:28px 20px;
   background:#fff;
+}
+
+/* =========================================================
+   🖥️ FLASHCARD TOÀN KHUNG WEB — MÁY TÍNH (≥601px)
+   Chủ web chốt 2026-12-14: máy tính chỉ phủ kín khung web,
+   không toàn màn hình hệ điều hành. Trước đây khối fullscreen
+   chỉ nằm trong @media (max-width:600px) nên máy tính mở ra
+   nằm giữa trang, chỉ thấy nút Thoát — khối này sửa đúng chỗ đó.
+   ========================================================= */
+@media (min-width:601px){
+  body.flashcard-mobile-mode{
+    overflow:hidden !important;
+  }
+  #flashcardSection.flashcard-fullscreen{
+    position:fixed !important;
+    inset:0 !important;
+    width:100% !important;
+    max-width:none !important;
+    height:100vh !important;
+    height:100dvh !important;
+    margin:0 !important;
+    padding:0 !important;
+    z-index:99990 !important;
+    background:linear-gradient(145deg,#f7faff 0%,#eef4ff 100%);
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    overscroll-behavior:contain;
+  }
+  #flashcardSection.flashcard-fullscreen .flashcard-collapsed-bar{
+    display:none !important;
+  }
+  #flashcardSection.flashcard-fullscreen .flashcard-content{
+    display:block !important;
+    width:100%;
+    max-width:920px;
+    margin:0 auto !important;
+    padding:18px 20px 28px;
+  }
+  #flashcardSection.flashcard-fullscreen .flashcard-scene{
+    width:100%;
+    height:min(66dvh,720px);
+    min-height:440px;
+    perspective:1400px;
+  }
+  #flashcardSection.flashcard-fullscreen .flashcard{
+    --flashcard-drag-x:0px;
+    --flashcard-drag-y:0px;
+    --flashcard-drag-rotate:0deg;
+    --flashcard-flip-angle:0deg;
+    transform:
+      translate3d(var(--flashcard-drag-x),var(--flashcard-drag-y),0)
+      rotateZ(var(--flashcard-drag-rotate))
+      rotateY(var(--flashcard-flip-angle));
+    transition:transform .62s cubic-bezier(.22,.72,.2,1);
+    will-change:transform;
+  }
+  #flashcardSection.flashcard-fullscreen .flashcard.is-flipped{
+    --flashcard-flip-angle:180deg;
+  }
+}
+
+/* Nút Thoát cố định góc trên phải không che hàng tiêu đề/HSK (2026-12-14) */
+#flashcardSection.flashcard-fullscreen .flashcard-header{
+  padding-right:104px;
 }
