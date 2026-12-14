@@ -2627,6 +2627,8 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
     overflow-y:auto !important;
     overflow-x:hidden !important;
 
+    touch-action:pan-y;
+
     overscroll-behavior:contain;
 
   }
@@ -2835,10 +2837,10 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 
     height:
       calc(
-        100dvh - 125px
+        100dvh - 228px
       );
 
-    min-height:430px;
+    min-height:350px;
 
     perspective:1200px;
 
@@ -3130,7 +3132,19 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
   #flashcardSection.flashcard-fullscreen
   .flashcard-navigation{
 
-    display:none !important;
+    display:flex !important;
+
+    position:sticky;
+
+    bottom:0;
+
+    z-index:6;
+
+    background:linear-gradient(180deg,rgba(238,244,255,0),#eef4ff 30%);
+
+    padding:14px 2px calc(8px + env(safe-area-inset-bottom,0px));
+
+    margin-top:8px;
 
   }
 
@@ -3792,3 +3806,13 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 #flashcardSection.flashcard-fullscreen .flashcard-header{
   padding-right:104px;
 }
+
+/* Flashcard: nút nghĩa (mặt trước) + nút xáo trộn (2026-12-14) */
+.ttc-meaning-toggle{border-color:#a7d7b5;background:#f2fbf5;color:#177245}
+#flashcardSection.ttc-hide-front-meaning #flashcardFrontMeaning{display:none}
+#flashcardSection.ttc-hide-hanviet .ttc-han-viet{display:none}
+#flashcardBackMeaning{font-size:1.32em;line-height:1.35}
+.flashcard-shuffle-button.is-active{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.flashcard-navigation{flex-wrap:wrap}
+.ttc-voice-toggle{border-color:#c4b5fd;background:#f5f3ff;color:#6d28d9}
+.flashcard-header{flex-wrap:wrap}
