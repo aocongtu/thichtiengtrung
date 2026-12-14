@@ -1571,10 +1571,12 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   }
   .ttc-dash-tile-exam{ border:1.5px solid #FDBA74; background:#FFF7ED; }
   .ttc-dash-tile-video{ border:1.5px solid #C4B5FD; background:#F5F3FF; }
+  .ttc-dash-tile-flashcard{ border:1.5px solid #7DD3FC; background:#F0F9FF; }
   .ttc-dash-tile-ico{ font-size:22px; line-height:1; }
   .ttc-dash-tile-txt strong{ display:block; font-size:14.5px; color:#16283F; }
   .ttc-dash-tile-exam .ttc-dash-tile-txt strong{ color:#C2410C; }
   .ttc-dash-tile-video .ttc-dash-tile-txt strong{ color:#7C3AED; }
+  .ttc-dash-tile-flashcard .ttc-dash-tile-txt strong{ color:#0369A1; }
   .ttc-dash-tile-txt small{
     display:block; font-size:10.5px; font-weight:600; color:#64748B; margin-top:2px;
   }
@@ -1717,4 +1719,20 @@ html[data-theme="night"] .guide-bubble-x{ color:#94A3B8; }
   #otter2Nav #ttcScriptSwitch[data-script-mode="traditional"]::before{
     content:"Phồn ⇄ Giản";
   }
+}
+
+/* Thẻ Flashcard cột phải desktop (khôi phục 2026-12-14) */
+#ttcHomeFlashcardCard{ display:none; }
+@media (min-width:1021px){
+  #ttcHomeFlashcardCard{
+    display:block; width:100%; text-align:left; cursor:pointer; font:inherit;
+    border:2px solid #38BDF8; border-radius:22px; padding:16px 18px; position:relative; overflow:hidden;
+    background:linear-gradient(150deg,#F0F9FF 0%,#E0F2FE 55%,#BAE6FD 135%);
+    box-shadow:0 12px 28px rgba(56,189,248,.25); color:#16283F;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  #ttcHomeFlashcardCard:hover{ transform:translateY(-2px); box-shadow:0 16px 34px rgba(56,189,248,.32); }
+  #ttcHomeFlashcardCard .ttc-home-fc-ico{ font-size:34px; line-height:1; }
+  #ttcHomeFlashcardCard strong{ display:block; font-size:19px; color:#0369A1; margin:6px 0 2px; }
+  #ttcHomeFlashcardCard small{ display:block; font-size:13px; font-weight:700; color:#0284C7; }
 }
