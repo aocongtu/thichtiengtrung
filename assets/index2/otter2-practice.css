@@ -1659,7 +1659,7 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 .flashcard-back-top{
   display:flex;
   align-items:center;
-  justify-content:space-between;
+  justify-content:flex-start;
 
   gap:15px;
 
@@ -3811,7 +3811,12 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 .ttc-meaning-toggle{border-color:#a7d7b5;background:#f2fbf5;color:#177245}
 #flashcardSection.ttc-hide-front-meaning #flashcardFrontMeaning{display:none}
 #flashcardSection.ttc-hide-hanviet .ttc-han-viet{display:none}
-#flashcardBackMeaning{font-size:1.32em;line-height:1.35}
+#flashcardBackMeaning{font-size:1.5em;line-height:1.4}
+/* Mat sau: Loai tu + HSK len tren cung, Nghia chiem het 1 hang ngang (chu web 2026-12-14) */
+.flashcard-info-grid{grid-template-columns:1fr 1fr}
+.flashcard-info-grid .flashcard-info-item:nth-child(2){order:1}
+.flashcard-info-grid .flashcard-info-item:nth-child(3){order:2}
+.flashcard-info-grid .flashcard-info-item:first-child{order:3;grid-column:1/-1}
 .flashcard-shuffle-button.is-active{background:#7c3aed;color:#fff;border-color:#7c3aed}
 .flashcard-navigation{flex-wrap:wrap}
 .ttc-voice-toggle{border-color:#c4b5fd;background:#f5f3ff;color:#6d28d9}
