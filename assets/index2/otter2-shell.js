@@ -708,6 +708,11 @@
     wrap.className = "ttc-dash-tiles";
     wrap.id = "ttcDashTiles";
     wrap.innerHTML =
+      /* Flashcard kh\u00F4i ph\u1EE5c 2026-12-14 (kh\u00E1ch quen tay \u0111\u00F2i l\u1EA1i sau khi n\u00FAt b\u1ECB g\u1EE1 2026-12-11) */
+      '<button type="button" class="ttc-dash-tile ttc-dash-tile-flashcard" id="ttcDashTileFlashcard">' +
+        '<span class="ttc-dash-tile-ico">\uD83C\uDCCF</span>' +
+        '<span class="ttc-dash-tile-txt"><strong>Flashcard</strong><small>L\u1EADt th\u1EBB \u00B7 H\u1ECDc t\u1EEB v\u1EF1ng</small></span>' +
+      '</button>' +
       '<button type="button" class="ttc-dash-tile ttc-dash-tile-exam" id="ttcDashTileExam">' +
         '<span class="ttc-dash-tile-ico">\uD83D\uDCDD</span>' +
         '<span class="ttc-dash-tile-txt"><strong>Luy\u1EC7n thi HSK</strong><small>Mi\u1EC5n ph\u00ED 100%</small></span>' +
@@ -717,6 +722,11 @@
         '<span class="ttc-dash-tile-txt"><strong>H\u1ECDc theo video</strong><small>180 truy\u1EC7n k\u1EC3 HSK 1\u20136</small></span>' +
       '</button>';
     course.appendChild(wrap);
+    byId("ttcDashTileFlashcard").addEventListener("click", function () {
+      if (typeof window.otter2OpenFlashcard === "function") { window.otter2OpenFlashcard(); return; }
+      var t = byId("flashcardToggleButton");
+      if (t) t.click();
+    });
     byId("ttcDashTileExam").addEventListener("click", function () {
       if (typeof window.otter2OpenExam === "function") { window.otter2OpenExam(); return; }
       clickDashCta("V\u00E0o luy\u1EC7n thi");
@@ -725,7 +735,30 @@
       if (typeof window.otter2OpenStoryVideoZone === "function") { window.otter2OpenStoryVideoZone(); return; }
       clickDashCta("Xem truy\u1EC7n k\u1EC3");
     });
+    mountFlashcardCard();
     return true;
+  }
+
+  /* Th\u1EBB Flashcard c\u1ED9t ph\u1EA3i desktop (kh\u00F4i ph\u1EE5c 2026-12-14; \u00F4 tiles ch\u1EC9 hi\u1EC7n \u1EDF khung h\u1EB9p) */
+  function mountFlashcardCard() {
+    if (byId("ttcHomeFlashcardCard")) return;
+    var side = $(".otter2-dash-side");
+    if (!side) return;
+    var card = document.createElement("button");
+    card.type = "button";
+    card.id = "ttcHomeFlashcardCard";
+    card.innerHTML =
+      '<span class="ttc-home-fc-ico">\uD83C\uDCCF</span>' +
+      "<strong>Flashcard</strong>" +
+      "<small>L\u1EADt th\u1EBB h\u1ECDc t\u1EEB v\u1EF1ng HSK 1\u20139 \u2014 to\u00E0n m\u00E0n h\u00ECnh, c\u00F3 n\u00FAt Tho\u00E1t</small>";
+    card.addEventListener("click", function () {
+      if (typeof window.otter2OpenFlashcard === "function") { window.otter2OpenFlashcard(); return; }
+      var t = byId("flashcardToggleButton");
+      if (t) t.click();
+    });
+    var game = byId("ttgHomeCard");
+    if (game && game.parentNode === side) side.insertBefore(card, game.nextSibling);
+    else side.insertBefore(card, side.firstChild);
   }
 
   function buildAchRow() {
