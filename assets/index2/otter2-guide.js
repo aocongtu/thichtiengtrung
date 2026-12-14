@@ -105,10 +105,12 @@
       ".guide-go{flex:1;background:#23222b;color:#fff;border:0;border-radius:11px;padding:10px 12px;font-weight:700;font-size:.88rem;min-height:2.7rem;cursor:pointer}",
       ".guide-go[hidden]{display:none}",
       ".guide-rest{flex:1 1 100%;border:0;background:transparent;color:#8a877e;font-weight:600;font-size:.78rem;padding:6px;min-height:2.2rem;text-decoration:underline;cursor:pointer}",
-      ".guide-restore{position:fixed;right:14px;bottom:calc(140px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:8px;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:7px 14px 7px 7px;font-weight:700;font-size:.82rem;box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.8rem;cursor:pointer}",
+      /* Nút gọi bé lui xuống hàng góc dưới cùng (chủ web dặn 2026-12-14: ở 140px che hàng từ vựng, vướng mắt) — cùng hàng với nút 🏠 (desktop bottom:20, điện thoại bottom:64) và nằm bên trái nút 🏠 (right:76 = 16 lề + 48 nút + 12 hở) nên không lơ lửng giữa màn hình nữa. */
+      /* Nút gọi bé cũng đo vmin/em như cụm bé (chủ web báo 2026-12-14: phóng to trang thì nút vẫn to lên vì trước đây đo px/rem) — zoom Ctrl+/− hay chụm phóng đều giữ nguyên kích thước vật lý. Lề right/bottom giữ px để luôn thẳng hàng với nút 🏠. */
+      ".guide-restore{position:fixed;right:76px;bottom:calc(20px + env(safe-area-inset-bottom,0px));z-index:90;display:inline-flex;align-items:center;gap:.5em;border:1px solid #e3e0d8;background:#fff;color:#23222b;border-radius:999px;padding:.42em .95em .42em .42em;font-weight:700;font-size:1.4vmin;box-shadow:0 10px 30px rgba(25,25,33,.25);min-height:2.6em;cursor:pointer}",
       ".guide-restore[hidden]{display:none}",
-      ".guide-restore img{width:32px;height:32px;border-radius:50%;object-fit:cover;object-position:center 8%;background:#fdf3ec}",
-      "@media (max-width:480px){.guide-restore{bottom:calc(132px + env(safe-area-inset-bottom,0px))}}",
+      ".guide-restore img{width:2.2em;height:2.2em;border-radius:50%;object-fit:cover;object-position:center 8%;background:#fdf3ec}",
+      "@media (max-width:720px){.guide-restore{font-size:3.2vmin;bottom:calc(64px + env(safe-area-inset-bottom,0px))}}",
       ".guide-spot-overlay{position:fixed;z-index:94;border:4px solid #d63a2f;border-radius:14px;box-shadow:0 0 0 5px rgba(214,58,47,.28),0 0 34px 10px rgba(214,58,47,.45);pointer-events:none;box-sizing:border-box}",
       "@media (prefers-reduced-motion: reduce){",
       ".guide-otter .guide-body{animation:none!important}",
@@ -849,7 +851,12 @@
       var onVVZoom = function () {
         var sc = window.visualViewport.scale || 1;
         var k = sc > 0 ? 1 / sc : 1;
-        if (Math.abs(k - pinchK) > 0.001) { pinchK = k; applyPos(); placeBubble(); }
+        if (Math.abs(k - pinchK) > 0.001) {
+          pinchK = k; applyPos(); placeBubble();
+          /* Nút gọi bé cũng bù pinch như cụm bé: thu theo nghịch đảo tỉ lệ,
+             neo ở góc dưới-phải của nút để nút đứng yên tại chỗ. */
+          if (otterRestore) { otterRestore.style.transformOrigin = "100% 100%"; otterRestore.style.transform = "scale(" + pinchK + ")"; }
+        }
       };
       window.visualViewport.addEventListener("resize", onVVZoom);
       window.visualViewport.addEventListener("scroll", onVVZoom);
