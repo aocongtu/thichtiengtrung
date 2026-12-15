@@ -39,11 +39,6 @@ const TTC_CHAT = {
 
   reactionCache: {},
 
-  pollTimer: null,
-
-  presenceTimer: null,
-
-  lastPollStamp: "",
 
   presenceUsers: {},
 
@@ -69,8 +64,10 @@ const TTC_CHAT = {
    Chat Online từng chạy trên một dịch vụ cơ sở dữ liệu bên
    ngoài; từ 2026-12-07 toàn bộ phòng / tin nhắn / reaction /
    presence / tệp đính kèm đi qua worker ttc-api của trang
-   (window.ttcApi trong ttc-api.js). Realtime cũ được thay
-   bằng polling 4 giây; presence bằng heartbeat 30 giây.
+   (window.ttcApi trong ttc-api.js). Từ 2026-12-15 realtime
+   đi bằng thông báo đẩy WebSocket (ChatHub phía máy chủ):
+   có tin mới máy chủ tự gửi xuống, client không quét/poll
+   định kỳ nữa; presence cũng theo kết nối WebSocket.
    ============================================================ */
 
 const TTC_API = window.ttcApi;
@@ -301,6 +298,8 @@ async function openChat(){
   }
 
   TTC_CHAT.user = me;
+
+  connectChatSocket();
 
   hideChatNotification();
 
@@ -2362,248 +2361,277 @@ async function subscribeRealtime(){
 
   if(!TTC_CHAT.currentRoom) return;
 
-  if(TTC_CHAT.pollTimer){
+  /* Vào phòng = tham gia kênh đẩy của phòng đó. Máy chủ tự
+     gửi tin mới / reaction / xoá tin xuống; không còn vòng
+     poll 4 giây. Nếu socket chưa mở, lệnh join được gửi
+     ngay khi kết nối mở (xem connectChatSocket). */
+  connectChatSocket();
 
-    clearInterval(TTC_CHAT.pollTimer);
+  sendChatSocket({
+    type:"join",
+    room: String(TTC_CHAT.currentRoom.id)
+  });
 
-    TTC_CHAT.pollTimer = null;
+}
+
+
+/* Gắn một tin được máy chủ đẩy xuống vào khung chat đang xem.
+   Khử trùng theo id; tin của chính mình đối chiếu với bản
+   pending đang hiện (giữ nguyên hành vi của vòng poll cũ). */
+async function appendPushedMessage(message){
+
+  const own =
+    TTC_CHAT.user &&
+    String(message.user_id) ===
+    String(TTC_CHAT.user.id);
+
+  const pendingIndex = own
+    ? TTC_CHAT.messages.findIndex(function(m){
+        return m.pending && m.content === message.content;
+      })
+    : -1;
+
+  if(pendingIndex >= 0){
+    const oldId = TTC_CHAT.messages[pendingIndex].id;
+    TTC_CHAT.messages[pendingIndex] = message;
+    const node = messagesBox.querySelector('[data-ttc-message-id="' + oldId + '"]');
+    if(node){
+      node.dataset.ttcMessageId = String(message.id);
+      node.classList.remove("pending");
+    }
+    return;
+  }
+
+  if(TTC_CHAT.messages.some(
+    x => String(x.id) === String(message.id)
+  )){
+    return;
+  }
+
+  TTC_CHAT.messages.push(message);
+
+  const name =
+    await getDisplayName(message.user_id);
+
+  const element =
+    await createMessageElement(message, name);
+
+  const emptyNote = messagesBox.querySelector(".ttc-chat-empty");
+  if(emptyNote) emptyNote.remove();
+  messagesBox.appendChild(element);
+
+  if(own || isNearBottom()){
+    scrollToBottom();
+  }else{
+
+    TTC_CHAT.roomUnread++;
+
+    newMessagesBtn.textContent =
+      "↓ " +
+      TTC_CHAT.roomUnread +
+      " tin nhắn mới";
+
+    newMessagesBtn.classList.add("show");
+    showChatNotification();
 
   }
 
-  /* Mốc polling = created_at của tin mới nhất đã có */
-  const stocked =
-    TTC_CHAT.messages.filter(
-      m => m && !m.pending && m.created_at
-    );
+}
 
-  TTC_CHAT.lastPollStamp =
-    stocked.length
-      ? stocked[stocked.length - 1].created_at
-      : new Date().toISOString();
+
+/* Tin mới do máy chủ đẩy: một nguồn chưa đọc duy nhất lái cả
+   dấu "!" ngoài nav lẫn dấu "!" từng phòng — cùng một nhịp. */
+async function handlePushedMessage(evt){
+
+  const message = evt.message;
+
+  if(!message) return;
 
   const roomId =
-    TTC_CHAT.currentRoom.id;
+    String(evt.room || message.room_id || "");
 
-  TTC_CHAT.pollTimer =
-    setInterval(
-      async () => {
+  const me = chatCurrentUserId();
 
-        if(
-          !TTC_CHAT.currentRoom ||
-          String(TTC_CHAT.currentRoom.id) !== String(roomId) ||
-          !chat.classList.contains("ttc-chat-open")
-        ){
-          return;
-        }
+  const own =
+    me && String(message.user_id) === String(me);
 
-        try{
+  const viewing =
+    chat.classList.contains("ttc-chat-open") &&
+    TTC_CHAT.currentRoom &&
+    String(TTC_CHAT.currentRoom.id) === roomId;
 
-          const data =
-            await TTC_API.chatRequest(
-              "/api/chat/messages?room_id=" +
-                encodeURIComponent(roomId) +
-                "&after=" +
-                encodeURIComponent(TTC_CHAT.lastPollStamp),
-              {method:"GET"}
-            );
+  if(own){
 
-          const all =
-            data?.messages || [];
+    /* Tin của chính mình (tab này hoặc tab khác gửi): coi
+       như đã đọc tới đây, không gắn dấu. */
+    markRoomRead(roomId, message.created_at);
+    clearRoomUnread(roomId);
 
-          if(all.length){
+    if(viewing){
+      await appendPushedMessage(message);
+    }
 
-            TTC_CHAT.lastPollStamp =
-              all[all.length - 1].created_at;
+    return;
 
-            /* Đang xem phòng: tin mới hiện ra coi như đã đọc,
-               cập nhật mốc bền vững của phòng này. */
-            markRoomRead(roomId, TTC_CHAT.lastPollStamp);
+  }
 
-          }
+  if(viewing){
 
-          const fresh =
-            all.filter(
-              m =>
-                !TTC_CHAT.messages.some(
-                  x => String(x.id) === String(m.id)
-                )
-            );
+    await appendPushedMessage(message);
 
-          if(fresh.length){
+    /* Đang xem phòng: tin hiện ra coi như đã đọc. */
+    markRoomRead(roomId, message.created_at);
 
-            await loadReactions();
+    return;
 
-            for(const message of fresh){
+  }
 
-              const own =
-                TTC_CHAT.user &&
-                String(message.user_id) ===
-                String(TTC_CHAT.user.id);
+  chatRoomUnread[roomId] =
+    Number(chatRoomUnread[roomId] || 0) + 1;
 
-              const pendingIndex = own
-                ? TTC_CHAT.messages.findIndex(function(m){
-                    return m.pending && m.content === message.content;
-                  })
-                : -1;
+  recountChatUnread();
 
-              if(pendingIndex >= 0){
-                const oldId = TTC_CHAT.messages[pendingIndex].id;
-                TTC_CHAT.messages[pendingIndex] = message;
-                const node = messagesBox.querySelector('[data-ttc-message-id="' + oldId + '"]');
-                if(node){
-                  node.dataset.ttcMessageId = String(message.id);
-                  node.classList.remove("pending");
-                }
-                continue;
-              }
+  showChatNotification();
 
-              TTC_CHAT.messages.push(message);
-
-              const name =
-                await getDisplayName(message.user_id);
-
-              const element =
-                await createMessageElement(message, name);
-
-              const emptyNote = messagesBox.querySelector(".ttc-chat-empty");
-              if(emptyNote) emptyNote.remove();
-              messagesBox.appendChild(element);
-
-              if(own || isNearBottom()){
-                scrollToBottom();
-              }else{
-
-                TTC_CHAT.roomUnread++;
-
-                newMessagesBtn.textContent =
-                  "↓ " +
-                  TTC_CHAT.roomUnread +
-                  " tin nhắn mới";
-
-                newMessagesBtn.classList.add("show");
-                showChatNotification();
-
-              }
-
-            }
-
-          }
-
-          /* Reaction thay đổi ở nơi khác → đồng bộ nhẹ */
-          await syncVisibleReactions();
-
-          /* Mỗi 3 lượt: đối chiếu trang mới nhất để nhận biết
-             tin đã bị xoá ở nơi khác */
-          TTC_CHAT._pollTick =
-            (TTC_CHAT._pollTick || 0) + 1;
-
-          if(TTC_CHAT._pollTick % 3 === 0){
-            await reconcileDeletions(roomId);
-          }
-
-        }catch(e){}
-
-      },
-      4000
-    );
+  paintRoomUnreadMarks();
 
 }
 
 
-/* Đồng bộ reaction của các tin đang hiển thị:
-   chỉ vẽ lại đúng tin nào có reaction thay đổi */
-async function syncVisibleReactions(){
+function handlePushedReaction(evt){
 
-  const before =
-    JSON.stringify(TTC_CHAT.reactionCache || {});
+  const mid = String(evt.message_id || "");
 
-  await loadReactions();
+  if(!mid) return;
 
-  const after =
-    JSON.stringify(TTC_CHAT.reactionCache || {});
-
-  if(before === after) return;
-
-  const known =
-    new Set(
-      TTC_CHAT.messages.map(
-        m => String(m.id)
-      )
+  const list =
+    (TTC_CHAT.reactionCache[mid] || []).filter(
+      r => String(r.user_id) !== String(evt.user_id)
     );
 
-  const ids =
-    Array.from(
-      new Set(
-        Object.keys(JSON.parse(before || "{}"))
-          .concat(Object.keys(JSON.parse(after || "{}")))
-      )
-    ).filter(
-      id => known.has(id)
-    );
+  if(evt.reaction){
+    list.push({
+      id: "ws-" + mid + "-" + evt.user_id,
+      message_id: mid,
+      user_id: evt.user_id,
+      reaction: evt.reaction
+    });
+  }
 
-  for(const id of ids){
+  TTC_CHAT.reactionCache[mid] = list;
 
-    await refreshSingleReactionMessage(id);
-
+  if(TTC_CHAT.currentRoom &&
+     String(TTC_CHAT.currentRoom.id) === String(evt.room)){
+    refreshSingleReactionMessage(mid);
   }
 
 }
 
 
-/* Đối chiếu trang tin mới nhất với danh sách đang có:
-   tin nào nằm trong khoảng trang mà không còn trên server
-   = đã bị xoá → gỡ khỏi khung chat */
-async function reconcileDeletions(roomId){
+function handlePushedDelete(evt){
 
-  try{
+  const id = String(evt.id || "");
 
-    const data =
-      await TTC_API.chatRequest(
-        "/api/chat/messages?room_id=" +
-          encodeURIComponent(roomId) +
-          "&limit=40",
-        {method:"GET"}
-      );
+  if(!id) return;
 
-    const page =
-      data?.messages || [];
+  TTC_CHAT.messages =
+    TTC_CHAT.messages.filter(
+      m => String(m.id) !== id
+    );
 
-    if(!page.length) return;
+  const el = messagesBox.querySelector(
+    '[data-ttc-message-id="' + id + '"]'
+  );
+  if(el) el.remove();
 
-    const pageIds =
-      new Set(
-        page.map(
-          m => String(m.id)
-        )
-      );
+}
 
-    const oldestOnPage =
-      page[0].created_at;
 
-    const removed =
-      TTC_CHAT.messages.filter(
-        m =>
-          m &&
-          !m.pending &&
-          m.created_at >= oldestOnPage &&
-          !pageIds.has(String(m.id))
-      );
+function handlePushedPresence(evt){
 
-    for(const message of removed){
+  if(!TTC_CHAT.currentRoom ||
+     String(TTC_CHAT.currentRoom.id) !== String(evt.room)){
+    return;
+  }
 
-      TTC_CHAT.messages =
-        TTC_CHAT.messages.filter(
-          m => String(m.id) !== String(message.id)
-        );
+  const users = {};
 
-      const gone = messagesBox.querySelector(
-        '[data-ttc-message-id="' + message.id + '"]'
-      );
-      if(gone) gone.remove();
+  (evt.user_ids || []).forEach(
+    id => {
+
+      users[String(id)] = true;
 
     }
+  );
 
-  }catch(e){}
+  TTC_CHAT.presenceUsers = users;
+
+  updateOnlineCount();
+
+}
+
+
+/* Tóm tắt chưa đọc máy chủ gửi khi kết nối: đặt lại toàn bộ
+   số chưa đọc theo từng phòng từ một nguồn duy nhất. */
+function applyUnreadSummary(rooms){
+
+  const viewing =
+    chat.classList.contains("ttc-chat-open") &&
+    TTC_CHAT.currentRoom
+      ? String(TTC_CHAT.currentRoom.id)
+      : null;
+
+  for(const key in chatRoomUnread){
+    delete chatRoomUnread[key];
+  }
+
+  for(const roomId in rooms){
+
+    const n = Number(rooms[roomId] || 0);
+
+    if(n > 0 && String(roomId) !== viewing){
+      chatRoomUnread[String(roomId)] = n;
+    }
+
+  }
+
+  recountChatUnread();
+  paintRoomUnreadMarks();
+  syncNavChatBadge();
+
+  if(viewing){
+    markRoomRead(
+      viewing,
+      latestSeenStamp() || new Date().toISOString()
+    );
+  }
+
+}
+
+
+/* Tab khác của cùng tài khoản vừa đọc phòng này: tắt dấu
+   "!" ở đây luôn, đồng bộ mốc đã đọc vào localStorage. */
+function applyRemoteRead(roomId, stamp){
+
+  if(roomId == null) return;
+
+  const uid = chatCurrentUserId();
+
+  if(uid && stamp){
+
+    const map =
+      readChatLastReadMap(uid) || {};
+
+    const key = String(roomId);
+
+    if(!map[key] || String(map[key]) < String(stamp)){
+      map[key] = String(stamp);
+      writeChatLastReadMap(uid, map);
+    }
+
+  }
+
+  clearRoomUnread(roomId);
 
 }
 
@@ -2616,68 +2644,17 @@ async function subscribePresence(){
 
   if(!TTC_CHAT.currentRoom) return;
 
-  if(TTC_CHAT.presenceTimer){
-
-    clearInterval(TTC_CHAT.presenceTimer);
-
-    TTC_CHAT.presenceTimer = null;
-
-  }
-
   TTC_CHAT.presenceUsers = {};
 
-  const roomId =
-    TTC_CHAT.currentRoom.id;
+  /* Presence đi theo kết nối WebSocket: join phòng xong máy
+     chủ tự phát danh sách online mỗi khi có người vào/ra.
+     Không còn heartbeat 30 giây. */
+  connectChatSocket();
 
-  const beat =
-    async () => {
-
-      if(
-        !TTC_CHAT.currentRoom ||
-        String(TTC_CHAT.currentRoom.id) !== String(roomId)
-      ){
-        return;
-      }
-
-      try{
-
-        await TTC_API.chatRequest(
-          "/api/chat/presence",
-          {
-            method:"POST",
-            body:{room_id: roomId}
-          }
-        );
-
-        const data =
-          await TTC_API.chatRequest(
-            "/api/chat/presence?room_id=" +
-              encodeURIComponent(roomId),
-            {method:"GET"}
-          );
-
-        const users = {};
-
-        (data?.user_ids || []).forEach(
-          id => {
-
-            users[String(id)] = true;
-
-          }
-        );
-
-        TTC_CHAT.presenceUsers = users;
-
-        updateOnlineCount();
-
-      }catch(e){}
-
-    };
-
-  await beat();
-
-  TTC_CHAT.presenceTimer =
-    setInterval(beat, 30000);
+  sendChatSocket({
+    type:"join",
+    room: String(TTC_CHAT.currentRoom.id)
+  });
 
 }
 
@@ -2706,20 +2683,13 @@ function updateOnlineCount(){
 
 async function cleanupRoomChannels(){
 
-  if(TTC_CHAT.pollTimer){
-
-    clearInterval(TTC_CHAT.pollTimer);
-
-    TTC_CHAT.pollTimer = null;
-
-  }
-
-  if(TTC_CHAT.presenceTimer){
-
-    clearInterval(TTC_CHAT.presenceTimer);
-
-    TTC_CHAT.presenceTimer = null;
-
+  /* Rời phòng cũ: báo máy chủ để presence của phòng đó
+     cập nhật ngay. Kết nối WebSocket giữ nguyên. */
+  if(TTC_CHAT.currentRoom){
+    sendChatSocket({
+      type:"leave",
+      room: String(TTC_CHAT.currentRoom.id)
+    });
   }
 
   TTC_CHAT.presenceUsers = {};
@@ -3497,9 +3467,6 @@ button.appendChild(notificationDot);
    CHUNG + HSK1 → HSK9
    ============================================================ */
 
-let ttcChatNotificationChannel = null;
-
-let ttcChatNotificationRooms = new Set();
 
 /* Mốc "đã đọc tới" bền vững theo tài khoản + từng phòng:
    localStorage ttc_chat_last_read_<userId> =
@@ -3509,9 +3476,6 @@ let ttcChatNotificationRooms = new Set();
    watcher chỉ đếm tin đến sau thời điểm tải trang như cũ. */
 let chatWatcherUserId = null;
 
-let chatWatcherStarted = false;
-
-const chatWatcherStamps = {};
 
 function chatLastReadKey(uid){
   return "ttc_chat_last_read_" + String(uid);
@@ -3559,7 +3523,46 @@ function chatCurrentUserId(){
     return String(TTC_CHAT.user.id);
   }
 
-  return chatWatcherUserId;
+  if(chatWatcherUserId){
+    return chatWatcherUserId;
+  }
+
+  return chatUidFromToken();
+
+}
+
+
+function chatUidFromToken(){
+
+  try{
+
+    const token =
+      TTC_API && TTC_API.getToken
+        ? TTC_API.getToken()
+        : null;
+
+    if(!token) return null;
+
+    const part = token.split(".")[1];
+
+    if(!part) return null;
+
+    const payload =
+      JSON.parse(
+        atob(
+          part.replace(/-/g,"+").replace(/_/g,"/")
+        )
+      );
+
+    return payload && payload.sub != null
+      ? String(payload.sub)
+      : null;
+
+  }catch(e){
+
+    return null;
+
+  }
 
 }
 
@@ -3598,10 +3601,36 @@ function markRoomRead(roomId, iso){
 
   writeChatLastReadMap(uid, map);
 
-  if(!chatWatcherStamps[key] ||
-     chatWatcherStamps[key] < stamp){
-    chatWatcherStamps[key] = stamp;
+  scheduleChatReadSend(key, stamp);
+
+}
+
+
+/* Báo máy chủ mốc đã đọc (gộp các lần gọi sát nhau thành một
+   khung tin) để máy chủ lưu lại và tắt dấu "!" ở các tab
+   khác của cùng tài khoản. */
+const chatReadSendTimers = {};
+
+function scheduleChatReadSend(roomId, stamp){
+
+  const key = String(roomId);
+
+  if(chatReadSendTimers[key]){
+    clearTimeout(chatReadSendTimers[key]);
   }
+
+  chatReadSendTimers[key] =
+    setTimeout(function(){
+
+      delete chatReadSendTimers[key];
+
+      sendChatSocket({
+        type:"read",
+        room: key,
+        stamp: stamp || new Date().toISOString()
+      });
+
+    }, 600);
 
 }
 
@@ -3694,10 +3723,9 @@ function markAllRoomsRead(){
 
   map._all = now;
 
-  const roomIds = new Set([
-    ...Object.keys(chatWatcherStamps),
-    ...TTC_CHAT.rooms.map(r => String(r.id))
-  ]);
+  const roomIds = new Set(
+    TTC_CHAT.rooms.map(r => String(r.id))
+  );
 
   if(TTC_CHAT.currentRoom){
     roomIds.add(String(TTC_CHAT.currentRoom.id));
@@ -3705,7 +3733,7 @@ function markAllRoomsRead(){
 
   roomIds.forEach(function(roomId){
     map[roomId] = now;
-    chatWatcherStamps[roomId] = now;
+    scheduleChatReadSend(roomId, now);
   });
 
   writeChatLastReadMap(uid, map);
@@ -3722,21 +3750,56 @@ function ensureNavChatBadge(){
     badge.id = "otter2ChatNavBadge";
     badge.className = "otter2-chat-badge";
     badge.setAttribute("aria-hidden", "true");
+  }
+  /* Shell dời nút Chat Online giữa các thanh (placeUtility /
+     moveUtilsToMenu chạy lại mỗi 4 giây): viên đếm phải luôn nằm
+     TRONG nút hiện hành. Nếu badge bị tách khỏi nút (nút bị thay
+     node, badge mồ côi), gắn lại ngay — kiểm chứng 2026-12-15 cho
+     thấy trạng thái chưa đọc đúng mà viên đếm ngoài nav không
+     hiện khi khung chat đóng, nên không được tin badge cũ còn
+     gắn đúng chỗ. */
+  if(badge.parentNode !== btn){
     btn.appendChild(badge);
   }
+  try{
+    if(window.getComputedStyle && window.getComputedStyle(btn).position === "static"){
+      btn.style.position = "relative";
+    }
+  }catch(ePos){}
   return badge;
+}
+
+/* Khung chat có đang HIỂN THỊ thật không (class mở + CSS cho
+   hiện). Chỉ dựa vào class thì một class kẹt lại cũng đủ tắt
+   viên đếm ngoài nav vĩnh viễn. */
+function chatPanelVisible(){
+  try{
+    if(!chat || !chat.classList.contains("ttc-chat-open")) return false;
+    if(window.getComputedStyle){
+      const cs = window.getComputedStyle(chat);
+      if(cs.display === "none" || cs.visibility === "hidden") return false;
+    }
+    return true;
+  }catch(eVis){
+    return !!(chat && chat.classList.contains("ttc-chat-open"));
+  }
 }
 
 function syncNavChatBadge(){
   const badge = ensureNavChatBadge();
   if(!badge) return;
   const n = Number(TTC_CHAT.unread || 0);
-  if(n > 0 && !chat.classList.contains("ttc-chat-open")){
+  const show = n > 0 && !chatPanelVisible();
+  if(show){
     badge.textContent = n > 99 ? "99+" : String(n);
     badge.classList.add("is-on");
+    /* Inline display làm chốt chặn cuối: viên đếm phải hiện
+       bất kể cascade CSS/theme nào đang áp lên nút nav. */
+    badge.style.display = "inline-block";
   }else{
     badge.textContent = "";
     badge.classList.remove("is-on");
+    badge.style.display = "none";
   }
 }
 
@@ -3780,229 +3843,292 @@ function hideChatNotification(){
 }
 
 
-async function startChatNotificationWatcher(){
+/* ============================================================
+   KẾT NỐI ĐẨY (WebSocket) — thay vòng quét thông báo 20 giây
+   Máy chủ tự gửi tin mới xuống; client không gọi định kỳ
+   khi rảnh. Mất kết nối thì nối lại với backoff 2s → 30s;
+   nối lại xong đồng bộ một lần (tóm tắt chưa đọc máy chủ
+   gửi kèm sau hello + tải lại lịch sử phòng đang mở).
+   ============================================================ */
 
-  if(chatWatcherStarted){
+let chatSocket = null;
+
+let chatSocketToken = null;
+
+let chatReconnectDelay = 2000;
+
+let chatReconnectTimer = null;
+
+let chatTokenWatchTimer = null;
+
+let chatEverConnected = false;
+
+function sendChatSocket(obj){
+
+  if(chatSocket &&
+     chatSocket.readyState === WebSocket.OPEN){
+
+    try{
+      chatSocket.send(JSON.stringify(obj));
+    }catch(e){}
+
+  }
+
+}
+
+
+function scheduleChatReconnect(){
+
+  if(chatReconnectTimer) return;
+
+  chatReconnectTimer =
+    setTimeout(function(){
+
+      chatReconnectTimer = null;
+      connectChatSocket();
+
+    }, chatReconnectDelay);
+
+  chatReconnectDelay =
+    Math.min(chatReconnectDelay * 2, 30000);
+
+}
+
+
+/* Canh danh tính đăng nhập bằng cách chỉ đọc token trong
+   localStorage (không gọi mạng, không tốn hạn mức): chưa
+   đăng nhập thì chờ đăng nhập xong là nối ngay; đăng xuất
+   hoặc đổi tài khoản thì đóng kết nối cũ và nối lại đúng
+   danh tính mới. */
+function watchForChatLogin(){
+
+  if(chatTokenWatchTimer) return;
+
+  chatTokenWatchTimer =
+    setInterval(function(){
+
+      if(!TTC_API || !TTC_API.getToken) return;
+
+      const token = TTC_API.getToken() || null;
+
+      if(token !== chatSocketToken){
+        connectChatSocket();
+      }
+
+      /* Gắn lại + vẽ lại viên đếm nav theo nhịp canh token sẵn có
+         (chỉ chạm DOM cục bộ, 0 lượt mạng): shell dời nút Chat
+         Online mỗi 4 giây, badge phải theo kịp nút hiện hành
+         ngay cả khi không có sự kiện tin mới nào. */
+      syncNavChatBadge();
+
+    }, 3000);
+
+}
+
+
+function connectChatSocket(){
+
+  if(!TTC_API || !TTC_API.getToken){
     return;
   }
 
-  try{
+  const token = TTC_API.getToken();
 
-    if(!TTC_API || !TTC_API.getToken || !TTC_API.getToken()){
+  watchForChatLogin();
 
-      /* Chưa đăng nhập lúc tải trang: thử lại sau, để đăng
-         nhập xong không cần tải lại trang vẫn có badge. */
-      setTimeout(startChatNotificationWatcher, 15000);
-      return;
+  if(!token){
 
+    /* Đăng xuất: đóng kết nối, tắt toàn bộ dấu "!". */
+    chatSocketToken = null;
+
+    if(chatSocket){
+      try{ chatSocket.close(); }catch(e){}
+      chatSocket = null;
     }
 
-    const user =
-      await TTC_API.me();
-
-    if(!user){
-
-      setTimeout(startChatNotificationWatcher, 15000);
-      return;
-
+    for(const key in chatRoomUnread){
+      delete chatRoomUnread[key];
     }
 
-    chatWatcherUserId = String(user.id);
+    recountChatUnread();
+    paintRoomUnreadMarks();
+    syncNavChatBadge();
 
-    if(!TTC_CHAT.user){
-      TTC_CHAT.user = user;
-    }
-
-    /* Lấy toàn bộ phòng Chat đang hoạt động */
-
-    const roomData =
-      await TTC_API.chatRequest(
-        "/api/chat/rooms",
-        {method:"GET"}
-      );
-
-    const rooms =
-      roomData?.rooms || [];
-
-    ttcChatNotificationRooms =
-      new Set(
-        rooms.map(
-          room => String(room.id)
-        )
-      );
-
-
-    if(!ttcChatNotificationRooms.size){
-
-      setTimeout(startChatNotificationWatcher, 15000);
-      return;
-
-    }
-
-    chatWatcherStarted = true;
-
-    /*
-     * Mốc đếm của từng phòng bắt đầu từ mốc "đã đọc tới"
-     * bền vững trong localStorage, nên tin đến TRƯỚC lúc mở
-     * trang vẫn được đếm vào badge ngay lần tick đầu.
-     * Lần đầu chưa có mốc: đặt mốc = hiện tại (không dội
-     * hàng trăm tin cũ thành badge) và lưu lại.
-     * Mốc đếm trong phiên (chatWatcherStamps) chỉ tiến lên
-     * trong bộ nhớ, KHÔNG ghi đè mốc đã đọc: tải lại trang
-     * sẽ đếm lại đúng số chưa đọc từ mốc đã đọc.
-     */
-
-    const stored =
-      readChatLastReadMap(chatWatcherUserId);
-
-    const map = stored || {};
-
-    let mapChanged = false;
-
-    const nowIso = new Date().toISOString();
-
-    for(const room of rooms){
-
-      const roomId = String(room.id);
-
-      const readStamp =
-        map[roomId] || map._all || null;
-
-      if(readStamp){
-
-        if(!chatWatcherStamps[roomId] ||
-           chatWatcherStamps[roomId] < readStamp){
-          chatWatcherStamps[roomId] = readStamp;
-        }
-
-      }else{
-
-        map[roomId] = nowIso;
-        mapChanged = true;
-
-        if(!chatWatcherStamps[roomId]){
-          chatWatcherStamps[roomId] = nowIso;
-        }
-
-      }
-
-    }
-
-    if(mapChanged){
-      writeChatLastReadMap(chatWatcherUserId, map);
-    }
-
-    let ticking = false;
-
-    const tick =
-      async () => {
-
-        /* Chat đang mở vẫn quét các phòng KHÁC để gắn dấu
-           "!" ngay trong lúc đang chat; riêng phòng đang
-           xem do room handler lo (bỏ qua ở vòng lặp dưới). */
-        if(ticking){
-          return;
-        }
-
-        ticking = true;
-
-        try{
-
-          for(const room of rooms){
-
-            try{
-
-              const roomId =
-                String(room.id);
-
-              if(!chatWatcherStamps[roomId]){
-                chatWatcherStamps[roomId] =
-                  new Date().toISOString();
-                continue;
-              }
-
-              if(chat.classList.contains("ttc-chat-open") &&
-                 TTC_CHAT.currentRoom &&
-                 String(TTC_CHAT.currentRoom.id) === roomId){
-                continue;
-              }
-
-              const data =
-                await TTC_API.chatRequest(
-                  "/api/chat/messages?room_id=" +
-                    encodeURIComponent(roomId) +
-                    "&after=" +
-                    encodeURIComponent(chatWatcherStamps[roomId]),
-                  {method:"GET"}
-                );
-
-              const fresh =
-                data?.messages || [];
-
-              if(fresh.length){
-
-                chatWatcherStamps[roomId] =
-                  fresh[fresh.length - 1].created_at;
-
-              }
-
-              /* Người dùng vừa chuyển sang xem chính phòng
-                 này trong lúc đang tải: tin sẽ được room
-                 handler nạp + ghi mốc đã đọc, không gắn "!". */
-              if(chat.classList.contains("ttc-chat-open") &&
-                 TTC_CHAT.currentRoom &&
-                 String(TTC_CHAT.currentRoom.id) === roomId){
-                continue;
-              }
-
-              const fromOthers =
-                fresh.filter(
-                  m =>
-                    String(m.user_id) !== String(user.id)
-                );
-
-              if(fromOthers.length){
-
-                chatRoomUnread[roomId] =
-                  Number(chatRoomUnread[roomId] || 0) +
-                  fromOthers.length;
-
-                recountChatUnread();
-
-                showChatNotification();
-
-                paintRoomUnreadMarks();
-
-              }
-
-            }catch(e){}
-
-          }
-
-        }finally{
-
-          ticking = false;
-
-        }
-
-      };
-
-    setInterval(tick, 20000);
-
-    tick();
-
-  }catch(error){
-
-    console.error(
-      "[TTC CHAT NOTIFY]",
-      error
-    );
-
-    if(!chatWatcherStarted){
-      setTimeout(startChatNotificationWatcher, 15000);
-    }
+    return;
 
   }
+
+  if(chatSocket &&
+     chatSocketToken === token &&
+     (chatSocket.readyState === WebSocket.OPEN ||
+      chatSocket.readyState === WebSocket.CONNECTING)){
+    return;
+  }
+
+  if(chatSocket){
+    try{ chatSocket.close(); }catch(e){}
+    chatSocket = null;
+  }
+
+  chatSocketToken = token;
+
+  chatWatcherUserId = chatUidFromToken();
+
+  const base =
+    String(TTC_API.baseUrl || "https://ttc-api.aocongtu34.workers.dev");
+
+  const url =
+    base.replace(/^http/, "ws") +
+    "/api/chat/ws?token=" +
+    encodeURIComponent(token);
+
+  let ws;
+
+  try{
+    ws = new WebSocket(url);
+  }catch(e){
+    scheduleChatReconnect();
+    return;
+  }
+
+  chatSocket = ws;
+
+  ws.onopen = function(){
+
+    chatReconnectDelay = 2000;
+
+    const first = !chatEverConnected;
+
+    chatEverConnected = true;
+
+    /* Gửi mốc đã đọc trong localStorage để máy chủ hợp nhất
+       rồi trả về tóm tắt chưa đọc duy nhất. */
+    const uid = chatCurrentUserId();
+
+    sendChatSocket({
+      type:"hello",
+      lastRead: uid ? (readChatLastReadMap(uid) || {}) : {}
+    });
+
+    if(TTC_CHAT.currentRoom){
+      sendChatSocket({
+        type:"join",
+        room: String(TTC_CHAT.currentRoom.id)
+      });
+    }
+
+    if(!first &&
+       chat.classList.contains("ttc-chat-open") &&
+       TTC_CHAT.currentRoom){
+      /* Nối lại sau khi rớt mạng: tải lại lịch sử phòng
+         đang mở một lần để bù tin đã lỡ. */
+      loadMessages();
+    }
+
+  };
+
+  ws.onmessage = function(ev){
+
+    let msg = null;
+
+    try{
+      msg = JSON.parse(ev.data);
+    }catch(e){
+      return;
+    }
+
+    handleChatSocketEvent(msg);
+
+  };
+
+  ws.onclose = function(){
+
+    if(chatSocket === ws){
+      chatSocket = null;
+    }
+
+    scheduleChatReconnect();
+
+  };
+
+  ws.onerror = function(){
+
+    try{ ws.close(); }catch(e){}
+
+  };
+
+}
+
+
+async function handleChatSocketEvent(msg){
+
+  if(!msg || !msg.type) return;
+
+  if(msg.type === "unread"){
+    applyUnreadSummary(msg.rooms || {});
+    return;
+  }
+
+  if(msg.type === "message"){
+    await handlePushedMessage(msg);
+    /* Cùng một nhịp: dấu phòng + viên đếm nav vẽ lại ngay sau
+       khi trạng thái chưa đọc đổi, kể cả khi khung chat chưa
+       từng mở trong phiên này. */
+    syncNavChatBadge();
+    return;
+  }
+
+  if(msg.type === "reaction"){
+    handlePushedReaction(msg);
+    return;
+  }
+
+  if(msg.type === "delete"){
+    handlePushedDelete(msg);
+    return;
+  }
+
+  if(msg.type === "presence"){
+    handlePushedPresence(msg);
+    return;
+  }
+
+  if(msg.type === "read"){
+    applyRemoteRead(msg.room, msg.stamp);
+    syncNavChatBadge();
+    return;
+  }
+
+}
+
+
+/* Tab hiện lại mà kết nối đã chết (điện thoại ngủ, đổi
+   mạng): nối lại ngay thay vì chờ hết backoff. */
+window.addEventListener("focus", function(){
+  connectChatSocket();
+  syncNavChatBadge();
+});
+
+document.addEventListener("visibilitychange", function(){
+
+  if(document.visibilityState !== "visible") return;
+
+  syncNavChatBadge();
+
+  if(!chatSocket ||
+     chatSocket.readyState === WebSocket.CLOSED ||
+     chatSocket.readyState === WebSocket.CLOSING){
+    chatReconnectDelay = 2000;
+  }
+
+  connectChatSocket();
+
+});
+
+
+function startChatNotificationWatcher(){
+
+  connectChatSocket();
 
 }
 
@@ -4018,6 +4144,24 @@ window.closeChat = closeChat;
 window.showChatNotification = showChatNotification;
 window.hideChatNotification = hideChatNotification;
 window.syncNavChatBadge = syncNavChatBadge;
+window.__ttcChatBadgeState = function(){
+  const badge = document.getElementById("otter2ChatNavBadge");
+  const btn = document.getElementById("otter2ChatOnlineBtn");
+  let cs = null, r = null;
+  try{ cs = badge && window.getComputedStyle ? window.getComputedStyle(badge) : null; }catch(eCs){}
+  try{ r = badge ? badge.getBoundingClientRect() : null; }catch(eR){}
+  return {
+    unread: Number(TTC_CHAT.unread || 0),
+    rooms: Object.assign({}, chatRoomUnread),
+    chatVisible: chatPanelVisible(),
+    badgeInButton: !!(badge && btn && badge.parentNode === btn),
+    badgeText: badge ? badge.textContent : null,
+    badgeClass: badge ? badge.className : null,
+    badgeDisplay: cs ? cs.display : null,
+    badgeRect: r ? { x: r.x, y: r.y, w: r.width, h: r.height } : null,
+    wsState: chatSocket ? chatSocket.readyState : null
+  };
+};
 
 if(
   document.readyState === "loading"
