@@ -160,6 +160,8 @@
     if (window.currentUser || (window.otter2Account && window.otter2Account.user)) {
       return true;
     }
+    /* Mở free chữa cháy: khách học luôn, không bắt đăng nhập */
+    if (typeof window.ttcOpenFreeNow === "function" && window.ttcOpenFreeNow()) return true;
     if (typeof window.otter2AccountOpenLogin === "function") {
       window.otter2AccountOpenLogin();
     } else {
