@@ -48,6 +48,7 @@
       if (token) localStorage.setItem(TTC_TOKEN_KEY, token);
       else localStorage.removeItem(TTC_TOKEN_KEY);
     } catch (e) {}
+    if (typeof clearMeCache === "function") clearMeCache();
   }
 
   function clearToken() {
@@ -135,18 +136,33 @@
     }
   }
 
+  /* Memoize me() trong phiên trang (2026-12-15, rà soát hạn mức đợt 2):
+     account boot và chat init cùng gọi me() lúc tải trang -> 2 lượt
+     /auth/me trùng nhau. Cache promise theo token hiện tại; đăng nhập/
+     đăng xuất/401 đều xoá cache nên không bao giờ trả user cũ. */
+  var __meCache = { token: null, promise: null };
+  function clearMeCache() { __meCache = { token: null, promise: null }; }
+
   async function me() {
-    if (!getToken()) return null;
-    try {
-      var data = await request("/api/db/auth/me", { method: "GET" });
-      return data ? data.user : null;
-    } catch (e) {
-      if (e && e.status === 401) {
-        clearToken();
-        return null;
+    var token = getToken();
+    if (!token) return null;
+    if (__meCache.promise && __meCache.token === token) return __meCache.promise;
+    var p = (async function () {
+      try {
+        var data = await request("/api/db/auth/me", { method: "GET" });
+        return data ? data.user : null;
+      } catch (e) {
+        if (e && e.status === 401) {
+          clearToken();
+          clearMeCache();
+          return null;
+        }
+        clearMeCache();
+        throw e;
       }
-      throw e;
-    }
+    })();
+    __meCache = { token: token, promise: p };
+    return p;
   }
 
   async function premiumCheck() {
