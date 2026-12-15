@@ -27,7 +27,7 @@
   <link rel="stylesheet" href="assets/index2/otter2-chat.css?v=1" />
   <link rel="stylesheet" href="assets/index2/otter2-aichat.css" />
   <link rel="stylesheet" href="assets/index2/otter2-theme.css" />
-  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=9" />
+  <link rel="stylesheet" href="assets/index2/otter2-practice.css?v=11" />
   <link rel="stylesheet" href="assets/index2/otter2-auto.css?v=2" />
 <style id="otter2-css">
     :root{
@@ -281,11 +281,24 @@
       background:#F97316;color:#fff;
     }
     .otter2-chat-badge{
-      position:absolute;top:-2px;right:-2px;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
+      position:absolute;top:-6px;right:-6px;z-index:5;min-width:16px;height:16px;padding:0 4px;border-radius:999px;
       background:#F97316;color:#fff;font-size:10px;font-weight:800;line-height:16px;text-align:center;
       box-shadow:0 0 0 2px #fff;pointer-events:none;display:none;
     }
     .otter2-chat-badge.is-on{display:inline-block}
+    /* Thanh phụ desktop ≥1021px: nút Chat giãn flex:1, nội dung (💬 + chữ)
+       căn giữa — neo viên đếm vào cuối cụm nội dung thay vì mép phải của
+       cả đoạn nút (mép phải cách chữ ~80px nên viên đếm trông như của nút
+       kế bên; kiểm chứng màn hình thật 15/12/2026). Cụm nội dung rộng
+       ~110px (💬 ~20px + khoảng 8px + chữ "Chat Online" 14px/600 ~82px)
+       nên mép phải của cụm ở 50% + ~55px; viên đếm bắt đầu ở 50% + 43px
+       để chồng lên góc trên-phải của cụm. Áp cả theme sáng lẫn đêm (cả hai
+       đều flex:1 căn giữa ở dải này). */
+    @media (min-width:1021px){
+      #ttcMondlySubbar #otter2ChatOnlineBtn .otter2-chat-badge{
+        left:calc(50% + 43px);right:auto;top:-6px;
+      }
+    }
     .otter2-chat-nav{position:relative}
     body.ttc-chat-open #ttcExampleAutoV2,
     body.ttc-chat-open #autoLearning,
@@ -3328,6 +3341,8 @@ window.OTTER2_HSK_MANIFEST = {
     if (window.currentUser || (window.otter2Account && window.otter2Account.user)) {
       return true;
     }
+    /* Mở free chữa cháy: khách học luôn, không bắt đăng nhập */
+    if (typeof window.ttcOpenFreeNow === "function" && window.ttcOpenFreeNow()) return true;
     if (typeof window.otter2AccountOpenLogin === "function") {
       window.otter2AccountOpenLogin();
     } else {
@@ -4563,8 +4578,8 @@ window.OTTER2_HSK_MANIFEST = {
   <!-- ========== END OTTER2 HSK1–HSK9 EMBEDDED ========== -->
 
   <script defer src="assets/index2/otter2-diag.js"></script>
-  <script defer src="assets/index2/ttc-api.js?v=4"></script>
-  <script defer src="assets/index2/otter2-premium-gate.js"></script>
+  <script defer src="assets/index2/ttc-api.js?v=5"></script>
+  <script defer src="assets/index2/otter2-premium-gate.js?v=4"></script>
   <script defer src="assets/index2/otter2-account.js"></script>
   <script defer src="assets/index2/otter2-qrcode.js"></script>
   <script defer src="assets/index2/otter2-vietqr.js"></script>
@@ -4572,12 +4587,12 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/otter2-admin.js"></script>
   <script defer src="assets/index2/otter2-vocab-memory.js"></script>
   <script defer src="assets/index2/otter2-vocab-roadmap.js"></script>
-  <script defer src="assets/index2/otter2-chat.js?v=4"></script>
+  <script defer src="assets/index2/otter2-chat.js?v=6"></script>
   <script defer src="assets/index2/otter2-voice.js"></script>
   <script defer src="assets/index2/otter2-theme.js"></script>
   <script defer src="assets/index2/otter2-practice-shells.js"></script>
   <script defer src="assets/index2/otter2-practice.js"></script>
-  <script defer src="assets/index2/otter2-practice-test.js?v=1140"></script>
+  <script defer src="assets/index2/otter2-practice-test.js?v=1141"></script>
   <script defer src="assets/index2/otter2-practice-sentences.js?v=2"></script>
   <script defer src="assets/index2/otter2-practice-reading.js"></script>
   <script defer src="assets/index2/otter2-search-bigdict.js"></script>
@@ -4596,7 +4611,7 @@ window.OTTER2_HSK_MANIFEST = {
   <script defer src="assets/index2/otter2-shell.js?v=49"></script>
   <script defer src="assets/index2/otter2-readingroom.js"></script>
   <script defer src="assets/index2/otter2-vocabroom.js"></script>
-  <script defer src="assets/index2/otter2-hoc-tu-vung.js?v=15"></script>
+  <script defer src="assets/index2/otter2-hoc-tu-vung.js?v=17"></script>
   <script defer src="assets/index2/otter2-synonyms.js?v=1"></script>
   <script defer src="assets/index2/otter2-game-map.js?v=40"></script>
   <script defer src="assets/index2/otter2-examhome.js"></script>
@@ -5547,6 +5562,11 @@ window.OTTER2_HSK_MANIFEST = {
   >
     ài
   </div>
+
+  <span
+    id="flashcardBackHanViet"
+    class="flashcard-back-hanviet"
+  ></span>
 
 </div>
      
@@ -19879,6 +19899,13 @@ function closeFlashcardMobile(){
       )
     );
 
+  /* Tên Hán Việt cạnh pinyin mặt sau (khách yêu cầu 2026-12-14) */
+  var backHv = document.getElementById("flashcardBackHanViet");
+  if(backHv){
+    var backHvName = (typeof ttcHanVietName === "function") ? ttcHanVietName(backHanziText) : "";
+    backHv.textContent = backHvName ? "[" + backHvName + "]" : "";
+  }
+
 }
 
     /* =====================================================
@@ -22365,6 +22392,7 @@ function playFlashcardExampleAudio(){
 
   function requireLogin(){
     if(window.currentUser){ return true; }
+    if(typeof window.ttcOpenFreeNow==="function" && window.ttcOpenFreeNow()){ return true; }
     alert("🔒 Vui lòng đăng ký hoặc đăng nhập tài khoản trước.");
     return false;
   }
@@ -23513,7 +23541,7 @@ function playFlashcardExampleAudio(){
 })();
 </script>
   <script src="assets/index2/otter2-hanviet-data.js?v=2" defer></script>
-  <script src="assets/index2/otter2-guide.js?v=11" defer></script>
+  <script src="assets/index2/otter2-guide.js?v=13" defer></script>
 <script id="ttc-script-switch-engine">
 (function(){
   const button=document.getElementById('ttcScriptSwitch');
