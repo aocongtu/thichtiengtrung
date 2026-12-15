@@ -276,8 +276,47 @@
   /* Tải âm thanh TTS về objectURL và ghi _ttsCache. Có timeout 7 giây
      phía client (AbortController): trạm đơ thì tự ngắt, không treo cả
      buổi. Dùng chung cho phát tiếng lẫn nạp trước (prefetchWord). */
+  /* Cache âm thanh bền qua các phiên (2026-12-15, rà soát hạn mức đợt 2):
+     _ttsCache trong bộ nhớ mất khi tải lại trang nên mỗi phiên học lại
+     gọi trạm /api/tts cho cùng một từ (mỗi lượt = 1 invocation Pages
+     Function tính vào hạn mức Workers). Cache Storage giữ blob theo
+     key provider|voice|lang|text ngay trên máy học viên: từ đã từng
+     nghe ở phiên trước phát ngay, 0 lượt gọi. Lỗi cache -> bỏ qua lặng. */
+  var TTS_CACHE_NAME = "ttc-tts-audio-v1";
+  function ttsStoreKey(key) {
+    return "https://tts-cache.local/" + encodeURIComponent(key);
+  }
+  function ttsStoreGet(key) {
+    if (!window.caches) return Promise.resolve(null);
+    return caches.open(TTS_CACHE_NAME).then(function (c) {
+      return c.match(ttsStoreKey(key));
+    }).then(function (res) {
+      if (!res || !res.ok) return null;
+      return res.blob();
+    }).catch(function () { return null; });
+  }
+  function ttsStorePut(key, blob) {
+    if (!window.caches || !blob) return;
+    try {
+      caches.open(TTS_CACHE_NAME).then(function (c) {
+        return c.put(ttsStoreKey(key), new Response(blob, {
+          headers: { "Content-Type": blob.type || "audio/mpeg" }
+        }));
+      }).catch(function () {});
+    } catch (e) {}
+  }
   function fetchTtsViaStation(text, voiceName, lang, key, provider) {
     if (_ttsCache[key]) return Promise.resolve(_ttsCache[key]);
+    return ttsStoreGet(key).then(function (blob) {
+      if (blob && blob.size) {
+        var hitUrl = URL.createObjectURL(blob);
+        _ttsCache[key] = hitUrl;
+        return hitUrl;
+      }
+      return fetchTtsViaStationNetwork(text, voiceName, lang, key, provider);
+    });
+  }
+  function fetchTtsViaStationNetwork(text, voiceName, lang, key, provider) {
     var ctrl = null, timer = null;
     try {
       ctrl = new AbortController();
@@ -298,6 +337,7 @@
     }).then(function (blob) {
       var url = URL.createObjectURL(blob);
       _ttsCache[key] = url;
+      ttsStorePut(key, blob);
       return url;
     }).catch(function (err) {
       if (timer) { clearTimeout(timer); timer = null; }
@@ -880,7 +920,8 @@
     toast("Anh mở mục Thi HSK ở thanh dưới giúp em nhé 🙏");
   }
   function openOverlay() {
-    if (!window.currentUser) {
+    /* Mở free chữa cháy: khách vào học luôn, không bắt đăng nhập */
+    if (!window.currentUser && !(typeof window.ttcOpenFreeNow === "function" && window.ttcOpenFreeNow())) {
       if (typeof window.otter2AccountOpenLogin === "function") { try { window.otter2AccountOpenLogin(); } catch (e) {} }
       alert("🔒 Học từ vựng là phần HỌC — vui lòng đăng ký hoặc đăng nhập tài khoản trước.\n\nTài khoản miễn phí học được HSK 1–2; HSK 3–9 dành cho Premium.\nTra từ vựng vẫn miễn phí cho mọi người, không cần tài khoản.");
       return;
@@ -1863,7 +1904,7 @@
     });
   }
   function openOvOverlay() {
-    if (!window.currentUser) {
+    if (!window.currentUser && !(typeof window.ttcOpenFreeNow === "function" && window.ttcOpenFreeNow())) {
       if (typeof window.otter2AccountOpenLogin === "function") { try { window.otter2AccountOpenLogin(); } catch (e) {} }
       alert("🔒 Học từ vựng là phần HỌC — vui lòng đăng ký hoặc đăng nhập tài khoản trước.\n\nTài khoản miễn phí học được HSK 1–2; HSK 3–9 dành cho Premium.\nTra từ vựng vẫn miễn phí cho mọi người, không cần tài khoản.");
       return;
