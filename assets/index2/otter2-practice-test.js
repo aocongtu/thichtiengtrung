@@ -775,7 +775,82 @@ function testTtsProbeStaticUrl(text, lang){
 
 }
 
+/* Cache âm thanh bền qua các phiên (2026-12-15, rà soát hạn mức đợt 2
+   — bổ sung cho đường practice/test): dùng chung kho Cache Storage
+   "ttc-tts-audio-v1" với Học từ vựng, key cùng dạng
+   (provider:)voice|lang|text nên từ đã nghe ở module kia cũng phát
+   ngay 0 lượt gọi. Trước vá này, đường practice chỉ có cache trong
+   bộ nhớ (testTtsCache) nên mỗi phiên học lại gọi /api/tts cho cùng
+   một từ chưa có file tĩnh. Lỗi cache -> bỏ qua lặng, đi đường mạng. */
+
+var TEST_TTS_STORE_NAME =
+  "ttc-tts-audio-v1";
+
+function testTtsStoreKey(text, lang, voice, provider){
+
+  var key =
+    (provider ? provider + ":" : "") + voice + "|" + lang + "|" + text;
+
+  return "https://tts-cache.local/" + encodeURIComponent(key);
+
+}
+
+function testTtsStoreGet(text, lang, voice, provider){
+
+  if(!window.caches) return Promise.resolve(null);
+
+  return caches.open(TEST_TTS_STORE_NAME).then(function(c){
+
+    return c.match(testTtsStoreKey(text, lang, voice, provider));
+
+  }).then(function(res){
+
+    if(!res || !res.ok) return null;
+
+    return res.blob();
+
+  }).catch(function(){ return null; });
+
+}
+
+function testTtsStorePut(text, lang, voice, provider, blob){
+
+  if(!window.caches || !blob) return;
+
+  try{
+
+    caches.open(TEST_TTS_STORE_NAME).then(function(c){
+
+      return c.put(testTtsStoreKey(text, lang, voice, provider), new Response(blob, {
+
+        headers:
+          { "Content-Type": blob.type || "audio/mpeg" }
+
+      }));
+
+    }).catch(function(){});
+
+  }catch(e){}
+
+}
+
 function testTtsFetchStationUrl(text, lang, voice, provider){
+
+  return testTtsStoreGet(text, lang, voice, provider).then(function(blob){
+
+    if(blob && blob.size){
+
+      return URL.createObjectURL(blob);
+
+    }
+
+    return testTtsFetchStationNet(text, lang, voice, provider);
+
+  });
+
+}
+
+function testTtsFetchStationNet(text, lang, voice, provider){
 
   var payload =
     { text: text.slice(0, 300), voice: voice, lang: lang };
@@ -800,6 +875,8 @@ function testTtsFetchStationUrl(text, lang, voice, provider){
     return r.blob();
 
   }).then(function(blob){
+
+    testTtsStorePut(text, lang, voice, provider, blob);
 
     return URL.createObjectURL(blob);
 
