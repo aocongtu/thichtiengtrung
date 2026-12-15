@@ -606,8 +606,17 @@
       window.addEventListener("touchend", markInteracted, { passive: true });
     } catch (eCI0) {}
     function cloudTtsEnabled() {
-      try { return localStorage.getItem("otter2CloudTtsV1") !== "0"; }
-      catch (eCI1) { return true; }
+      /* 2026-12-15 (rà soát hạn mức đợt 2): CLOUD_TTS_ENDPOINT vẫn trỏ
+         Supabase (nkwdunamzvqrldkkcajz.supabase.co) — kho đã đóng băng
+         từ 2026-11-29, mỗi câu bé nói đều tốn 1 lượt fetch hỏng rồi mới
+         rơi về giọng máy (chậm + tốn mạng vô ích, không tốn hạn mức
+         Workers nhưng tốn thời gian chờ). Tắt đường mây: giọng máy phát
+         ngay. Muốn giọng mây trở lại: trỏ CLOUD_TTS_ENDPOINT sang trạm
+         /api/tts của chính web (cần map gender -> tên giọng) rồi bỏ
+         dòng return false này. */
+      return false;
+      // try { return localStorage.getItem("otter2CloudTtsV1") !== "0"; }
+      // catch (eCI1) { return true; }
     }
     function cloudAudioBusy() { return cloudAudioBusyFlag || cloudFetchBusy; }
     function stopCloudSpeech() {
@@ -800,6 +809,7 @@
     var pos = { x: 0, y: 0 }, rafId = null, bubbleTimer = null;
     var parkUntil = 0, lastPark = 0, lastDash = 0, lastScrollY = window.scrollY || 0;
     var tripActive = false, roamTimer = null, roamIdx = 0;
+    var flashSwipeSuppressUntil = 0; /* vuốt thẻ bắt đầu trên bé vừa được chuyển tiếp -> nuốt click sau đó */
 
     function clampNum(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
     function roamW() { return roam.offsetWidth || 94; }
@@ -813,7 +823,219 @@
         return !!(p && p.classList.contains("ttc-path-fs"));
       } catch (e) { return false; }
     }
+    /* Làn đứng của bé trong Flashcard (zone flash) — vá 2026-12-15
+       sau kiểm chứng màn hình thật: bé từng đứng LÊN thẻ ở vùng
+       trống giữa hai hộp nội dung mặt sau. Luật cứng của chủ web:
+       TOÀN BỘ rect thẻ (cả hai mặt, gồm padding và khoảng trống
+       giữa các hộp) là vùng cấm đứng tuyệt đối; bé chỉ đứng ở
+       lề trống hai bên thẻ (máy tính), dải trống giữa đáy thẻ và
+       hàng nút dính đáy, dải trống dưới header trên thẻ, hoặc góc
+       khung ngoài thẻ/nút khi không còn làn nào đủ chỗ.
+       Nguyên nhân bản cũ: chướng ngại chỉ gồm từng phần tử nội
+       dung (khoảng trống giữa các hộp thành chỗ đứng hợp lệ),
+       flashLaneY cho phép lấn vào đệm thẻ khi làn hẹp, cache rect
+       4 giây không đo lại khi lật thẻ (class đổi không kích hoạt
+       observer childList) hay cuộn trong mặt sau thẻ. */
+    function flashGeom() {
+      try {
+        var sc = document.querySelector("#flashcardSection.flashcard-fullscreen .flashcard-scene");
+        if (!sc) return null;
+        var sr = sc.getBoundingClientRect();
+        if (!sr || sr.width <= 0 || sr.height <= 0) return null;
+        /* Rect thẻ = hợp của .flashcard-scene và #flashcard (thẻ
+           thật bị transform khi kéo/lật có thể tràn khỏi scene). */
+        var card = { left: sr.left, top: sr.top, right: sr.right, bottom: sr.bottom };
+        var fc = document.getElementById("flashcard");
+        if (fc) {
+          var fr = fc.getBoundingClientRect();
+          if (fr && fr.width > 0 && fr.height > 0) {
+            card.left = Math.min(card.left, fr.left);
+            card.top = Math.min(card.top, fr.top);
+            card.right = Math.max(card.right, fr.right);
+            card.bottom = Math.max(card.bottom, fr.bottom);
+          }
+        }
+        var nav = document.querySelector("#flashcardSection.flashcard-fullscreen .flashcard-navigation");
+        var hd = document.querySelector("#flashcardSection.flashcard-fullscreen .flashcard-header");
+        return {
+          card: card,
+          nav: nav ? nav.getBoundingClientRect() : null,
+          head: hd ? hd.getBoundingClientRect() : null,
+          vw: window.innerWidth, vh: window.innerHeight
+        };
+      } catch (eFg) { return null; }
+    }
+    /* Các làn đứng hợp lệ ngoài thẻ cho kích thước bé (w,h) hiện tại.
+       Mỗi làn là rect mà góc trên-trái của bé được phép nằm trong đó;
+       điểm cuối vẫn phải qua spotRectFree (né thêm header/nút Thoát/
+       hàng nút/dòng trạng thái). */
+    function flashLanesFor(w, h, g) {
+      var lanes = [];
+      if (!g || !g.card) return lanes;
+      var navTop = g.nav ? g.nav.top : g.vh;
+      var headBottom = g.head ? g.head.bottom : 0;
+      var fullX1 = Math.max(4, g.vw - w - 4);
+      /* 1) Dải trống giữa đáy thẻ và hàng nút dính đáy */
+      var bY0 = Math.round(g.card.bottom + 2), bY1 = Math.round(navTop - 2 - h);
+      if (bY1 >= bY0) lanes.push({ x0: 4, x1: fullX1, y0: bY0, y1: bY1 });
+      /* 2) Lề trống hai bên thẻ (máy tính lề rộng; y kéo dài tới đáy
+            khung, spotRectFree tự loại phần đè hàng nút) */
+      var sY0 = Math.round(headBottom + 2), sY1 = Math.round(g.vh - h - 4);
+      if (sY1 >= sY0) {
+        var lX1 = Math.round(g.card.left - 2 - w);
+        if (lX1 >= 4) lanes.push({ x0: 4, x1: lX1, y0: sY0, y1: sY1 });
+        var rX0 = Math.round(g.card.right + 2);
+        if (rX0 <= fullX1) lanes.push({ x0: rX0, x1: fullX1, y0: sY0, y1: sY1 });
+      }
+      /* 3) Dải trống dưới header, trên thẻ */
+      var tY1 = Math.round(g.card.top - 2 - h);
+      if (tY1 >= sY0) lanes.push({ x0: 4, x1: fullX1, y0: sY0, y1: tY1 });
+      return lanes;
+    }
+    /* Thu nhỏ bé theo bậc khi làn trống không đủ chỗ cho cỡ thường
+       (điện thoại 11vmin, máy tính 7.5vmin): mini1 6.5vmin ->
+       mini2 5vmin. Chọn cỡ lớn nhất còn làn hợp lệ; không cỡ nào
+       vừa thì giữ mini2 và park góc khung. */
+    var flashSizeCls = null;
+    function flashApplySize(cls) {
+      if (flashSizeCls === cls) return;
+      roam.classList.remove("guide-flash-mini1", "guide-flash-mini2");
+      if (cls) roam.classList.add(cls);
+      flashSizeCls = cls;
+    }
+    function flashFitSize() {
+      var g = flashGeom();
+      if (!g) return;
+      var sizes = [null, "guide-flash-mini1", "guide-flash-mini2"];
+      for (var i = 0; i < sizes.length; i++) {
+        flashApplySize(sizes[i]);
+        if (flashLanesFor(roamW(), roamH(), g).length) return;
+      }
+      flashApplySize("guide-flash-mini2");
+    }
+    /* Điểm park góc khung: ứng viên góc dưới/trên khung ngoài thẻ —
+       lấy điểm đầu tiên qua spotRectFree; không điểm nào sạch thì
+       chọn điểm chồng lấn ít nhất với thẻ/hàng nút/header (bé đứng
+       yên ở góc thay vì roaming lên thẻ). */
+    function flashParkSpot() {
+      var w = roamW(), h = roamH(), vw = window.innerWidth, vh = window.innerHeight;
+      var g = flashGeom();
+      var navTop = g && g.nav ? Math.round(g.nav.top) : vh;
+      var maxY = Math.max(4, vh - h - 4);
+      var belowCardY = g && g.card ? Math.round(g.card.bottom + 2) : maxY;
+      var cands = [
+        { x: 4, y: maxY },
+        { x: Math.max(4, vw - w - 4), y: maxY },
+        { x: 4, y: clampNum(belowCardY, 4, maxY) },
+        { x: Math.max(4, vw - w - 4), y: clampNum(belowCardY, 4, maxY) },
+        { x: 4, y: clampNum(Math.round(navTop - h - 4), 4, maxY) },
+        { x: Math.max(4, vw - w - 4), y: clampNum(Math.round(navTop - h - 4), 4, maxY) },
+        { x: 4, y: 4 },
+        { x: Math.max(4, vw - w - 4), y: 4 }
+      ];
+      for (var i = 0; i < cands.length; i++) {
+        if (spotRectFree(cands[i].x, cands[i].y)) return cands[i];
+      }
+      var blocks = [];
+      if (g) {
+        blocks.push(g.card);
+        if (g.nav) blocks.push({ left: g.nav.left, top: g.nav.top, right: g.nav.right, bottom: g.nav.bottom });
+        if (g.head) blocks.push({ left: g.head.left, top: g.head.top, right: g.head.right, bottom: g.head.bottom });
+      }
+      var best = cands[0], bestOv = Infinity;
+      for (var j = 0; j < cands.length; j++) {
+        var ov = 0;
+        for (var k = 0; k < blocks.length; k++) {
+          var b = blocks[k];
+          var ox = Math.max(0, Math.min(cands[j].x + w, b.right) - Math.max(cands[j].x, b.left));
+          var oy = Math.max(0, Math.min(cands[j].y + h, b.bottom) - Math.max(cands[j].y, b.top));
+          ov += ox * oy;
+        }
+        if (ov < bestOv) { bestOv = ov; best = cands[j]; }
+      }
+      return best;
+    }
+    function flashDock() {
+      flashFitSize();
+      return flashParkSpot();
+    }
+    function flashLaneY() {
+      return flashDock().y;
+    }
+    function pickFlashSpot() {
+      flashInvalidate();
+      flashFitSize();
+      var g = flashGeom();
+      if (g) {
+        var lanes = flashLanesFor(roamW(), roamH(), g);
+        for (var li = 0; li < lanes.length; li++) {
+          var L = lanes[li];
+          for (var i = 0; i < 8; i++) {
+            var x = Math.round(L.x0 + Math.random() * Math.max(0, L.x1 - L.x0));
+            var y = Math.round(L.y0 + Math.random() * Math.max(0, L.y1 - L.y0));
+            if (spotRectFree(x, y)) return { x: x, y: y };
+          }
+          var cs = [[L.x0, L.y0], [L.x1, L.y0], [L.x0, L.y1], [L.x1, L.y1]];
+          for (var ci = 0; ci < cs.length; ci++) {
+            if (spotRectFree(cs[ci][0], cs[ci][1])) return { x: cs[ci][0], y: cs[ci][1] };
+          }
+        }
+      }
+      var p = flashParkSpot();
+      return { x: p.x, y: p.y, park: true };
+    }
+    /* Đường chạy trong Flashcard: nếu đường thẳng cắt qua rect thẻ
+       thì vòng qua làn ngang an toàn (dải dưới thẻ, hoặc y của điểm
+       park) và cột lề bên gần nhất — bé không chạy xuyên qua thẻ. */
+    function flashTransitY() {
+      var g = flashGeom();
+      if (!g) return pos.y;
+      var lanes = flashLanesFor(roamW(), roamH(), g);
+      return lanes.length ? lanes[0].y0 : flashParkSpot().y;
+    }
+    function flashRunTo(tx, ty, done) {
+      var g = flashGeom();
+      if (!g || !g.card) { runTo(tx, ty, done); return; }
+      var w = roamW(), h = roamH(), c = g.card;
+      var cx0 = Math.min(pos.x, tx), cy0 = Math.min(pos.y, ty);
+      var cx1 = Math.max(pos.x, tx) + w, cy1 = Math.max(pos.y, ty) + h;
+      var crosses = cx0 < c.right + 2 && cx1 > c.left - 2 && cy0 < c.bottom + 2 && cy1 > c.top - 2;
+      if (!crosses) { runTo(tx, ty, done); return; }
+      var ly = flashTransitY();
+      var mx = pos.x;
+      if (pos.x + w > c.left - 2 && pos.x < c.right + 2) {
+        var lx = Math.round(c.left - w - 4), rx = Math.round(c.right + 2);
+        var canL = lx >= 4, canR = rx <= g.vw - w - 4;
+        if (canL && canR) mx = Math.abs(pos.x - lx) <= Math.abs(pos.x - rx) ? lx : rx;
+        else if (canL) mx = lx;
+        else if (canR) mx = rx;
+        else mx = 6;
+      }
+      runTo(mx, pos.y, function () {
+        runTo(mx, ly, function () {
+          runTo(tx, ly, function () { runTo(tx, ty, done); });
+        });
+      });
+    }
+    /* Rect thẻ đổi khi lật/chuyển thẻ/cuộn trong thẻ/đổi cỡ cửa sổ:
+       huỷ cache chướng ngại và hẹn đo lại + dời bé nếu chỗ đứng bị
+       lấn. Lật thẻ là đổi class (observer childList cũ không thấy)
+       nên có observer attributes riêng ở initZones. */
+    function flashInvalidate() {
+      try { if (obstacleCache) obstacleCache.t = 0; } catch (eFi) {}
+    }
+    var flashRelocateTimer = null;
+    function flashScheduleRelocate(delay) {
+      clearTimeout(flashRelocateTimer);
+      flashRelocateTimer = setTimeout(function () {
+        flashRelocateTimer = null;
+        if (activeZoneId !== "flash") return;
+        flashInvalidate();
+        try { relocateIfBlocked(); } catch (eFs) {}
+      }, delay == null ? 200 : delay);
+    }
     function dockY() {
+      if (activeZoneId === "flash") return flashDock().y;
       /* Trong phiên lộ trình fullscreen: neo bé ở DẢI TRÊN CÙNG (phía trên
          khu câu hỏi/bài đọc) thay vì góc dưới — theo yêu cầu chủ web.
          NHƯNG phải nằm DƯỚI hẳn dòng chữ chạy: ticker #ttcPathWorldTicker
@@ -844,7 +1066,13 @@
       } catch (eBB) {}
       var m = (window.innerWidth <= 720 ? 8 : 12) + bbH; return Math.max(6, window.innerHeight - roamH() - m);
     }
-    function dockX(side) { return side === "left" ? 12 : Math.max(8, window.innerWidth - roamW() - 14); }
+    function dockX(side) {
+      /* Flashcard: dock duy nhất là điểm park góc khung ngoài thẻ
+         (flashDock) cho cả hai phía — góc trái cố định 12px có thể
+         đè lên thẻ khi thẻ gần sát mép trái trên điện thoại. */
+      if (activeZoneId === "flash") return flashDock().x;
+      return side === "left" ? 12 : Math.max(8, window.innerWidth - roamW() - 14);
+    }
     /* Bù pinch-zoom: khi người dùng chụm phóng to (visualViewport.scale > 1),
        thu cụm bé theo nghịch đảo tỉ lệ để kích thước vật lý của bé + bong bóng
        giữ nguyên; transform-origin 50% 100% (chân bé) nên chân bé đứng yên tại
@@ -957,11 +1185,11 @@
        bằng function/var trong cùng scope build() nên mọi chỗ gọi trước
        (speak, say, parkOtter, chatter...) đều thấy — function declaration
        được hoist, còn activeZoneId chỉ đổi khi watcher chạy (sau build). */
-    var activeZoneId = null; /* "path" | "auto" | "ach" | "write" | "reading" | "exam" | "story" | "vocab" | null */
+    var activeZoneId = null; /* "path" | "auto" | "ach" | "write" | "reading" | "exam" | "story" | "vocab" | "flash" | "game" | null */
     function zoneQuiet() {
       /* Học auto + Luyện phát âm/Nghe & Đọc: web đang phát giọng đọc bài
          học — bé KHÔNG được phát giọng ở đây, chỉ biểu cảm bằng emoji. */
-      return activeZoneId === "auto" || activeZoneId === "reading";
+      return activeZoneId === "auto" || activeZoneId === "reading" || activeZoneId === "flash" || activeZoneId === "game";
     }
     function zoneSilent() {
       /* Đang ở BẤT KỲ zone nào (khu học toàn màn hình) -> câm GIỌNG
@@ -974,7 +1202,7 @@
          là "nhà" + điểm rơi an toàn của bé trong zone; từ 2026-11-17 bé
          còn ROAMING 2D tự do ngay trong các zone này (xem roamStep) —
          chướng ngại được cộng thêm nội dung của chính overlay đang mở. */
-      return activeZoneId === "auto" || activeZoneId === "ach" || activeZoneId === "write" || activeZoneId === "exam" || activeZoneId === "story" || activeZoneId === "vocab";
+      return activeZoneId === "auto" || activeZoneId === "ach" || activeZoneId === "write" || activeZoneId === "exam" || activeZoneId === "story" || activeZoneId === "vocab" || activeZoneId === "flash" || activeZoneId === "game";
     }
     /* Chướng ngại CỘNG THÊM theo zone (khảo sát selector thật trong
        index2.html + otter2-vocab-roadmap.js/css + module auto/viết):
@@ -999,7 +1227,17 @@
       write: ".ttc-write-card",
       exam: ".ttc-exam-card",
       story: ".ttc-story-shell",
-      vocab: ".htv-panel,.htv-topbtn,.htv-ttsbar"
+      vocab: ".htv-panel,.htv-topbtn,.htv-ttsbar",
+      /* flash: TOÀN BỘ thẻ là vùng cấm đứng (chủ web chốt lại
+         2026-12-15 sau kiểm chứng thấy bé đứng lên vùng trống giữa
+         hai hộp nội dung mặt sau): .flashcard-scene + #flashcard
+         phủ cả hai mặt, padding và khoảng trống giữa các hộp;
+         giữ thêm từng phần tử nội dung (chữ Hán, pinyin, nghĩa, ví
+         dụ, nút nghe/flip, bảng nét, tiêu đề hộp) + header + hàng
+         nút + nút Thoát + dòng trạng thái làm lớp phòng thủ thứ hai
+         cho pointFree. */
+      flash: "#flashcardSection .flashcard-scene,#flashcardSection #flashcard,.flashcard-header,.flashcard-navigation,.flashcard-status,#flashcardExitButton,.flashcard-counter,.flashcard-label,.flashcard-hanzi,.flashcard-pinyin,.flashcard-meaning,.flashcard-front-audio-button,.flashcard-back-top,.flashcard-back-hanzi,.flashcard-back-pinyin,.flashcard-back-hanviet,.flashcard-back-position,.flashcard-back-counter,.flashcard-info-grid,.flashcard-info-item,.flashcard-detail-box,.flashcard-detail-title,.flashcard-example-chinese,.flashcard-example-pinyin,.flashcard-example-meaning,.flashcard-example-audio,.flashcard-audio-button,.flashcard-flip-button,.flashcard-stroke-board,.flashcard-structure,.flashcard-name",
+      game: ".ttg-hud,.ttg-levelrow,.ttg-region-head,.ttg-node-wrap"
     };
     /* Gốc của từng zone: thao tác chạm/bấm vào BẤT KỲ đâu trong gốc (kể cả
        nền của overlay) khi zone đang mở đều tính là "người học đang thao
@@ -1011,7 +1249,9 @@
       write: "#ttcWriteOverlay",
       exam: "#ttcExamOverlay,#ttcScoreBoardOverlay",
       story: "#ttcStoryVideoOverlay",
-      vocab: "#ttcHtvOverlay"
+      vocab: "#ttcHtvOverlay,#ttcTypeOverlay,#ttcOvOverlay,#ttcTypeHubOverlay,#ttcWordDetailOverlay",
+      flash: "#flashcardSection",
+      game: "#ttgOverlay"
     };
     function zoneObstacleSel() {
       return activeZoneId ? (ZONE_OBSTACLE_SEL[activeZoneId] || null) : null;
@@ -1364,6 +1604,13 @@
       if (now - lastPark < 1600 || roam.hidden) return;
       lastPark = now;
       hideBubble();
+      /* Flashcard: park về điểm góc khung ngoài thẻ, vòng qua làn
+         an toàn thay vì chạy thẳng xuyên thẻ. */
+      if (activeZoneId === "flash") {
+        var fd = flashDock();
+        flashRunTo(fd.x, fd.y);
+        return;
+      }
       var tx = (pathFsActive() || zoneOverlayActive()) ? 10 : ((pos.x + roamW() / 2 < window.innerWidth / 2) ? 10 : dockX("right"));
       runTo(tx, dockY());
     }
@@ -1516,13 +1763,20 @@
         if (el.closest(OBSTACLE_SEL)) return false;
         var zPtSel = zoneObstacleSel();
         if (zPtSel) { try { if (el.closest(zPtSel)) return false; } catch (eZp) {} }
-        try { if (el.closest(LEARN_SEL)) return false; } catch (eL) {}
+        if (activeZoneId !== "flash") { try { if (el.closest(LEARN_SEL)) return false; } catch (eL) {} } /* flash: cả overlay nằm trong LEARN_SEL — chướng ngại nội dung của zone lo phần né thẻ/nút */
         if (elHasOwnText(el)) return false;
         return true;
       } catch (e) { return true; }
     }
     function spotRectFree(x, y) {
       var w = roamW(), h = roamH();
+      /* Flashcard: kiểm trực tiếp rect thẻ đo tươi (không qua cache
+         4 giây) — dù cache cũ hay selector sót, bé không bao giờ
+         được coi là "thoáng" khi rect bé chạm rect thẻ. */
+      if (activeZoneId === "flash") {
+        var fg = flashGeom();
+        if (fg && fg.card && rectHitsRects(x, y, w, h, [fg.card], 2)) return false;
+      }
       if (rectHitsRects(x, y, w, h, obstacleRects(), 6)) return false;
       var pts = [
         [x + w / 2, y + h / 2],
@@ -1554,17 +1808,29 @@
     var lastRelocate = 0;
     function relocateIfBlocked() {
       var now = Date.now();
-      if (now - lastRelocate < 3000) return;
+      /* Flashcard: cooldown ngắn hơn + đo rect tươi — lật/chuyển thẻ
+         đổi rect ngay, bé phải dời sớm thay vì chờ hết 3 giây. */
+      if (now - lastRelocate < (activeZoneId === "flash" ? 700 : 3000)) return;
       if (reducedMotion) return;
       if (!guidePanel.hidden || roam.hidden || rafId || tripActive || now < parkUntil) return;
+      if (activeZoneId === "flash") flashInvalidate();
       if (spotRectFree(pos.x, pos.y)) return;
       lastRelocate = now;
       /* Chỗ đứng bị nội dung lấn (trang cuộn ở trang chính, hoặc nội dung
          zone đổi: câu hỏi mới ở lộ trình, câu/từ mới ở Học auto...): dời
          sang chỗ thoáng; trong zone mà không còn chỗ thoáng nào thì rút
          về dock của zone đó thay vì đứng đè lên nội dung. */
-      var spot = pickFreeSpot();
-      if (spot) { runTo(spot.x, spot.y, jumpOtter); return; }
+      var spot = activeZoneId === "flash" ? pickFlashSpot() : pickFreeSpot();
+      if (spot) {
+        if (activeZoneId === "flash") {
+          /* Đã park yên ở góc khung (máy rất nhỏ, điểm park còn chạm
+             mép đệm thẻ nên spotRectFree vẫn báo vướng): đứng yên,
+             không nhảy lặp lại theo mỗi sự kiện đo lại. */
+          if (spot.park && Math.abs(spot.x - pos.x) < 6 && Math.abs(spot.y - pos.y) < 6) return;
+          flashRunTo(spot.x, spot.y, jumpOtter);
+        } else runTo(spot.x, spot.y, jumpOtter);
+        return;
+      }
       if (pathFsActive()) runTo(10, dockY());
       else if (zoneOverlayActive()) runTo(dockX("left"), dockY());
     }
@@ -1573,6 +1839,9 @@
       pick: pickFreeSpot, rectFree: spotRectFree,
       obstacles: obstacleRects, hits: rectHitsRects,
       zone: function () { return activeZoneId; },
+      flashLane: flashLaneY, pickFlash: pickFlashSpot,
+      flashDock: flashDock, flashGeom: flashGeom,
+      flashLanes: function () { var g = flashGeom(); return g ? flashLanesFor(roamW(), roamH(), g) : []; },
       relocate: relocateIfBlocked,
       pos: function () { return { x: pos.x, y: pos.y }; }
     };
@@ -1599,10 +1868,11 @@
          đến không bao giờ đè lên thẻ câu hỏi/câu ví dụ/ô giấy/nút bấm.
          Vào zone, bé chạy về dock trước (onZoneChange lo) — nhịp roamStep
          đầu tiên sau đó mới bắt đầu đi tự do, đúng nhịp rảnh 4–9 giây. */
-      var spot2d = pickFreeSpot();
+      var spot2d = activeZoneId === "flash" ? pickFlashSpot() : pickFreeSpot();
       if (spot2d) {
         if (Math.abs(spot2d.x - pos.x) > 50 || Math.abs(spot2d.y - pos.y) > 40) {
-          runTo(spot2d.x, spot2d.y, jumpOtter);
+          if (activeZoneId === "flash") flashRunTo(spot2d.x, spot2d.y, jumpOtter);
+          else runTo(spot2d.x, spot2d.y, jumpOtter);
         }
         scheduleRoam(4000 + Math.random() * 5000);
         return;
@@ -1630,7 +1900,26 @@
       pos.y = clampNum(pos.y, 4, Math.max(4, window.innerHeight - roamH() - 4));
       applyPos();
       placeBubble();
+      /* Đổi cỡ cửa sổ trong Flashcard: rect thẻ/làn đổi theo — đo
+         lại cỡ bé vừa làn và dời bé nếu chỗ đứng bị lấn. */
+      if (activeZoneId === "flash") {
+        flashInvalidate();
+        flashFitSize();
+        flashScheduleRelocate(120);
+      }
     });
+    /* Cuộn trong khung Flashcard (section cuộn hoặc mặt sau thẻ
+       cuộn nội bộ): rect thẻ/nút trôi theo khung nhìn — listener
+       window cũ không thấy cuộn của phần tử con (scroll không nổi
+       bọt), nên bắt ở pha capture và đo lại. */
+    document.addEventListener("scroll", function (ev) {
+      if (activeZoneId !== "flash") return;
+      var t = ev.target;
+      if (t && t.nodeType === 1 && t.closest && t.closest("#flashcardSection")) {
+        flashInvalidate();
+        flashScheduleRelocate(160);
+      }
+    }, { passive: true, capture: true });
 
     /* ---------------- Panel open / close / rest / recall ---------------- */
     function openGuide() {
@@ -1639,7 +1928,8 @@
       guideBadge.style.display = "none";
       otterBtn.setAttribute("aria-expanded", "true");
       /* Move aside to the bottom-left so the otter never covers the panel. */
-      runTo(dockX("left"), dockY(), jumpOtter);
+      if (activeZoneId === "flash") { var fdOg = flashDock(); flashRunTo(fdOg.x, fdOg.y, jumpOtter); }
+      else runTo(dockX("left"), dockY(), jumpOtter);
       say(GREETING);
     }
     function closeGuide(skipDock) {
@@ -1648,13 +1938,64 @@
       clearInterval(typeTimer);
       if ("speechSynthesis" in window) { try { window.speechSynthesis.cancel(); } catch (e) {} }
       stopCloudSpeech();
-      if (!skipDock && !roam.hidden) runTo(zoneOverlayActive() ? dockX("left") : dockX("right"), dockY());
+      if (!skipDock && !roam.hidden) {
+        if (activeZoneId === "flash") { var fdCg = flashDock(); flashRunTo(fdCg.x, fdCg.y); }
+        else runTo(zoneOverlayActive() ? dockX("left") : dockX("right"), dockY());
+      }
     }
     otterBtn.addEventListener("click", function () {
+      if (Date.now() < flashSwipeSuppressUntil) return; /* vừa vuốt thẻ qua bé: không mở panel */
       if (roam.hidden) return;
       if (guidePanel.hidden) { jumpOtter(); openGuide(); }
       else closeGuide();
     });
+    /* Vuốt thẻ Flashcard bắt đầu ngay trên bé: bé nhỏ (~40px) nhưng
+       không được nuốt thao tác vuốt — khi ngón tay vuốt ngang đủ rõ,
+       chuyển tiếp chuỗi touch sang .flashcard-scene để thẻ lật/chuyển
+       như vuốt trực tiếp trên thẻ; chạm ngắn vẫn là click mở panel. */
+    var flashTouch = null;
+    function dispatchFlashTouch(type, x, y, id) {
+      try {
+        var sc = document.querySelector("#flashcardSection .flashcard-scene");
+        if (!sc || typeof Touch !== "function" || typeof TouchEvent !== "function") return;
+        var touch = new Touch({ identifier: id, target: sc, clientX: x, clientY: y, pageX: x + (window.scrollX || 0), pageY: y + (window.scrollY || 0), screenX: x, screenY: y });
+        var ev = new TouchEvent(type, { bubbles: true, cancelable: true, touches: type === "touchend" ? [] : [touch], targetTouches: type === "touchend" ? [] : [touch], changedTouches: [touch] });
+        sc.dispatchEvent(ev);
+      } catch (eFt) {}
+    }
+    function flashTouchOf(ev) {
+      if (!flashTouch || !ev.changedTouches) return null;
+      for (var i = 0; i < ev.changedTouches.length; i++) {
+        if (ev.changedTouches[i].identifier === flashTouch.id) return ev.changedTouches[i];
+      }
+      return null;
+    }
+    otterBtn.addEventListener("touchstart", function (ev) {
+      if (activeZoneId !== "flash") return;
+      var t = ev.changedTouches && ev.changedTouches[0];
+      if (!t) return;
+      flashTouch = { id: t.identifier, x: t.clientX, y: t.clientY, fwd: false };
+    }, { passive: true });
+    otterBtn.addEventListener("touchmove", function (ev) {
+      if (activeZoneId !== "flash") return;
+      var t = flashTouchOf(ev);
+      if (!t) return;
+      var dx = t.clientX - flashTouch.x, dy = t.clientY - flashTouch.y;
+      if (!flashTouch.fwd && Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy)) {
+        flashTouch.fwd = true;
+        dispatchFlashTouch("touchstart", flashTouch.x, flashTouch.y, t.identifier);
+      }
+      if (flashTouch.fwd) dispatchFlashTouch("touchmove", t.clientX, t.clientY, t.identifier);
+    }, { passive: true });
+    otterBtn.addEventListener("touchend", function (ev) {
+      if (activeZoneId !== "flash") { flashTouch = null; return; }
+      var t = flashTouchOf(ev);
+      if (flashTouch && flashTouch.fwd && t) {
+        dispatchFlashTouch("touchend", t.clientX, t.clientY, t.identifier);
+        flashSwipeSuppressUntil = Date.now() + 400;
+      }
+      flashTouch = null;
+    }, { passive: true });
     document.getElementById("guideClose").addEventListener("click", function () { closeGuide(); });
     document.getElementById("guideRest").addEventListener("click", function () {
       closeGuide(true);
@@ -2456,13 +2797,29 @@
         "[data-guide-root].guide-zone-vocab .guide-wrap{z-index:12101 !important}" +
         "[data-guide-root].guide-zone-vocab .guide-restore{z-index:12100 !important}" +
         "[data-guide-root].guide-zone-vocab .guide-spot-overlay{z-index:12099 !important}" +
+        /* flash: trên overlay Flashcard (z 99990) nhưng DƯỚI nút Thoát
+           cố định (z 2147483646) — nút Thoát luôn bấm được. */
+        "[data-guide-root].guide-zone-flash .guide-roam{z-index:100000 !important;width:7.5vmin}" +
+        "[data-guide-root].guide-zone-flash .guide-wrap{z-index:100001 !important}" +
+        "[data-guide-root].guide-zone-flash .guide-restore{z-index:100000 !important}" +
+        "[data-guide-root].guide-zone-flash .guide-spot-overlay{z-index:99999 !important}" +
+        /* game: trên bản đồ game toàn màn hình (#ttgOverlay z 80000). */
+        "[data-guide-root].guide-zone-game .guide-roam{z-index:80010 !important;width:7.5vmin}" +
+        "[data-guide-root].guide-zone-game .guide-wrap{z-index:80011 !important}" +
+        "[data-guide-root].guide-zone-game .guide-restore{z-index:80010 !important}" +
+        "[data-guide-root].guide-zone-game .guide-spot-overlay{z-index:80009 !important}" +
         "@media (max-width:720px){" +
-        "[data-guide-root].guide-zone-auto .guide-roam,[data-guide-root].guide-zone-ach .guide-roam,[data-guide-root].guide-zone-write .guide-roam,[data-guide-root].guide-zone-exam .guide-roam,[data-guide-root].guide-zone-story .guide-roam,[data-guide-root].guide-zone-vocab .guide-roam{width:15vmin}}" +
+        "[data-guide-root].guide-zone-auto .guide-roam,[data-guide-root].guide-zone-ach .guide-roam,[data-guide-root].guide-zone-write .guide-roam,[data-guide-root].guide-zone-exam .guide-roam,[data-guide-root].guide-zone-story .guide-roam,[data-guide-root].guide-zone-vocab .guide-roam,[data-guide-root].guide-zone-game .guide-roam{width:15vmin}" +
+        "[data-guide-root].guide-zone-flash .guide-roam{width:11vmin}}" +
+        /* Flashcard: bậc thu nhỏ khi làn trống không đủ chỗ cho cỡ
+           thường (flashFitSize chọn) — 6.5vmin rồi 5vmin. */
+        "[data-guide-root].guide-zone-flash .guide-roam.guide-flash-mini1{width:6.5vmin !important}" +
+        "[data-guide-root].guide-zone-flash .guide-roam.guide-flash-mini2{width:5vmin !important}" +
         /* Roaming trong zone đưa bé lên gần mép trên được: bong bóng lật
            XUỐNG dưới bé (placeBubble gắn .guide-bubble-below) — cùng kiểu
            với rule fs của lộ trình trong #guide-fs-style. */
-        "[data-guide-root].guide-zone-auto .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-ach .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-write .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-exam .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-story .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-vocab .guide-roam.guide-bubble-below .guide-bubble{bottom:auto;top:calc(100% + 10px);border-radius:16px 4px 16px 16px}" +
-        "[data-guide-root].guide-zone-auto .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-ach .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-write .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-exam .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-story .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-vocab .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble{border-radius:4px 16px 16px 16px}" +
+        "[data-guide-root].guide-zone-auto .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-ach .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-write .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-exam .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-story .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-vocab .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-flash .guide-roam.guide-bubble-below .guide-bubble,[data-guide-root].guide-zone-game .guide-roam.guide-bubble-below .guide-bubble{bottom:auto;top:calc(100% + 10px);border-radius:16px 4px 16px 16px}" +
+        "[data-guide-root].guide-zone-auto .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-ach .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-write .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-exam .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-story .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-vocab .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-flash .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble,[data-guide-root].guide-zone-game .guide-roam.guide-bubble-below.guide-bubble-left .guide-bubble{border-radius:4px 16px 16px 16px}" +
         ".guide-bubble.guide-bubble-emoji{width:auto;max-width:62vw;padding:9px 13px}" +
         ".guide-bubble.guide-bubble-emoji p{font-size:1.5rem;line-height:1.3;text-align:center;white-space:nowrap}" +
         ".guide-bubble.guide-bubble-emoji .guide-hint{display:none}";
@@ -2494,8 +2851,19 @@
           if (sv && sv.classList.contains("open")) return "story";
         } catch (eS) {}
         try {
-          var hv = document.getElementById("ttcHtvOverlay");
-          if (hv && !hv.hidden) return "vocab";
+          var fc = document.getElementById("flashcardSection");
+          if (fc && !fc.hidden && fc.classList.contains("flashcard-fullscreen") && isVisible(fc)) return "flash";
+        } catch (eF) {}
+        try {
+          var tg = document.getElementById("ttgOverlay");
+          if (tg && tg.classList.contains("ttg-open") && isVisible(tg)) return "game";
+        } catch (eG) {}
+        try {
+          var vIds = ["ttcHtvOverlay", "ttcTypeOverlay", "ttcOvOverlay", "ttcTypeHubOverlay", "ttcWordDetailOverlay"];
+          for (var vi = 0; vi < vIds.length; vi++) {
+            var hv = document.getElementById(vIds[vi]);
+            if (hv && !hv.hidden && isVisible(hv)) return "vocab";
+          }
         } catch (eV) {}
         try {
           var rp = document.querySelector('[data-otter2-screen-panel="reading"]');
@@ -2582,15 +2950,22 @@
       function onZoneChange(prev, z) {
         if (z === "auto") resetAutoWatch();
         if (roam.hidden || tripActive) return; /* bé đang nghỉ: không xuất hiện ở zone nào */
-        var overlayIn = z === "auto" || z === "ach" || z === "write" || z === "exam" || z === "story" || z === "vocab";
-        var overlayOut = prev === "auto" || prev === "ach" || prev === "write" || prev === "exam" || prev === "story" || prev === "vocab";
+        var overlayIn = z === "auto" || z === "ach" || z === "write" || z === "exam" || z === "story" || z === "vocab" || z === "flash" || z === "game";
+        var overlayOut = prev === "auto" || prev === "ach" || prev === "write" || prev === "exam" || prev === "story" || prev === "vocab" || prev === "flash" || prev === "game";
+        if (prev === "flash" && z !== "flash") flashApplySize(null); /* rời Flashcard: trả cỡ bé thường */
         if (overlayIn) {
           /* CHẠY (runTo) tới dock của zone trước — không teleport;
              reduced-motion thì runTo tự đặt vị trí tức thì và jumpOtter
              tự bỏ qua. Sau nhịp rảnh đầu tiên, roamStep mới cho bé đi tự
              do khắp zone (trừ khi reduced-motion: scheduleRoam không chạy
              nên bé ở yên tại dock như cũ). */
-          runTo(dockX("left"), dockY(), function () { jumpOtter(); });
+          if (z === "flash") {
+            flashInvalidate();
+            var fdIn = flashDock();
+            flashRunTo(fdIn.x, fdIn.y, function () { jumpOtter(); });
+          } else {
+            runTo(dockX("left"), dockY(), function () { jumpOtter(); });
+          }
         } else if (overlayOut && z !== "path") {
           runTo(dockX("right"), dockY()); /* rời zone phủ -> về góc quen thuộc */
         }
@@ -2611,12 +2986,35 @@
       var zoneRelocateTimer = null;
       function onZoneContentMutated() {
         if (!activeZoneId) return;
+        /* Flashcard: chuyển thẻ đổi nội dung -> huỷ cache rect ngay,
+           đo lại sớm hơn nhịp 600ms chung. */
+        if (activeZoneId === "flash") {
+          flashInvalidate();
+          flashScheduleRelocate(240);
+          return;
+        }
         clearTimeout(zoneRelocateTimer);
         zoneRelocateTimer = setTimeout(function () {
           try { relocateIfBlocked(); } catch (eZr) {}
         }, 600);
       }
-      var ZONE_WATCH_IDS = ["ttcPathPanel", "autoLearning", "ttcExampleAutoV2", "ttcAchHost", "ttcWriteOverlay", "ttcExamOverlay", "ttcScoreBoardOverlay", "ttcStoryVideoOverlay", "ttcHtvOverlay"];
+      /* Lật thẻ là đổi class/style trên #flashcard (observer
+         childList không thấy): observer attributes riêng — huỷ cache
+         ngay và hẹn đo lại sau khi vòng lật .62s kết thúc. */
+      function ensureFlashFlipWatcher() {
+        var fc = document.getElementById("flashcard");
+        if (!fc || fc.__guideFlashWatched) return;
+        fc.__guideFlashWatched = true;
+        try {
+          var mo = new MutationObserver(function () {
+            if (activeZoneId !== "flash") return;
+            flashInvalidate();
+            flashScheduleRelocate(780);
+          });
+          mo.observe(fc, { attributes: true, attributeFilter: ["class", "style"] });
+        } catch (eFw) {}
+      }
+      var ZONE_WATCH_IDS = ["ttcPathPanel", "autoLearning", "ttcExampleAutoV2", "ttcAchHost", "ttcWriteOverlay", "ttcExamOverlay", "ttcScoreBoardOverlay", "ttcStoryVideoOverlay", "ttcHtvOverlay", "ttcTypeOverlay", "ttcOvOverlay", "ttcTypeHubOverlay", "ttcWordDetailOverlay", "flashcardSection", "ttgOverlay"];
       function ensureZoneRelocateWatchers() {
         for (var i = 0; i < ZONE_WATCH_IDS.length; i++) {
           var el = document.getElementById(ZONE_WATCH_IDS[i]);
@@ -2637,12 +3035,13 @@
           var prev = lastZone;
           lastZone = z;
           activeZoneId = z;
-          root.classList.remove("guide-zone-auto", "guide-zone-ach", "guide-zone-write", "guide-zone-exam", "guide-zone-story", "guide-zone-vocab");
-          if (z === "auto" || z === "ach" || z === "write" || z === "exam" || z === "story" || z === "vocab") root.classList.add("guide-zone-" + z);
+          root.classList.remove("guide-zone-auto", "guide-zone-ach", "guide-zone-write", "guide-zone-exam", "guide-zone-story", "guide-zone-vocab", "guide-zone-flash", "guide-zone-game");
+          if (z === "auto" || z === "ach" || z === "write" || z === "exam" || z === "story" || z === "vocab" || z === "flash" || z === "game") root.classList.add("guide-zone-" + z);
           try { onZoneChange(prev, z); } catch (eZc) {}
         }
         try { autoPlayTick(); } catch (eAp) {}
         try { ensureZoneRelocateWatchers(); } catch (eZw) {}
+        try { ensureFlashFlipWatcher(); } catch (eFw2) {}
       }
       setInterval(zoneTick, 700);
       zoneTick();
@@ -2999,10 +3398,12 @@
        - Công tắc "💬 Bé trò chuyện" trong panel, ngay dưới hàng "⏰ Nhắc học";
          lưu ở key riêng "otter2_guide_chatter_v1" ({enabled}), mặc định BẬT.
          Tắt là huỷ luôn đồng hồ đang đếm — bé im hẳn.
-       - Chu kỳ (đặc tả chủ web chốt 2026-11-17 — "ở màn hình chính mỗi
-         1 phút nói 1 câu"): hai câu liên tiếp cách nhau 55–70 giây (ngẫu
-         nhiên nhẹ quanh mốc 60s cho tự nhiên); due() còn giữ khoảng cách
-         tối thiểu 55 giây kể từ câu trước nên nhịp không bao giờ dày hơn.
+       - Chu kỳ (chủ web chốt lại 2026-12-15 — "ở màn hình chính mỗi
+         10 phút nói 1 câu", thay nhịp 1 phút cũ vì tốn lượt gọi và nhắc
+         liên tục gây phiền cho học viên): hai câu liên tiếp cách nhau
+         9,5–10,5 phút (ngẫu nhiên nhẹ quanh mốc 10 phút cho tự nhiên);
+         due() còn giữ khoảng cách tối thiểu 9,5 phút kể từ câu trước
+         nên nhịp không bao giờ dày hơn.
          Lỡ điều kiện thì thử lại sau ~25 giây. Câu đầu tiên được hẹn ở
          45–60 giây sau khi tải trang (và due() không cho sớm hơn 45s).
        - Điều kiện nói (phải thỏa TẤT CẢ): công tắc bật; bé đang hiển thị
@@ -3019,9 +3420,9 @@
     function initChatter() {
       var CHAT_KEY = "otter2_guide_chatter_v1";
       var FIRST_AFTER_MS = 45000;
-      /* Nhịp thoại màn hình chính: ~1 câu/phút (xem ghi chú ở đầu hàm). */
-      var GAP_MIN_MS = 55000;
-      var GAP_MAX_MS = 70000;
+      /* Nhịp thoại màn hình chính: ~1 câu/10 phút (chủ web chốt 2026-12-15: nhịp 1 phút tốn lượt gọi + nhắc liên tục gây phiền; xem ghi chú ở đầu hàm). */
+      var GAP_MIN_MS = 570000;  /* 9,5 phut */
+      var GAP_MAX_MS = 630000;  /* 10,5 phut */
       var FIRST_MIN_MS = 45000;
       var FIRST_MAX_MS = 60000;
       function nextGap() { return GAP_MIN_MS + Math.random() * (GAP_MAX_MS - GAP_MIN_MS); }
@@ -3056,7 +3457,7 @@
       var bornAt = Date.now();
       var lastActAt = 0;
       var lastLineIdx = -1;
-      var lastFireAt = 0;      /* mốc câu chatter gần nhất đã phát (giữ nhịp >= 55s) */
+      var lastFireAt = 0;      /* mốc câu chatter gần nhất đã phát (giữ nhịp >= 9,5 phút) */
       var lastChatDelay = 0;   /* delay vừa hẹn cho tick kế (phơi cho kiểm thử) */
       var chatTimer = null;
 
@@ -3125,7 +3526,7 @@
         if (document.hidden) return false;             /* tab không hiển thị */
         var now = Date.now();
         if (now - bornAt < FIRST_AFTER_MS) return false;
-        if (lastFireAt && now - lastFireAt < GAP_MIN_MS) return false; /* nhịp ~1 câu/phút: câu trước chưa đủ 55s thì chưa nói tiếp */
+        if (lastFireAt && now - lastFireAt < GAP_MIN_MS) return false; /* nhịp ~1 câu/10 phút: câu trước chưa đủ 9,5 phút thì chưa nói tiếp */
         if (now < parkUntil || now - lastPark < 15000) return false;
         if (lastActAt && now - lastActAt < 20000) return false;
         if (!roamBubble.hidden) return false;          /* bong bóng đang bận (chào/khen/nhắc) */
@@ -3133,9 +3534,11 @@
       }
       function fireChatter() {
         lastFireAt = Date.now();
-        /* Vùng yên lặng: câu trò chuyện chuyển thành biểu cảm emoji —
-           không giọng (speak() cũng tự chặn), không bong bóng chữ. */
-        if (zoneQuiet()) {
+        /* Trong MỌI khu học (bất kỳ zone nào): câu trò chuyện chuyển
+           thành biểu cảm emoji — không giọng (speak() cũng tự chặn),
+           không bong bóng chữ; chữ chatter chỉ ở màn hình chính
+           (chủ web chốt 2026-12-15). */
+        if (activeZoneId) {
           showEmojiBubble();
           if (Math.random() < 0.35) jumpOtter();
           return;
