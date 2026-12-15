@@ -36,7 +36,12 @@
      định mở MIỄN PHÍ toàn bộ nội dung Premium cho mọi người tới HẾT ngày
      5/12/2026 giờ Việt Nam (mốc dưới = 2026-12-06T00:00:00+07:00). Sau mốc
      này hàm trả false và mọi logic cũ dưới đây chạy lại y nguyên. */
-  function ttcOpenFreeNow() { return Date.now() < Date.UTC(2026, 11, 5, 17, 0, 0); }
+  /* MỞ FREE ĐỢT 2 (2026-12-14 ~21:53 JST, chủ web quyết "nay bỏ premium
+     tạm thời"): Cloudflare hết hạn mức Workers miễn phí nên đăng nhập
+     sập tới 09:00 JST 15/12 — mở toàn bộ Premium cho mọi người tới
+     10:00 JST 15/12 (mốc dưới = 2026-12-15T01:00:00Z) để học viên không
+     bị khóa ngoài cửa. Sau mốc này cổng Premium chạy lại y nguyên. */
+  function ttcOpenFreeNow() { return Date.now() < Date.UTC(2026, 11, 15, 1, 0, 0); }
 
   function ttcMembershipRowIsPremium(row, nowMs) {
     if (!row) return false;
@@ -57,8 +62,42 @@
     return !Number.isNaN(end) && end > now;
   }
 
+  /* Cache kết quả premiumCheck trong phiên trang (2026-12-15, rà soát
+     hạn mức đợt 2): nhiều module gọi hasPremiumAccess() liên tiếp
+     (vd Học từ vựng gọi checkPremiumAccess rồi refreshAccess ngay sau)
+     khiến mỗi lần vào cấp học tốn 2 lượt premium/check. Cache 5 phút
+     theo user id + gộp các lời gọi đồng thời thành 1 promise; tải lại
+     trang là cache sạch, nên học viên vừa được duyệt Premium chỉ cần
+     tải lại trang (hoặc chờ tối đa 5 phút) là cổng mở. */
+  var __membershipCache = { userId: null, at: 0, value: false, promise: null };
+  var MEMBERSHIP_CACHE_MS = 5 * 60 * 1000;
+  window.__ttcPremiumCacheClear = function () {
+    __membershipCache = { userId: null, at: 0, value: false, promise: null };
+  };
+
   async function hasActiveMembership() {
     if (!window.currentUser || !window.ttcApi) return false;
+    var uid = window.currentUser.id || window.currentUser.email || "";
+    var now = Date.now();
+    if (__membershipCache.userId === uid && now - __membershipCache.at < MEMBERSHIP_CACHE_MS) {
+      return __membershipCache.value;
+    }
+    if (__membershipCache.promise && __membershipCache.userId === uid) {
+      return __membershipCache.promise;
+    }
+    var p = fetchActiveMembership();
+    __membershipCache = { userId: uid, at: now, value: false, promise: p };
+    try {
+      var v = await p;
+      __membershipCache = { userId: uid, at: Date.now(), value: v, promise: null };
+      return v;
+    } catch (e) {
+      __membershipCache = { userId: null, at: 0, value: false, promise: null };
+      throw e;
+    }
+  }
+
+  async function fetchActiveMembership() {
     try {
       /* Kho mới: server đã lọc sẵn subscription active + chưa hết hạn và
          trả { premium, subscription }. Map subscription về đúng dạng row
@@ -162,6 +201,7 @@
     return false;
   }
 
+  window.ttcOpenFreeNow = ttcOpenFreeNow;
   window.ttcMembershipRowIsPremium = ttcMembershipRowIsPremium;
   window.hasActiveMembership = hasActiveMembership;
   window.checkFreeTrial = checkFreeTrial;
