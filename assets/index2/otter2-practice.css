@@ -1731,6 +1731,7 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
   font-weight:700;
   color:#F97316;
 }
+.flashcard-back-hanviet{font-size:19px;font-weight:800;color:#9f1239;letter-spacing:.04em;white-space:nowrap}
 
 
 /* =========================================================
@@ -2162,7 +2163,7 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
    ========================================================= */
 
 .flashcard-example-chinese{
-  font-size:22px;
+  font-size:27px;
   font-weight:700;
 
   color:#172033;
@@ -2173,7 +2174,7 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 }
 
 .flashcard-example-pinyin{
-  font-size:15px;
+  font-size:18px;
   font-weight:700;
 
   color:#F97316;
@@ -2182,7 +2183,7 @@ html[data-theme="sunset"] body :is(header,main,section,article,.auto-learning){b
 }
 
 .flashcard-example-meaning{
-  font-size:14px;
+  font-size:16.5px;
   line-height:1.5;
 
   color:#64748b;
